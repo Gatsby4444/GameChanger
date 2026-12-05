@@ -1,0 +1,8 @@
+# Fichiers jamais envoyés à Vercel lors d'un déploiement depuis l'ordinateur.
+.env*
+!.env.example
+.next
+node_modules
+supabase/.temp
+.claude
+rapports-de-sessions
