@@ -20,6 +20,8 @@ export const ERROR_MESSAGES = {
   unsupported_file: "Format non accepté : photo (JPEG, PNG, WebP) ou PDF.",
   too_many_pages: "20 pages au plus par fiche.",
   cannot_thank_own_note: "Tu ne peux pas dire merci à ta propre fiche.",
+  context_refused:
+    "Les précisions doivent décrire ta fiche (par exemple : « la page 2 est l'exercice corrigé au tableau »).",
   quota_exceeded: "Tu as posé toutes tes questions du jour. Reviens demain.",
   ai_unavailable: "L'IA ne répond pas pour le moment. Réessaie dans quelques minutes.",
   course_not_ready: "Il faut plus de fiches lisibles pour générer le cours.",

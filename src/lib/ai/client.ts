@@ -16,6 +16,11 @@ export function aiModel(): string {
   return anthropicEnv().ANTHROPIC_MODEL;
 }
 
+/** Petit modèle rapide : filtre hors sujet, titres de modules, suggestions de séance. */
+export function fastModel(): string {
+  return anthropicEnv().ANTHROPIC_FAST_MODEL;
+}
+
 /**
  * Si le modèle principal refuse une requête (filtres de sécurité), l'API la
  * relance elle-même sur un modèle de repli adapté. Rare pour des notes de cours.

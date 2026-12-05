@@ -66,6 +66,7 @@ export function AddNoteForm({
   const [pdf, setPdf] = useState<File | null>(null);
   const [text, setText] = useState("");
   const [teacherDoc, setTeacherDoc] = useState(false);
+  const [context, setContext] = useState("");
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -118,6 +119,7 @@ export function AddNoteForm({
           noteId,
           sessionId,
           isTeacherDoc: teacherDoc,
+          context: context.trim() || undefined,
           text,
         });
         if (!result.ok) throw new UploadError(result.code);
@@ -155,6 +157,7 @@ export function AddNoteForm({
           noteId,
           sessionId,
           isTeacherDoc: teacherDoc,
+          context: context.trim() || undefined,
           fileNames: files.map((file) => file.name),
         });
         if (!result.ok) throw new UploadError(result.code);
@@ -361,6 +364,25 @@ export function AddNoteForm({
           />
           <span className="text-[15px]">C&apos;est le polycopié du prof</span>
         </label>
+
+        <details className="group" open={context.length > 0}>
+          <summary className="text-accent flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">
+            + Précisions pour l&apos;IA (facultatif)
+          </summary>
+          <Field
+            label="Précisions"
+            htmlFor="note-context"
+            hint={`Ex. : « la page 2 est l'exercice corrigé au tableau », « j'ai raté le début ». ${300 - context.length} caractères restants.`}
+          >
+            <TextArea
+              id="note-context"
+              value={context}
+              onChange={(event) => setContext(event.target.value.slice(0, 300))}
+              maxLength={300}
+              className="min-h-24"
+            />
+          </Field>
+        </details>
       </Card>
 
       {error ? <Notice>{error}</Notice> : null}

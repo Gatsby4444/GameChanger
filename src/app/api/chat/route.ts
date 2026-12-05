@@ -9,6 +9,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { FALLBACK, aiModel, getAnthropic } from "@/lib/ai/client";
 import { CHAT_SYSTEM, buildChatContext } from "@/lib/ai/prompts";
 import { loadReadyNotes } from "@/lib/ai/course";
+import { guardQuestion } from "@/lib/ai/guard";
+import { OFF_TOPIC_REPLY } from "@/lib/ai/prompts";
 import { CoursePayloadSchema, courseToMarkdown } from "@/lib/ai/schemas";
 import { formatSessionDate } from "@/lib/rules/time";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -40,7 +42,7 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: session } = await supabase
     .from("sessions")
-    .select("id, title, session_date")
+    .select("id, title, session_date, channel:channels(name)")
     .eq("id", sessionId)
     .maybeSingle();
   if (!session) return errorResponse("not_found", 404);
@@ -69,6 +71,31 @@ export async function POST(request: Request) {
     return errorResponse("unknown", 500);
   }
   if (!messageId) return errorResponse("quota_exceeded", 429);
+
+  // Garde-fou : une question sans rapport avec le cours reçoit une réponse fixe,
+  // sans envoyer les fiches au grand modèle. Elle compte quand même dans le quota
+  // (décision de Jay), sinon on pourrait la répéter sans limite.
+  const previousQuestion =
+    (history ?? []).find((message) => message.role === "user")?.content ?? null;
+  const verdict = await guardQuestion({
+    question,
+    sessionTitle: session.title,
+    channelName: session.channel?.name ?? "",
+    previousQuestion,
+  });
+  if (verdict === "refused") {
+    await db
+      .from("ai_messages")
+      .insert({
+        session_id: sessionId,
+        user_id: user.id,
+        role: "assistant",
+        content: OFF_TOPIC_REPLY,
+      });
+    return new Response(OFF_TOPIC_REPLY, {
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
 
   const { data: course } = await db
     .from("ai_courses")

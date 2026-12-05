@@ -12,6 +12,7 @@ import { processNewNote } from "@/lib/ai/jobs";
 import { maybeGenerateCourse } from "@/lib/ai/course";
 import { transcribeNote } from "@/lib/ai/transcribe";
 import { getGroup } from "@/lib/data/groups";
+import { guardStudentContext } from "@/lib/ai/guard";
 import { invalidateAfterWrite } from "./_shared";
 
 const NewSession = z.object({
@@ -48,6 +49,7 @@ const NewNote = z.discriminatedUnion("source", [
     noteId: RowId,
     sessionId: RowId,
     isTeacherDoc: z.boolean(),
+    context: z.string().trim().max(300).optional(),
     text: z.string().trim().min(20).max(50_000),
   }),
   z.object({
@@ -55,6 +57,7 @@ const NewNote = z.discriminatedUnion("source", [
     noteId: RowId,
     sessionId: RowId,
     isTeacherDoc: z.boolean(),
+    context: z.string().trim().max(300).optional(),
     fileNames: z
       .array(z.string().regex(/^\d{1,2}\.(jpg|png|webp|pdf)$/))
       .min(1)
@@ -83,6 +86,11 @@ export async function createNoteAction(
     .maybeSingle();
   if (!session) return fail("not_found");
 
+  // Les précisions partent chez l'IA de toute la classe : on écarte ce qui ressemble
+  // à une consigne donnée à l'IA ou qui n'a rien à voir avec la fiche.
+  const context = note.context ? note.context : null;
+  if (context && (await guardStudentContext(context)) === "refused") return fail("context_refused");
+
   let storagePaths: string[] = [];
   if (note.source !== "text") {
     const folder = `${session.group_id}/${session.id}/${note.noteId}`;
@@ -103,6 +111,7 @@ export async function createNoteAction(
     is_teacher_doc: note.isTeacherDoc,
     storage_paths: storagePaths,
     text_content: note.source === "text" ? note.text : null,
+    student_context: context,
   });
   if (error) return fail(fromDatabaseError(error, "create_note"));
 

@@ -499,6 +499,7 @@ export type Database = {
           session_id: string;
           source: Database["public"]["Enums"]["note_source"];
           storage_paths: string[];
+          student_context: string | null;
           text_content: string | null;
         };
         ComputedFields: never;
@@ -512,6 +513,7 @@ export type Database = {
           session_id: string;
           source: Database["public"]["Enums"]["note_source"];
           storage_paths?: string[];
+          student_context?: string | null;
           text_content?: string | null;
         };
         Update: {
@@ -524,6 +526,7 @@ export type Database = {
           session_id?: string;
           source?: Database["public"]["Enums"]["note_source"];
           storage_paths?: string[];
+          student_context?: string | null;
           text_content?: string | null;
         };
         Relationships: [

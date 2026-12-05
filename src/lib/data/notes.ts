@@ -140,6 +140,8 @@ export type NoteDetail = NoteCard & {
   sessionDate: string;
   channelId: string;
   textContent: string | null;
+  /** Précisions de l'auteur pour l'IA. */
+  studentContext: string | null;
   transcription: string | null;
   files: { url: string; isPdf: boolean }[];
 };
@@ -150,7 +152,7 @@ export const getNoteDetail = cache(async (noteId: string): Promise<NoteDetail | 
   const { data: row } = await supabase
     .from("notes")
     .select(
-      `${NOTE_FIELDS}, group_id, text_content, storage_paths, session:sessions(title, session_date, channel_id)`,
+      `${NOTE_FIELDS}, group_id, text_content, student_context, storage_paths, session:sessions(title, session_date, channel_id)`,
     )
     .eq("id", noteId)
     .maybeSingle();
@@ -171,6 +173,7 @@ export const getNoteDetail = cache(async (noteId: string): Promise<NoteDetail | 
     sessionDate: row.session.session_date,
     channelId: row.session.channel_id,
     textContent: row.text_content,
+    studentContext: row.student_context,
     transcription: transcription?.content_md ?? null,
     files,
   };

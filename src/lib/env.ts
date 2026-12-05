@@ -14,6 +14,8 @@ const serviceSchema = z.object({ SUPABASE_SERVICE_ROLE_KEY: z.string().min(20) }
 const anthropicSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(20),
   ANTHROPIC_MODEL: z.string().min(3),
+  /** Petit modèle rapide et bon marché : filtre, titres, suggestions. */
+  ANTHROPIC_FAST_MODEL: z.string().min(3),
 });
 
 export type PublicEnv = z.infer<typeof publicSchema>;
@@ -48,6 +50,7 @@ export function anthropicEnv(): z.infer<typeof anthropicSchema> {
   const parsed = anthropicSchema.safeParse({
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
+    ANTHROPIC_FAST_MODEL: process.env.ANTHROPIC_FAST_MODEL || "claude-haiku-5-5",
   });
   if (!parsed.success) throw new Error(describe(parsed.error));
   return parsed.data;

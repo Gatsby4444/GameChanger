@@ -70,6 +70,13 @@ async function Note({ params }: { params: Params }) {
         </div>
       </div>
 
+      {note.studentContext ? (
+        <p className="bg-surface text-muted rounded-md px-3.5 py-2.5 text-sm">
+          <span className="text-ink font-medium">Précisions de {note.authorName} : </span>
+          {note.studentContext}
+        </p>
+      ) : null}
+
       {note.files.length > 0 ? (
         <div className="flex [scrollbar-width:thin] gap-3 overflow-x-auto pb-2">
           {note.files.map((file, index) =>

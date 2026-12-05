@@ -154,3 +154,25 @@ describe("préparation du Markdown", () => {
     );
   });
 });
+
+describe("filtre du charabia", () => {
+  it("écarte le charabia évident", async () => {
+    const { isGibberish } = await import("./guard");
+    for (const text of ["", "ok", "????", "fjdkslqmp", "aaaaaaa", "qsdfghjklm zxcvbnmqwr", "   "]) {
+      expect(isGibberish(text), text).toBe(true);
+    }
+  });
+  it("laisse passer les vraies questions, courtes ou mathématiques", async () => {
+    const { isGibberish } = await import("./guard");
+    for (const text of [
+      "c'est quoi le critère de Riemann ?",
+      "et pour vendredi ?",
+      "x^2 + 1 = 0 ?",
+      "pourquoi α > 1",
+      "Grafcet : c'est quoi une divergence en ET ?",
+      "ex 3",
+    ]) {
+      expect(isGibberish(text), text).toBe(false);
+    }
+  });
+});
