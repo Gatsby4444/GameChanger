@@ -168,4 +168,4 @@ questions posées à l'IA sous forme de « modules » cherchables.
 | 3. Garde-fous et contexte | ✅ en ligne |
 | 4. Admin | ✅ en ligne |
 | 5. Suggestion de séance | ✅ formulaire branché : séance du jour présélectionnée (sinon « Nouvelle séance ») ; bandeau après la 1re photo (réduite à 1200 px) ou 80 caractères de texte ; rien n'est proposé quand l'élève arrive depuis une séance précise |
-| 6. Modules de questions | ⏳ à faire |
+| 6. Modules de questions | ✅ en ligne : un module par question (titre IA), visible par la classe par défaut, privé ou anonyme au choix, recherche par mots dans la séance, questions proches pendant la saisie, « Utile », « Continuer de mon côté » (copie privée hors quota), masquage admin ; anciennes conversations devenues privées |

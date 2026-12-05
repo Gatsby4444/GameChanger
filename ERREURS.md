@@ -283,3 +283,13 @@ section « Ce projet ».
 - **Symptôme** : « Certaines informations ne sont pas valides » sur le chat, le focus et les actions de la classe de démo ; aucune erreur côté base.
 - **Cause** : `z.uuid()` (zod 4) exige une version et une variante RFC 9562 ; les uuid écrits à la main dans le seed (`…-4000-d000-…`) ne la respectent pas, alors que Postgres les accepte.
 - **À faire** : valider la forme avec `RowId` (`z.guid()`, `src/lib/validation.ts`) et laisser la base dire si la ligne existe (2026-12-05).
+
+### P8. `supabase db push` (CLI 3.5) vise une base locale par défaut
+- **Symptôme** : `DbConnectError … 127.0.0.1:54322`, « Make sure Docker is running » ; rien n'est appliqué.
+- **Cause** : depuis la CLI 3.x, `db push`, `db query` et `migration list` visent la pile locale (Docker) sauf mention contraire, même avec un projet lié.
+- **À faire** : toujours `--remote` (`npx supabase db push --remote`, `migration list --remote`), puis vérifier par `migration list --remote` que la migration est bien des deux côtés (2026-12-05).
+
+### P9. Paramètre facultatif d'une fonction SQL appelée par `supabase.rpc`
+- **Symptôme** : `tsc` refuse `undefined` / `null` pour un paramètre que la fonction accepte vide.
+- **Cause** : les types générés déclarent obligatoire tout paramètre sans valeur par défaut ; PostgREST ne peut omettre qu'un paramètre qui a un `default`, et ceux-ci doivent être les derniers.
+- **À faire** : mettre les paramètres facultatifs **en dernier, avec `default null`**, dès la première version de la fonction (2026-12-05, `consume_ai_question`).
