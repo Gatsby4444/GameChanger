@@ -1,0 +1,255 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  deleteChannelAction,
+  moveChannelAction,
+  renameChannelAction,
+  renameGroupAction,
+  setMemberRoleAction,
+} from "@/app/actions/admin";
+import { removeMemberAction } from "@/app/actions/groups";
+import type { ActionResult } from "@/lib/errors";
+import { Avatar, Badge, Button, Notice, TextInput } from "@/components/ui";
+import { IconChevronLeft, IconChevronRight, IconTrash } from "@/components/icons";
+
+/** Lance une action serveur, affiche son erreur, rafraîchit la page en cas de succès. */
+function useAction() {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const run = (action: () => Promise<ActionResult>, onDone?: () => void) => {
+    setError(null);
+    startTransition(async () => {
+      const result = await action();
+      if (!result.ok) setError(result.message);
+      else {
+        onDone?.();
+        router.refresh();
+      }
+    });
+  };
+  return { pending, error, run };
+}
+
+export function GroupNameForm({ groupId, name }: { groupId: string; name: string }) {
+  const [value, setValue] = useState(name);
+  const { pending, error, run } = useAction();
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(() => renameGroupAction(groupId, value));
+      }}
+    >
+      <label htmlFor="group-name" className="text-sm font-medium">
+        Nom de la classe
+      </label>
+      <div className="flex gap-2">
+        <TextInput
+          id="group-name"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          maxLength={80}
+          required
+        />
+        <Button type="submit" disabled={pending || value.trim() === name || !value.trim()}>
+          Enregistrer
+        </Button>
+      </div>
+      {error ? <Notice>{error}</Notice> : null}
+    </form>
+  );
+}
+
+type Member = { userId: string; firstName: string; role: "admin" | "member" };
+
+export function MembersManager({
+  groupId,
+  members,
+  meId,
+}: {
+  groupId: string;
+  members: Member[];
+  meId: string;
+}) {
+  const { pending, error, run } = useAction();
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-2">
+      {error ? <Notice>{error}</Notice> : null}
+      <ul className="divide-line border-line flex flex-col divide-y rounded-lg border">
+        {members.map((member) => (
+          <li key={member.userId} className="flex min-h-14 flex-wrap items-center gap-3 px-3 py-2">
+            <Avatar name={member.firstName} size={34} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">
+                {member.firstName}
+                {member.userId === meId ? (
+                  <span className="text-muted font-normal"> (toi)</span>
+                ) : null}
+              </p>
+              {member.role === "admin" ? <Badge>Admin</Badge> : null}
+            </div>
+            <div className="flex flex-wrap gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={pending}
+                onClick={() =>
+                  run(() =>
+                    setMemberRoleAction(
+                      groupId,
+                      member.userId,
+                      member.role === "admin" ? "member" : "admin",
+                    ),
+                  )
+                }
+              >
+                {member.role === "admin" ? "Retirer admin" : "Nommer admin"}
+              </Button>
+              {member.userId !== meId ? (
+                confirmRemove === member.userId ? (
+                  <>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      disabled={pending}
+                      onClick={() =>
+                        run(
+                          () => removeMemberAction(groupId, member.userId),
+                          () => setConfirmRemove(null),
+                        )
+                      }
+                    >
+                      Confirmer
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(null)}>
+                      Annuler
+                    </Button>
+                  </>
+                ) : (
+                  <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(member.userId)}>
+                    Retirer
+                  </Button>
+                )
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type Channel = { id: string; name: string; notesCount: number };
+
+function ChannelRow({
+  groupId,
+  channel,
+  first,
+  last,
+}: {
+  groupId: string;
+  channel: Channel;
+  first: boolean;
+  last: boolean;
+}) {
+  const { pending, error, run } = useAction();
+  const [name, setName] = useState(channel.name);
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <li className="flex flex-col gap-2 px-3 py-2">
+      <div className="flex items-center gap-2">
+        <div className="flex flex-col">
+          <button
+            type="button"
+            aria-label={`Monter ${channel.name}`}
+            disabled={first || pending}
+            onClick={() => run(() => moveChannelAction(groupId, channel.id, "up"))}
+            className="text-muted flex size-11 items-center justify-center rounded-md disabled:opacity-30"
+          >
+            <IconChevronLeft size={18} className="rotate-90" />
+          </button>
+          <button
+            type="button"
+            aria-label={`Descendre ${channel.name}`}
+            disabled={last || pending}
+            onClick={() => run(() => moveChannelAction(groupId, channel.id, "down"))}
+            className="text-muted flex size-11 items-center justify-center rounded-md disabled:opacity-30"
+          >
+            <IconChevronRight size={18} className="rotate-90" />
+          </button>
+        </div>
+        <form
+          className="flex min-w-0 flex-1 gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(() => renameChannelAction(channel.id, name));
+          }}
+        >
+          <TextInput
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={40}
+            aria-label="Nom du salon"
+            required
+          />
+          {name.trim() !== channel.name ? (
+            <Button type="submit" size="sm" disabled={pending || !name.trim()}>
+              OK
+            </Button>
+          ) : null}
+        </form>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Supprimer ${channel.name}`}
+          onClick={() => setConfirming(true)}
+        >
+          <IconTrash size={18} />
+        </Button>
+      </div>
+      {confirming ? (
+        <div className="bg-surface flex flex-col gap-2 rounded-md p-3">
+          <p className="text-sm">
+            Supprimer « {channel.name} » efface ses séances et ses {channel.notesCount} fiche
+            {channel.notesCount > 1 ? "s" : ""}, avec les points gagnés. C&apos;est définitif.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={pending}
+              onClick={() => run(() => deleteChannelAction(channel.id))}
+            >
+              Supprimer définitivement
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+              Annuler
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {error ? <Notice>{error}</Notice> : null}
+    </li>
+  );
+}
+
+export function ChannelsManager({ groupId, channels }: { groupId: string; channels: Channel[] }) {
+  return (
+    <ul className="divide-line border-line flex flex-col divide-y rounded-lg border">
+      {channels.map((channel, index) => (
+        <ChannelRow
+          key={channel.id}
+          groupId={groupId}
+          channel={channel}
+          first={index === 0}
+          last={index === channels.length - 1}
+        />
+      ))}
+    </ul>
+  );
+}

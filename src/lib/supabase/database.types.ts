@@ -773,11 +773,19 @@ export type Database = {
           name: string;
         }[];
       };
+      merge_sessions: {
+        Args: { p_source: string; p_target: string };
+        Returns: undefined;
+      };
       my_points_total: { Args: Record<PropertyKey, never>; Returns: number };
       regenerate_invite: { Args: { p_group_id: string }; Returns: undefined };
       release_course_generation: {
         Args: { p_error?: string; p_session_id: string };
         Returns: undefined;
+      };
+      remove_note_page: {
+        Args: { p_note_id: string; p_page: number };
+        Returns: string;
       };
       search_establishments: {
         Args: { p_query: string };
@@ -800,6 +808,14 @@ export type Database = {
           ready_count: number;
           teacher_ready_count: number;
         }[];
+      };
+      set_member_role: {
+        Args: {
+          p_group_id: string;
+          p_role: Database["public"]["Enums"]["member_role"];
+          p_user_id: string;
+        };
+        Returns: undefined;
       };
       top_contributors: {
         Args: { p_group_id: string };

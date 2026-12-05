@@ -12,6 +12,8 @@ export const ERROR_MESSAGES = {
   group_not_found: "Aucune classe ne correspond. Vérifie le code ou le lien.",
   not_group_member: "Tu ne fais pas partie de cette classe.",
   not_group_admin: "Seul un administrateur de la classe peut faire ça.",
+  last_admin: "La classe doit garder au moins un admin : nomme d'abord quelqu'un d'autre admin.",
+  invalid_page: "Cette page ne peut pas être retirée (une fiche garde au moins une page).",
   too_many_groups: "Tu as créé beaucoup de classes aujourd'hui. Réessaie demain.",
   invalid_establishment: "Indique le nom et la ville de l'établissement.",
   channel_exists: "Un salon porte déjà ce nom.",
@@ -54,6 +56,8 @@ const DATABASE_CODES = new Set<ErrorCode>([
   "invalid_establishment",
   "cannot_thank_own_note",
   "focus_session_not_found",
+  "last_admin",
+  "invalid_page",
 ]);
 
 /**

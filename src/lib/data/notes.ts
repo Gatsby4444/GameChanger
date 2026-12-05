@@ -101,6 +101,8 @@ export const listChannelSessions = cache(async (channelId: string): Promise<Sess
 });
 
 export type SessionDetail = {
+  /** Vrai si l'élève connecté a créé la séance (il peut la renommer). */
+  isMine: boolean;
   id: string;
   title: string;
   date: string;
@@ -114,7 +116,7 @@ export const getSessionDetail = cache(async (sessionId: string): Promise<Session
   const supabase = await createClient();
   const { data: session } = await supabase
     .from("sessions")
-    .select("id, title, session_date, channel_id, group_id")
+    .select("id, title, session_date, channel_id, group_id, created_by")
     .eq("id", sessionId)
     .maybeSingle();
   if (!session) return null;
@@ -125,6 +127,7 @@ export const getSessionDetail = cache(async (sessionId: string): Promise<Session
     .order("is_teacher_doc", { ascending: false })
     .order("created_at", { ascending: true });
   return {
+    isMine: session.created_by === user.id,
     id: session.id,
     title: session.title,
     date: session.session_date,
@@ -178,3 +181,25 @@ export const getNoteDetail = cache(async (noteId: string): Promise<NoteDetail | 
     files,
   };
 });
+
+export type SessionOption = { id: string; title: string; date: string };
+
+/** Séances d'un salon, sans leurs fiches (choix d'une séance, fusion). */
+export const listChannelSessionOptions = cache(
+  async (channelId: string): Promise<SessionOption[]> => {
+    await requireUser();
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("sessions")
+      .select("id, title, session_date")
+      .eq("channel_id", channelId)
+      .order("session_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(60);
+    return (data ?? []).map((session) => ({
+      id: session.id,
+      title: session.title,
+      date: session.session_date,
+    }));
+  },
+);

@@ -35,12 +35,20 @@ async function Sidebar({ params }: { params: Promise<{ groupId: string }> }) {
       <div className="px-3">
         <p className="truncate font-semibold">{group.name}</p>
         <p className="text-muted truncate text-[13px]">{group.establishment}</p>
-        <Link
-          href={`/g/${groupId}/inviter`}
-          className="text-accent mt-2 inline-flex min-h-11 items-center text-sm font-medium"
-        >
-          Inviter · membres
-        </Link>
+        <div className="mt-2 flex gap-4">
+          <Link
+            href={`/g/${groupId}/inviter`}
+            className="text-accent inline-flex min-h-11 items-center text-sm font-medium"
+          >
+            Inviter
+          </Link>
+          <Link
+            href={`/g/${groupId}/reglages`}
+            className="text-accent inline-flex min-h-11 items-center text-sm font-medium"
+          >
+            Réglages
+          </Link>
+        </div>
       </div>
       <ChannelSidebar groupId={groupId} channels={channels} />
     </div>

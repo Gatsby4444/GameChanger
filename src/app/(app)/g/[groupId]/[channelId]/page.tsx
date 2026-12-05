@@ -56,6 +56,15 @@ async function Channel({ params }: { params: Params }) {
           >
             Inviter
           </LinkButton>
+          <LinkButton
+            href={`/g/${groupId}/reglages`}
+            variant="secondary"
+            size="sm"
+            className="lg:hidden"
+            aria-label="Réglages de la classe"
+          >
+            Réglages
+          </LinkButton>
           <div className="hidden lg:block">
             <LinkButton href={addHref}>
               <IconPlus size={18} />

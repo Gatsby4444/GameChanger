@@ -236,6 +236,93 @@ do $$ begin
   if exists (select 1 from public.ai_messages) then raise exception 'ÉCHEC : un élève lit les questions d''un autre'; end if;
 end $$;
 
+
+-- ---------------------------------------------------------------- rôle admin
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$
+declare v_group uuid := current_setting('verif.group')::uuid; v_rows integer;
+begin
+  update public.groups set name = 'Piratée' where id = v_group;
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then raise exception 'ÉCHEC : un membre renomme la classe'; end if;
+  begin
+    perform public.set_member_role(v_group, (select auth.uid()), 'admin');
+    raise exception 'ÉCHEC : un membre se nomme admin';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+declare v_group uuid := current_setting('verif.group')::uuid; v_rows integer;
+begin
+  update public.groups set name = 'Classe renommée' where id = v_group;
+  get diagnostics v_rows = row_count;
+  if v_rows <> 1 then raise exception 'ÉCHEC : l''admin ne peut pas renommer la classe'; end if;
+  -- Dernier admin : ne peut ni partir ni perdre son rôle.
+  begin
+    delete from public.group_members where group_id = v_group and user_id = (select auth.uid());
+    raise exception 'ÉCHEC : le dernier admin quitte la classe';
+  exception when check_violation then null;
+  end;
+  begin
+    perform public.set_member_role(v_group, (select auth.uid()), 'member');
+    raise exception 'ÉCHEC : le dernier admin perd son rôle';
+  exception when check_violation then null;
+  end;
+  -- Nommer B admin, puis A peut redevenir simple membre.
+  perform public.set_member_role(v_group, 'aaaaaaaa-0000-4000-8000-000000000002', 'admin');
+  perform public.set_member_role(v_group, (select auth.uid()), 'member');
+  if (select role from public.group_members where group_id = v_group and user_id = (select auth.uid())) <> 'member' then
+    raise exception 'ÉCHEC : changement de rôle';
+  end if;
+end $$;
+
+-- B (désormais admin) fusionne deux séances et retire une page d'une fiche.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$
+declare
+  v_group uuid := current_setting('verif.group')::uuid;
+  v_target uuid := current_setting('verif.session')::uuid;
+  v_source uuid;
+  v_note uuid := 'bbbbbbbb-0000-4000-8000-000000000002';
+  v_path text;
+begin
+  insert into public.sessions (channel_id, session_date, title, created_by)
+  select channel_id, session_date, 'Doublon', (select auth.uid()) from public.sessions where id = v_target
+  returning id into v_source;
+  insert into public.notes (id, session_id, author_id, source, storage_paths)
+  values (v_note, v_source, (select auth.uid()), 'photo',
+    array[v_group || '/' || v_source || '/' || v_note || '/1.jpg', v_group || '/' || v_source || '/' || v_note || '/2.jpg']);
+
+  v_path := public.remove_note_page(v_note, 2);
+  if v_path not like '%/2.jpg' or (select page_count from public.notes where id = v_note) <> 1 then
+    raise exception 'ÉCHEC : retrait d''une page';
+  end if;
+  begin
+    perform public.remove_note_page(v_note, 1);
+    raise exception 'ÉCHEC : retrait de la dernière page d''une fiche';
+  exception when invalid_parameter_value then null;
+  end;
+
+  perform public.merge_sessions(v_source, v_target);
+  if exists (select 1 from public.sessions where id = v_source)
+     or (select session_id from public.notes where id = v_note) <> v_target then
+    raise exception 'ÉCHEC : fusion de séances';
+  end if;
+end $$;
+
+-- C (non membre) ne peut rien de tout cela.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$ begin
+  begin
+    perform public.remove_note_page('bbbbbbbb-0000-4000-8000-000000000002', 1);
+    raise exception 'ÉCHEC : un non-membre retire une page';
+  exception when no_data_found then null;
+  end;
+end $$;
+
 reset role;
 select 'TOUTES LES VÉRIFICATIONS PASSENT' as resultat;
 rollback;

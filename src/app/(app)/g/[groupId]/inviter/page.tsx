@@ -3,11 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import {
-  CopyLinkButton,
-  RegenerateInviteButton,
-  RemoveMemberButton,
-} from "@/components/group/invite-actions";
+import { CopyLinkButton, RegenerateInviteButton } from "@/components/group/invite-actions";
 import { Avatar, Badge, Card, Notice, PageSkeleton } from "@/components/ui";
 import { IconChevronLeft } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
@@ -98,9 +94,17 @@ async function Invite({ params, searchParams }: { params: Params; searchParams: 
       </Card>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">
-          Membres <span className="text-muted font-normal">({members.length})</span>
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">
+            Membres <span className="text-muted font-normal">({members.length})</span>
+          </h2>
+          <Link
+            href={`/g/${groupId}/reglages`}
+            className="text-accent inline-flex min-h-11 items-center text-sm font-medium"
+          >
+            {group.isAdmin ? "Gérer" : "Réglages"}
+          </Link>
+        </div>
         <ul className="divide-line border-line flex flex-col divide-y rounded-lg border">
           {members.map((member) => (
             <li key={member.userId} className="flex min-h-14 items-center gap-3 px-3 py-2">
@@ -117,16 +121,6 @@ async function Invite({ params, searchParams }: { params: Params; searchParams: 
                   {topIds.has(member.userId) ? <Badge tone="accent">Top contributeur</Badge> : null}
                 </div>
               </div>
-              {member.userId === profile.id ? (
-                <RemoveMemberButton
-                  groupId={groupId}
-                  userId={member.userId}
-                  label="Quitter"
-                  redirectTo="/groupes"
-                />
-              ) : group.isAdmin ? (
-                <RemoveMemberButton groupId={groupId} userId={member.userId} label="Retirer" />
-              ) : null}
             </li>
           ))}
         </ul>

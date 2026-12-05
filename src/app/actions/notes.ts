@@ -4,7 +4,6 @@ import { after } from "next/server";
 import { z } from "zod";
 import { RowId } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/auth";
 import { fail, fromDatabaseError, ok, type ActionResult } from "@/lib/errors";
 import { UPLOAD } from "@/config/app";
@@ -12,6 +11,7 @@ import { processNewNote } from "@/lib/ai/jobs";
 import { maybeGenerateCourse } from "@/lib/ai/course";
 import { transcribeNote } from "@/lib/ai/transcribe";
 import { getGroup } from "@/lib/data/groups";
+import { removeNoteFiles } from "@/lib/storage";
 import { guardStudentContext } from "@/lib/ai/guard";
 import { invalidateAfterWrite } from "./_shared";
 
@@ -140,14 +140,7 @@ export async function deleteNoteAction(noteId: string): Promise<ActionResult> {
   if (error) return fail(fromDatabaseError(error, "delete_note"));
   const deleted = data?.[0];
   if (!deleted) return fail("not_group_admin");
-  if (deleted.storage_paths.length > 0) {
-    // Droit déjà vérifié par la suppression ci-dessus ; la clé de service
-    // permet à un admin d'effacer aussi les fichiers déposés par un autre élève.
-    const { error: removeError } = await createAdminClient()
-      .storage.from(UPLOAD.bucket)
-      .remove(deleted.storage_paths);
-    if (removeError) console.error("[delete_note] fichiers", removeError.message);
-  }
+  await removeNoteFiles(deleted.storage_paths);
   invalidateAfterWrite();
   return ok(undefined);
 }

@@ -6,6 +6,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { Markdown } from "@/components/markdown";
 import { NoteKind, NoteStatus } from "@/components/notes/note-card";
 import { NoteActions } from "@/components/notes/note-actions";
+import { RemovePageButton } from "@/components/notes/remove-page-button";
 import { ThanksButton } from "@/components/notes/thanks-button";
 import { Card, PageSkeleton } from "@/components/ui";
 import { IconChevronLeft, IconFile } from "@/components/icons";
@@ -36,6 +37,7 @@ async function Note({ params }: { params: Params }) {
   await requireReadyProfile(`/g/${groupId}/fiche/${noteId}`);
   const [group, note] = await Promise.all([getGroup(groupId), getNoteDetail(noteId)]);
   if (!group || !note || note.groupId !== groupId) notFound();
+  const canEdit = note.isMine || group.isAdmin;
   const sessionHref = `/g/${groupId}/${note.channelId}/s/${note.sessionId}`;
 
   return (
@@ -92,21 +94,20 @@ async function Note({ params }: { params: Params }) {
                 Ouvrir le PDF
               </a>
             ) : (
-              <a
-                key={file.url}
-                href={file.url}
-                target="_blank"
-                rel="noreferrer"
-                className="shrink-0"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé */}
-                <img
-                  src={file.url}
-                  alt={`Page ${index + 1}`}
-                  className="border-line h-72 w-auto rounded-md border object-contain sm:h-96"
-                  loading="lazy"
-                />
-              </a>
+              <div key={file.url} className="flex shrink-0 flex-col gap-1">
+                <a href={file.url} target="_blank" rel="noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé */}
+                  <img
+                    src={file.url}
+                    alt={`Page ${index + 1}`}
+                    className="border-line h-72 w-auto rounded-md border object-contain sm:h-96"
+                    loading="lazy"
+                  />
+                </a>
+                {canEdit && note.files.length > 1 ? (
+                  <RemovePageButton noteId={note.id} page={index + 1} />
+                ) : null}
+              </div>
             ),
           )}
         </div>
@@ -141,7 +142,7 @@ async function Note({ params }: { params: Params }) {
 
       <NoteActions
         noteId={note.id}
-        canDelete={note.isMine || group.isAdmin}
+        canDelete={canEdit}
         canRetry={
           note.source !== "text" && (note.status === "failed" || note.status === "unreadable")
         }

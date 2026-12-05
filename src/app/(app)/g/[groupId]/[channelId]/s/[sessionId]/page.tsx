@@ -11,7 +11,8 @@ import { EmptyState, LinkButton, PageSkeleton } from "@/components/ui";
 import { IconChevronLeft, IconPlus } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
 import { getGroup, listChannels } from "@/lib/data/groups";
-import { getSessionDetail } from "@/lib/data/notes";
+import { getSessionDetail, listChannelSessionOptions } from "@/lib/data/notes";
+import { SessionAdmin } from "@/components/course/session-admin";
 import { getCourseProgress, getLatestCourse, getMyChat } from "@/lib/data/course";
 import { catchUpSession } from "@/lib/ai/jobs";
 import { formatSessionDate } from "@/lib/rules/time";
@@ -42,10 +43,11 @@ async function Session({ params }: { params: Params }) {
   const channel = channels.find((item) => item.id === channelId);
   if (!group || !channel || !session || session.channelId !== channelId) notFound();
 
-  const [progress, course, chat] = await Promise.all([
+  const [progress, course, chat, sessionOptions] = await Promise.all([
     getCourseProgress(sessionId),
     getLatestCourse(sessionId),
     getMyChat(sessionId),
+    listChannelSessionOptions(channelId),
   ]);
 
   // Rattrapage au mieux : lectures bloquées, cours en retard (les verrous en base décident).
@@ -82,6 +84,20 @@ async function Session({ params }: { params: Params }) {
           Mes notes
         </LinkButton>
       </div>
+
+      {group.isAdmin || session.isMine ? (
+        <div className="mt-1 -ml-3">
+          <SessionAdmin
+            sessionId={sessionId}
+            title={session.title}
+            date={session.date}
+            channelHref={`/g/${groupId}/${channelId}`}
+            sessionHrefBase={`/g/${groupId}/${channelId}/s/`}
+            otherSessions={sessionOptions.filter((option) => option.id !== sessionId)}
+            isAdmin={group.isAdmin}
+          />
+        </div>
+      ) : null}
 
       <SessionTabs
         notesCount={session.notes.length}

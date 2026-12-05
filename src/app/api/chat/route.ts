@@ -84,14 +84,12 @@ export async function POST(request: Request) {
     previousQuestion,
   });
   if (verdict === "refused") {
-    await db
-      .from("ai_messages")
-      .insert({
-        session_id: sessionId,
-        user_id: user.id,
-        role: "assistant",
-        content: OFF_TOPIC_REPLY,
-      });
+    await db.from("ai_messages").insert({
+      session_id: sessionId,
+      user_id: user.id,
+      role: "assistant",
+      content: OFF_TOPIC_REPLY,
+    });
     return new Response(OFF_TOPIC_REPLY, {
       headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
     });
