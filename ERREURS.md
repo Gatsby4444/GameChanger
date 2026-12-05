@@ -215,6 +215,11 @@ section « Ce projet ».
   superposante.
 - **À faire** : le composant range lui-même ses éléments en colonne.
 
+### I5. Échap ferme deux couches à la fois
+- **Symptôme** : dans un écran plein, Échap ferme le petit menu ouvert **et** l'écran.
+- **Cause** : le menu et l'écran écoutent tous les deux la touche ; l'événement remonte de l'un à l'autre.
+- **À faire** : la couche du dessus arrête l'événement (`stopPropagation`) quand elle le traite ; tester Échap avec deux couches ouvertes (2026-12-05).
+
 ---
 
 ## Méthode

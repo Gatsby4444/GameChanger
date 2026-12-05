@@ -104,7 +104,9 @@ pratique à développer.
 sa date. Une décision qui change ne s'efface pas : on la barre et on écrit la
 nouvelle, avec la date (✏️).*
 
-- **2026-12-05** — **Site web** accessible par URL, **pas d'app native**. Mobile first :
+- **2026-12-05** — **Site web** accessible par URL, **pas d'app native** (✏️ **2026-12-05, Jay** :
+  le site est une **PWA installable** sur l'écran d'accueil, iPhone et Android, pour s'ouvrir
+  en plein écran — c'est toujours le même site, pas une app de magasin). Mobile first :
   parfait à 390 px, puis s'élargit sur desktop (≥ 1024 px : salons à gauche, contenu
   au centre, panneau IA à droite).
 - **2026-12-05** — Hébergement **Vercel** ; backend **Supabase uniquement** (Auth,

@@ -169,3 +169,24 @@ questions posées à l'IA sous forme de « modules » cherchables.
 | 4. Admin | ✅ en ligne |
 | 5. Suggestion de séance | ✅ formulaire branché : séance du jour présélectionnée (sinon « Nouvelle séance ») ; bandeau après la 1re photo (réduite à 1200 px) ou 80 caractères de texte ; rien n'est proposé quand l'élève arrive depuis une séance précise |
 | 6. Modules de questions | ✅ en ligne : un module par question (titre IA), visible par la classe par défaut, privé ou anonyme au choix, recherche par mots dans la séance, questions proches pendant la saisie, « Utile », « Continuer de mon côté » (copie privée hors quota), masquage admin ; anciennes conversations devenues privées |
+
+---
+
+# Refonte UI/UX (demande de Jay, 2026-12-05, « code tout de A à Z », sans maquettes)
+
+Objectif : pages les plus simples possibles, fonction principale en moins de 3 gestes,
+pas de défilement pour régler quelque chose, retour immédiat à chaque toucher.
+
+| Chantier | État |
+|---|---|
+| Ajout de fiche en plein écran, 2 étapes (contenu → séance), séance suggérée cochée, titre suggéré | ✅ en ligne |
+| Polycopié reconnu par l'IA (bouton retiré) | ✅ en ligne (migration `20261205191434`) |
+| Questions à l'IA en écran plein (liste et réglages en menus) | ✅ en ligne |
+| Écrans ouverts par-dessus la page (`?vue=…`), retour du téléphone | ✅ en ligne |
+| Chargeur sur chaque bouton et lien | ✅ en ligne |
+| Réglages rares en menus « ⋯ » (séance, fiche, qui me voit) | ✅ en ligne |
+| PWA installable (Android : bouton ; iPhone : aide), page « Pas de connexion » | ✅ en ligne |
+
+Simplifié : la fiche détaillée reste une page à part (elle charge des photos signées) ;
+Focus, Groupes et Profil restent trois pages (barre du bas).
+
