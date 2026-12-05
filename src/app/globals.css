@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/*
+ * Jetons de design VBA — source unique des couleurs, rayons et police.
+ * Valeurs reprises de la maquette (prompt-claude-code-VBA.md, §3).
+ * Utilisation : classes Tailwind générées (bg-surface, text-muted, border-line, bg-accent…).
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Fond, texte */
+  --color-bg: #ffffff;
+  --color-ink: #111111;
+  --color-muted: #55554f;
+  --color-subtle: #6b6b66;
+
+  /* Surfaces et bordures */
+  --color-surface: #f6f6f4;
+  --color-surface-2: #f1f1ee;
+  --color-line: #e6e6e3;
+
+  /* Accent unique : bleu */
+  --color-accent: #2b59ff;
+  --color-accent-hover: #1a3fcc;
+  --color-accent-soft: #eef2ff;
+
+  /* Statut « en focus » : vert */
+  --color-focus: #12a150;
+  --color-focus-soft: #e8f6ee;
+  --color-focus-ink: #0b6b35;
+
+  /* Divergences entre fiches : ambre */
+  --color-warn-soft: #fff6e5;
+  --color-warn-line: #f2d9a6;
+  --color-warn-ink: #7a4a00;
+
+  /* Rayons (10–14 px) */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Champs de saisie en 16 px minimum : évite le zoom automatique d'iOS. */
+input,
+select,
+textarea {
+  font-size: max(16px, 1rem);
+}

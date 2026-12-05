@@ -1,0 +1,18 @@
+# Rappels — la mémoire longue de Jay
+
+Ce que Jay a demandé de garder pour plus tard, et les limites ou dettes connues qui
+attendent **une décision**. À relire en début de session ; à ressortir avant une mise
+en production ou quand le chantier concerné revient.
+
+- Ne rien supprimer sans validation explicite de Jay.
+- Une entrée réglée se marque ✅ avec la date et la version.
+- Ce qu'on sait déjà corriger ne va pas ici : ça se répare tout de suite.
+
+| # | Date | Sujet | Détail | Statut |
+|---|---|---|---|---|
+| 1 | 2026-12-05 | Remplir la première partie de `CLAUDE.md` | Remplie et complétée avec les réponses de Jay ; reste le nom du dépôt GitHub (à demander au moment de le créer) | ✅ 2026-12-05 (sauf dépôt) |
+| 2 | 2026-12-05 | Sous-agents | Tranché par Jay : aucun obligatoire, lancés manuellement seulement quand il le demande | ✅ 2026-12-05 |
+| 3 | 2026-12-05 | Next.js 15 ou 16 | Tranché par Jay : toujours la dernière version. Passé en 16.5.0 ; les alertes PostCSS ont disparu | ✅ 2026-12-05 |
+| 4 | 2026-12-05 | RGPD et mineurs — **à la fin du MVP** | Âge minimum décidé : 15 ans. À traiter **à la fin du MVP** (consigne de Jay) : contrôle de l'âge à l'inscription, mentions légales, politique de confidentialité, hébergement des photos de notes | ⏳ fin du MVP |
+| 5 | 2026-12-05 | Base de production | On développe sur un projet Supabase de dev ; créer un projet séparé pour la production avant l'ouverture | ⏳ |
+| 6 | 2026-12-05 | `npm audit` | Alertes faibles sur KaTeX (pollution de prototype, exploitable seulement si une autre faille existe déjà) — surveiller les mises à jour | ⏳ |

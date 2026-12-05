@@ -1,0 +1,105 @@
+# PLAN — VBA V1 (niveau 1) — 2026-12-05
+
+> Statut : **brouillon — à valider par Jay**. Rien du produit ne se code avant.
+> Spécification : `prompt-claude-code-VBA.md`. Règles : `CLAUDE.md`.
+
+## Objectif
+Un élève ouvre l'URL sur son téléphone, crée un compte, rejoint sa classe en un geste,
+dépose la photo de ses notes, et obtient un cours IA fusionné et sourcé dès que 3
+camarades ont fait pareil ; il peut interroger ce cours, lancer une session de focus
+visible par sa classe et gagner des points.
+
+## Passe la grille de décision parce que
+Critères 1, 2 et 3 : c'est le cœur du produit (retrouver le vrai cours, contribuer
+facilement, se motiver ensemble).
+
+## Hors périmètre
+Tout le niveau 2, `pgvector`, app native, notifications push, messagerie, paiement
+(voir `CLAUDE.md` › Hors périmètre).
+
+## Ce qui a été simplifié
+- Pas de base vectorielle : tout le contexte d'une séance tient dans un appel IA. Coût :
+  au-delà de ~quelques dizaines de fiches par séance, il faudra découper.
+- Transcription « en arrière-plan » = lancée par une route serveur après l'upload,
+  sans file d'attente dédiée (Vercel coupe les fonctions longues : durée max à régler,
+  et une fiche restée `pending` trop longtemps doit pouvoir être relancée).
+- Anti-triche du focus minimal (heartbeats) : un élève qui laisse l'onglet ouvert au
+  premier plan est compté. Assumé (outil de motivation).
+- Pas de Supabase local : développement contre un projet cloud de dev.
+
+## Ce qu'on a regardé ailleurs
+À faire au début de chaque jalon technique (règle « s'inspirer de ceux qui ont déjà
+résolu ») : exemples officiels Supabase + Next.js (`@supabase/ssr`, middleware),
+documentation Realtime Presence, documentation Anthropic (vision, PDF, streaming,
+sortie JSON). Les sources seront citées dans le rapport de session.
+
+## Architecture — qui fait quoi
+| Rôle | Où | Ce qu'il fait | Ce qu'il ne fait jamais |
+|---|---|---|---|
+| Cuisine (acquisition) | `src/lib/supabase/` (clients serveur / navigateur), `src/lib/ai/` (client Anthropic), `src/lib/data/` (une fonction de lecture par besoin) | parle à Supabase et à l'IA, renvoie des données typées | décider de l'affichage |
+| Moteur (règles) | `src/lib/rules/` (code d'invitation, seuil du cours, calcul de durée, barème) — fonctions pures testées ; en base : fonctions SQL et triggers | applique les règles, temps reçu en paramètre | appeler le réseau |
+| Écran | `src/app/**` (pages), `src/components/**` | affiche, transmet les gestes à des Server Actions | requête SQL, appel IA, calcul de points |
+| Serveur (droits) | RLS + fonctions `security definer` + triggers (`supabase/migrations/`), Route Handlers `src/app/api/**`, `src/middleware.ts` | authentifie, vérifie l'appartenance au groupe, quotas IA, écrit les points | faire confiance au navigateur |
+
+```
+Navigateur ──(Server Actions / fetch)──> Next.js sur Vercel ──> Supabase (Auth, Postgres+RLS, Storage)
+     │                                         └──> API Anthropic (clé serveur uniquement)
+     └──(WebSocket Realtime Presence)──> Supabase Realtime
+```
+
+## Données
+Tables de la spec (§5) : `profiles`, `establishments`, `groups`, `group_members`,
+`channels`, `sessions`, `notes`, `note_thanks`, `ai_courses`, `ai_messages`,
+`focus_sessions`, `points_ledger` (+ table des heartbeats pour le calcul serveur).
+Provenances séparées : notes = **utilisateur** ; transcription et cours = **suggestion
+IA** (tables / colonnes distinctes, jamais mélangées avec la saisie) ; points et durées
+validées = **calcul serveur**. Règles au serveur : RLS `is_member(group_id)`, points
+par triggers, quotas IA et anti-spam de régénération dans les Route Handlers + table.
+Migrations : `supabase/migrations/`, jamais modifiées une fois appliquées.
+
+## Jalons
+Chaque jalon : `npm run check` vert + liste « à tester à la main » (téléphones Android et iOS + ordinateur) + commit.
+
+1. **Socle** ✅ (fait le 2026-12-05, hors produit) — Next.js 16.5, Tailwind 4 + jetons de
+   design, Inter, ESLint, Prettier, Vitest, CLI Supabase, `.env.example`.
+   *Reste dans ce jalon après validation* : clients Supabase SSR + structure de dossiers.
+2. **Base de données** — migrations (tables, index, RLS, `is_member`, bucket `notes` et
+   ses règles), seed de démo (1 établissement, 1 groupe, 4 salons, séances, fiches
+   texte).
+   - Tests : essais RLS sous identité (membre / non-membre), dans la session.
+   - Fini quand : un non-membre ne lit rien d'un groupe, vérifié en base.
+3. **Auth** — `/login` (email + Google), profil / prénom, protection des routes (ex-middleware, renommé en Next 16 : vérifier la doc), redirection
+   `/join` ou `/`.
+4. **Rejoindre / créer sa classe** — lien `/j/[token]`, code `XXX-XXX`, recherche
+   d'établissement, création + écran de succès avec QR.
+   - Tests : génération / normalisation du code (sans 0/O/1/I, casse).
+5. **Groupe, salons, séances, fiches** — `/g/[groupId]/[channelId]`, upload photos
+   compressées / PDF / texte, merci, suppression.
+6. **IA** — ⚠️ commencer par un **essai de transcription sur de vraies photos de
+   notes manuscrites avec formules** (point dur du dossier) avant le reste ; puis cours
+   IA (JSON validé zod, divergences, sources), puis chat en streaming + quota.
+7. **Mode focus** — Presence par groupe, visibilité, détection d'onglet caché,
+   heartbeats, durée validée côté serveur, titre d'onglet.
+   - Tests : calcul de durée validée (trous > 60 s, plafond, minuit).
+8. **Gamification et finitions** — barème par triggers, total, badge (vue SQL),
+   responsive desktop, états vides / chargement / erreur, `break-ui`.
+9. **README et déploiement** — Supabase, Google OAuth, migrations, bucket, variables,
+   Vercel pas à pas ; mise en ligne.
+
+## Risques et hypothèse la plus fragile
+- Ce plan suppose que **le modèle lit correctement l'écriture manuscrite et les
+  formules**. Si c'est faux : le cœur du produit (cours fusionné) ne tient pas → on le
+  saura au jalon 6, d'où l'essai en premier dans ce jalon (il peut être avancé si Jay
+  le souhaite).
+- Durée des fonctions Vercel pour la transcription de plusieurs pages / le cours IA :
+  à mesurer ; si trop long, découper par page.
+- Coûts IA : à mesurer sur le seed et quelques vraies fiches avant l'ouverture.
+
+## Comptes, clés, services nécessaires
+- **Supabase** (organisation « VBA », un projet de dev) : base, auth, stockage, temps
+  réel — Jay crée le projet et pose l'URL + clés dans `.env.local`.
+- **Anthropic** : clé API (`ANTHROPIC_API_KEY`) — Jay la pose dans `.env.local`.
+- **Google Cloud** : client OAuth (connexion Google) — à créer au jalon 3.
+- **GitHub** : dépôt (privé) pour le code et le déploiement Vercel.
+- **Vercel** : projet relié au dépôt GitHub — au jalon 9 (ou plus tôt pour tester sur
+  téléphone).

@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+build
+coverage
+supabase/.temp
+.claude
+docs
+rapports-de-sessions
+*.md
+package-lock.json

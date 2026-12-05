@@ -1,0 +1,242 @@
+# Erreurs à ne pas reproduire
+
+Le catalogue des pièges déjà payés. Format : **symptôme** (tel qu'on le voit) →
+**cause** → **à faire à la place**. Une entrée devenue fausse se barre avec la date,
+elle ne s'efface pas.
+
+Les entrées ci-dessous sont **héritées** des projets précédents de Jay (NeoVibe
+Alpha, ROSE, Timewrap, WeShape, HappyLine) et ont été généralisées le 2026-12-05.
+**Elles disent quoi vérifier, pas quoi conclure** : à reconfirmer au premier contact,
+surtout sur un autre PC. Les nouvelles entrées du projet s'ajoutent en bas, dans la
+section « Ce projet ».
+
+---
+
+## Machine de développement Windows
+
+### W1. Les scripts passés en heredoc perdent des caractères
+- **Symptôme** : `"\r\n"` devient un vrai retour à la ligne, `'J\'ai'` devient
+  `'J'ai'`, des guillemets disparaissent ; dans une commande, une barre oblique
+  inverse est altérée.
+- **Cause** : l'outil Bash de Claude Code interprète les barres obliques inverses.
+- **À faire** : modifier les fichiers avec l'outil Edit ; si un script est
+  nécessaire, l'écrire d'abord dans un fichier du dossier temporaire, puis
+  l'exécuter. Chemins en `/`, une commande par ligne.
+
+### W2. Scripts Python avec accents qui cassent
+- **Symptôme** : `SyntaxError: (unicode error)`, accents remplacés par `�`.
+- **À faire** : pour du texte français, l'outil Edit ; lancer Python avec
+  `python -I -X utf8`.
+
+### W3. Des fichiers passent en CRLF
+- **Symptôme** : diff entier sur un fichier presque pas touché.
+- **Cause** : écriture en mode texte sous Windows (Python `open()` par défaut).
+- **À faire** : `newline=""` en lecture comme en écriture ; `.gitattributes` avec
+  `* text=auto eol=lf`.
+
+### W4. Un chemin Windows qui coupe le `PATH` en deux
+- **Symptôme** : outil introuvable alors qu'il vient d'être ajouté au `PATH`.
+- **Cause** : dans le Bash, `$LOCALAPPDATA` vaut `C:\Users\…` : le « : » de `C:`
+  coupe le `PATH`.
+- **À faire** : écrire les chemins au format Unix (`/c/Users/...`, `/d/...`).
+
+### W5. Le `java` du système est trop vieux
+- **Symptôme** : Gradle refuse de démarrer (erreur de version de Java).
+- **Cause** : un Java 8 dans le `PATH` ; Gradle et l'Android Gradle Plugin récents
+  exigent un JDK 17+.
+- **À faire** : `JAVA_HOME` vers un JDK 17+ (celui d'Android Studio : `jbr/`) pour le
+  build, sans changer le Java du système.
+
+### W6. Flutter Android : cache Pub et projet sur deux disques
+- **Symptôme** : le compilateur Kotlin plante avec `different roots`.
+- **Cause** : cache Pub sur `C:`, projet sur `D:`.
+- **À faire** : `PUB_CACHE` sur le même disque que le projet (`setx PUB_CACHE D:\pub-cache`).
+
+### W7. Kotlin : « Could not close incremental caches / Daemon compilation failed »
+- **À faire** : `kotlin.incremental=false` dans `~/.gradle/gradle.properties` ; daemon
+  pollué → `./gradlew --stop`.
+
+### W8. Rust (toolchain GNU) : échec à l'édition de liens
+- **Symptôme** : `cannot find crt2.o`, `dlltool` / `as.exe` introuvable,
+  `cannot find -lkernel32`.
+- **Cause** : la toolchain `x86_64-pc-windows-gnu` de rustup est incomplète.
+- **À faire** : WinLibs (`winget install BrechtSanders.WinLibs.POSIX.MSVCRT`) **en tête
+  du `PATH`** avant `cargo test` et `./gradlew` (ou utiliser la toolchain MSVC).
+  `cargo check` n'est pas concerné : il ne lie pas.
+
+### W9. « Espace insuffisant » au build — doublons de dossier cible
+- **Cause** : le projet compilé tantôt sous `D:\projets\Rose`, tantôt sous
+  `D:\projets\rose` (Windows ne distingue pas, Cargo si) → `target/` en double.
+- **À faire** : toujours la même casse de chemin ; `cargo clean --profile dev` si la
+  place manque.
+
+### W10. La Supabase CLI bloquée par Windows Defender
+- **À faire** : appliquer le schéma par l'API Management (script), pas par la CLI.
+
+### W11. Le premier build Android semble bloqué
+- **Cause** : compilation à froid (Rust pour plusieurs ABI, Gradle).
+- **À faire** : le lancer en arrière-plan, ne pas l'interrompre en le croyant planté.
+
+---
+
+## Android, APK et téléphone de test
+
+### A1. « Application non installée » sur une mise à jour
+- **Cause** : l'APK n'était pas signé avec la même clé que la version installée.
+- **À faire** : **une seule clé de signature**, créée une fois, gardée hors du dépôt
+  (et sauvegardée), utilisée par la CI pour tous les APK. Vérifier sur l'artefact
+  publié (`apksigner verify --print-certs`).
+
+### A2. « Impossible de rétrograder » (erreur -25) alors que la version monte
+- **Cause** : le `versionCode` installé était plus grand (un mode de build l'avait
+  décalé).
+- **À faire** : `versionCode` **déduit** du numéro de version, toujours croissant ;
+  contrôle sur l'artefact (`aapt dump badging`).
+
+### A3. Tâches de fond et notifications en retard sur Xiaomi / MIUI (et autres constructeurs)
+- **Cause** : le constructeur coupe les applications en arrière-plan bien plus que
+  l'Android standard.
+- **À faire** : ne **jamais** conclure qu'une tâche de fond marche sans l'avoir vue
+  tourner sur l'appareil réel, écran éteint ; guider vers l'exemption de batterie et
+  le démarrage automatique ; toujours resynchroniser à l'ouverture de l'app.
+
+### A4. Le build de release échoue au lint alors que le debug passait
+- **Cause** : seul `assembleRelease` lance le lint vital (ex. vieille version de
+  `fragment` tirée par `androidx.biometric`).
+- **À faire** : `./gradlew lintVitalRelease` en local avant une livraison.
+
+### A5. `gradlew` non exécutable sur la CI (code 126)
+- **À faire** : `git update-index --chmod=+x android/gradlew`.
+
+### A6. Analyse propre sur le PC, en échec sur la CI
+- **Cause** : la CI prend la dernière version stable de l'outil, avec de nouvelles
+  règles.
+- **À faire** : mettre à jour l'outil local avant une livraison ; une règle nouvelle
+  se corrige, elle ne se désactive pas.
+
+---
+
+## Réseau, services externes, IA
+
+### R1. « Trust anchor for certification path not found » sur un vieux téléphone
+- **Cause** : racine récente (ex. HARICA TLS Root CA 2021, utilisée par les écoles et
+  universités européennes) absente des téléphones antérieurs à 2024.
+- **À faire** : magasin de racines embarqué et mis à jour avec l'app ; vérifier avec
+  la chaîne réellement servie (`openssl s_client`). Rien ne se désactive.
+
+### R2. « connection closed before message completed » au hasard
+- **Cause** : le client HTTP garde une connexion inutilisée 90 s ; le serveur la ferme
+  après 5 s (`Keep-Alive: timeout=5`).
+- **À faire** : une seule fonction d'envoi HTTP ; connexions gardées quelques
+  secondes au plus ; une **lecture** partie sur une connexion fermée est renvoyée une
+  fois, une **écriture** jamais.
+
+### R3. Une erreur technique affichée telle quelle à l'utilisateur
+- **À faire** : chaque échec devient une phrase française qui dit quoi faire ; le
+  message d'origine part dans le journal (sans secret).
+
+### R4. Un secret de l'URL recopié dans le journal par une erreur réseau
+- **À faire** : une seule fonction fabrique le détail de toute erreur réseau, en
+  masquant l'URL, sur toute la chaîne des causes ; un test le vérifie.
+
+### R5. Une API qui renvoie des identifiants en texte (`"4"`) au lieu de nombres
+- **Symptôme** : synchro « OK » mais rien d'importé, rien dans le journal.
+- **À faire** : capturer une **vraie** réponse avant d'écrire le code qui la lit ;
+  lire un identifiant avec une fonction qui accepte `4` et `"4"`. Un essai doit
+  exercer le même code que la synchro.
+
+### R6. Une date donnée à une IA sans l'année
+- **Symptôme** : l'assistant « croit qu'on est en 2020 ».
+- **À faire** : toute date envoyée à une IA porte le jour, l'année et `AAAA-MM-JJ`,
+  via une seule fonction ; un test lit la demande réellement envoyée.
+
+### R7. Un serveur simulé qui répond 404 à une adresse avec espace
+- **Cause** : la simulation compare au chemin **encodé** (`%20`).
+- **À faire** : écrire les chemins simulés encodés ; en cas de 404, afficher ce que le
+  simulateur a reçu au lieu de deviner.
+
+---
+
+## Code
+
+### C1. Un verrou pris deux fois : blocage sans erreur
+- **Symptôme** : un test qui ne finit jamais ; en vrai, écran noir au lancement.
+- **Cause** : deux accès à la base dans la même expression ; le verrou n'est pas
+  réentrant.
+- **À faire** : un seul accès par bloc ; lire ce qui reprend la base **avant** ; jamais
+  d'attente réseau en tenant un verrou ; tester les fonctions appelées au lancement
+  avec un délai maximal.
+
+### C2. Mise en minuscules qui ignore les accents
+- **Symptôme** : « Épreuve » n'est pas reconnu comme « épreuve ».
+- **À faire** : `to_lowercase` + suppression des accents dans **une seule** fonction
+  de normalisation, partagée par tout le code.
+
+### C3. Un `sed` qui ne remplace rien, en silence
+- **Cause** : le formateur avait coupé la ligne visée.
+- **À faire** : modifier avec Edit, ou par script avec un contrôle du nombre de
+  remplacements.
+
+### C4. Un texte destiné à l'écran passé par une conversion faite pour la recherche
+- **Symptôme** : des marques Markdown (`####`, `[1]: https://…`) à l'écran.
+- **À faire** : deux fonctions distinctes : une pour l'affichage, une pour la
+  recherche / l'IA ; un test vérifie le texte stocké.
+
+---
+
+## Interface
+
+### I1. Une couleur jugée « lisible » à l'œil
+- **Cause** : jamais mesurée (blanc sur rose 4,31:1, il faut 4,5).
+- **À faire** : toute palette passe un test de contraste (`outils/contraste.py`).
+
+### I2. Texte coloré sur un voile de la même couleur
+- **À faire** : étiquettes à contour ; chaque nouvelle surface colorée entre dans le
+  test de contraste, avec sa couleur définie à UN endroit du thème.
+
+### I3. Texte noir sur fond sombre (conteneur transparent)
+- **Cause** : un conteneur transparent déduit sa couleur de texte du transparent → la
+  valeur par défaut, le noir.
+- **À faire** : la scène racine fournit la couleur du contenu ; tout conteneur
+  transparent donne la sienne.
+
+### I4. Deux éléments dessinés l'un sur l'autre
+- **Cause** : un composant qui émet plusieurs éléments posé dans une boîte
+  superposante.
+- **À faire** : le composant range lui-même ses éléments en colonne.
+
+---
+
+## Méthode
+
+### M1. Conclure à partir d'un vieux rapport
+- **Symptôme** : un diagnostic entier bâti sur un fait faux.
+- **À faire** : vérifier dans le code, en base ou sur l'artefact.
+
+### M2. Une suppression qui casse un appelant invisible
+- **Symptôme** : tout compile, la panne n'apparaît qu'à l'exécution.
+- **Cause** : l'appelant passait par du texte (corps de fonction SQL, nom de route,
+  nom de tâche de fond) que ni le compilateur ni `CASCADE` ne suivent.
+- **À faire** : inventaire des deux sens par `grep` avant de supprimer.
+
+### M3. Deux sources de vérité pour un même état
+- **Symptôme** : l'en-tête dit un jour, la grille en montre un autre ; décalage d'un
+  jour après minuit.
+- **À faire** : un état, une source ; « maintenant » passé en paramètre.
+
+### M4. Une copie d'une donnée du cœur dans l'interface
+- **Symptôme** : une palette (ou une liste) définie dans le cœur ET recopiée dans
+  l'interface.
+- **À faire** : le cœur sert la donnée, l'interface l'affiche.
+
+### M5. Un correctif fondé sur une hypothèse
+- **Symptôme** : Jay reteste, rien n'a changé, et le diff contient des modifications
+  inutiles.
+- **À faire** : reproduire la panne (test, ou en base sous identité) avant de
+  corriger.
+
+---
+
+## Ce projet
+
+*(les nouvelles entrées vont ici)*
