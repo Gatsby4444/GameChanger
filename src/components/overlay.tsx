@@ -107,12 +107,13 @@ export function FullScreen({
   label,
   onClose,
   children,
-  className,
+  tone = "light",
 }: {
   label: string;
   onClose: () => void;
   children: ReactNode;
-  className?: string;
+  /** « dark » : fond noir (visionneuse de photos). Un ton plutôt qu'une classe libre (ERREURS I6). */
+  tone?: "light" | "dark";
 }) {
   const mounted = useMounted();
   const viewport = useSyncExternalStore(subscribeViewport, viewportSnapshot, () => "");
@@ -138,8 +139,8 @@ export function FullScreen({
       aria-modal="true"
       aria-label={label}
       className={cx(
-        "bg-bg fixed inset-x-0 z-50 flex flex-col pt-[env(safe-area-inset-top)]",
-        className,
+        "fixed inset-x-0 z-50 flex flex-col pt-[env(safe-area-inset-top)]",
+        tone === "dark" ? "bg-black text-white" : "bg-bg",
       )}
       style={{ top: top ?? 0, height: height ? `${height}px` : "100dvh" }}
     >

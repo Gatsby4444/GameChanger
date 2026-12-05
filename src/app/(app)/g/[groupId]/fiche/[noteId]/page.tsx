@@ -6,11 +6,11 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { Markdown } from "@/components/markdown";
 import { NoteKind, NoteStatus } from "@/components/notes/note-card";
 import { NoteMenu, NoteRetry } from "@/components/notes/note-actions";
-import { RemovePageButton } from "@/components/notes/remove-page-button";
 import { ThanksButton } from "@/components/notes/thanks-button";
-import { NoteImage } from "@/components/notes/note-image";
+import { NoteGallery } from "@/components/notes/note-gallery";
+import { noteFileBase } from "@/lib/rules/files";
 import { Card, PageSkeleton } from "@/components/ui";
-import { IconChevronLeft, IconFile } from "@/components/icons";
+import { IconChevronLeft } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
 import { getGroup } from "@/lib/data/groups";
 import { getNoteDetail } from "@/lib/data/notes";
@@ -83,31 +83,16 @@ async function Note({ params }: { params: Params }) {
         </p>
       ) : null}
 
-      {note.files.length > 0 ? (
-        <div className="flex [scrollbar-width:thin] gap-3 overflow-x-auto pb-2">
-          {note.files.map((file, index) =>
-            file.isPdf ? (
-              <a
-                key={file.url}
-                href={file.url}
-                target="_blank"
-                rel="noreferrer"
-                className="border-line flex min-h-12 items-center gap-2 rounded-md border px-4 text-[15px]"
-              >
-                <IconFile size={18} />
-                Ouvrir le PDF
-              </a>
-            ) : (
-              <div key={file.url} className="flex shrink-0 flex-col gap-1">
-                <NoteImage src={file.url} alt={`Page ${index + 1}`} />
-                {canEdit && note.files.length > 1 ? (
-                  <RemovePageButton noteId={note.id} page={index + 1} />
-                ) : null}
-              </div>
-            ),
-          )}
-        </div>
-      ) : null}
+      <NoteGallery
+        noteId={note.id}
+        files={note.files}
+        baseName={noteFileBase({
+          authorName: note.authorName,
+          sessionTitle: note.sessionTitle,
+          isTeacherDoc: note.isTeacherDoc,
+        })}
+        canEdit={canEdit}
+      />
 
       {note.transcription && note.source === "text" ? (
         <Card className="p-4">

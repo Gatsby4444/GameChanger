@@ -17,6 +17,7 @@ import { UNREADABLE_MARKER, classifyTranscription } from "./transcription";
 import { safeNextPath } from "./redirect";
 import { formatSources, noteLabel } from "./sources";
 import { pickDefaultSession } from "./session-default";
+import { noteFileBase, noteFileName } from "./files";
 
 describe("séance présélectionnée à l'ajout d'une fiche", () => {
   const sessions = [
@@ -207,5 +208,27 @@ describe("filtre du charabia", () => {
     ]) {
       expect(isGibberish(text), text).toBe(false);
     }
+  });
+});
+
+describe("noms des fichiers téléchargés", () => {
+  it("lisibles, sans accents ni espaces", () => {
+    expect(
+      noteFileBase({
+        authorName: "Inès",
+        sessionTitle: "Intégrales généralisées",
+        isTeacherDoc: false,
+      }),
+    ).toBe("fiche-ines-integrales-generalisees");
+    expect(noteFileBase({ authorName: "Léo", sessionTitle: "SED", isTeacherDoc: true })).toBe(
+      "polycopie-sed",
+    );
+    expect(noteFileBase({ authorName: "", sessionTitle: "!!!", isTeacherDoc: false })).toBe(
+      "fiche",
+    );
+  });
+  it("numéro de page seulement s'il y en a plusieurs", () => {
+    expect(noteFileName("fiche-leo-sed", 2, 7, "jpg")).toBe("fiche-leo-sed-page-2.jpg");
+    expect(noteFileName("fiche-leo-sed", 1, 1, "pdf")).toBe("fiche-leo-sed.pdf");
   });
 });
