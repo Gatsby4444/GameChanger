@@ -5,6 +5,12 @@ import { UPLOAD } from "@/config/app";
 import { classifyTranscription } from "@/lib/rules/transcription";
 import { FALLBACK, aiModel, getAnthropic } from "./client";
 import { TRANSCRIPTION_SYSTEM } from "./prompts";
+import {
+  TranscriptionOutputSchema,
+  mainContentKind,
+  type TranscriptionOutput,
+} from "./transcription-output";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 
 type ImageMediaType = "image/jpeg" | "image/png" | "image/webp";
 type Page =
@@ -48,7 +54,7 @@ async function transcribeBatch(
   batch: Page[],
   firstPage: number,
   totalPages: number,
-): Promise<string> {
+): Promise<TranscriptionOutput> {
   const content: Anthropic.Beta.BetaContentBlockParam[] = batch.map((page) =>
     page.kind === "pdf"
       ? {
@@ -70,7 +76,7 @@ async function transcribeBatch(
     model: aiModel(),
     max_tokens: 32_000,
     system: TRANSCRIPTION_SYSTEM,
-    output_config: { effort: "medium" },
+    output_config: { effort: "medium", format: betaZodOutputFormat(TranscriptionOutputSchema) },
     messages: [{ role: "user", content }],
     ...FALLBACK,
   });
@@ -78,10 +84,12 @@ async function transcribeBatch(
   if (message.stop_reason === "refusal") {
     throw new Error("refusal");
   }
-  return message.content
+  if (message.stop_reason !== "end_turn")
+    throw new Error(`stop_${message.stop_reason ?? "unknown"}`);
+  const text = message.content
     .flatMap((block) => (block.type === "text" ? [block.text] : []))
-    .join("\n")
-    .trim();
+    .join("");
+  return TranscriptionOutputSchema.parse(JSON.parse(text));
 }
 
 /**
@@ -122,13 +130,13 @@ export async function transcribeNote(noteId: string): Promise<void> {
       );
     }
 
-    const parts: string[] = [];
+    const parts: TranscriptionOutput[] = [];
     let firstPage = 1;
     for (const batch of batchPages(pages)) {
       parts.push(await transcribeBatch(batch, firstPage, pages.length));
       firstPage += batch.length;
     }
-    const markdown = parts.join("\n\n");
+    const markdown = parts.map((part) => part.texte.trim()).join("\n\n");
     const status = classifyTranscription(markdown);
 
     await db
@@ -136,6 +144,7 @@ export async function transcribeNote(noteId: string): Promise<void> {
       .update({
         status,
         content_md: status === "ready" ? markdown : null,
+        content_kind: status === "ready" ? mainContentKind(parts) : null,
         model: aiModel(),
         error_code: status === "ready" ? null : "unreadable",
         updated_at: new Date().toISOString(),

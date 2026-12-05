@@ -10,6 +10,19 @@ const SOURCE = {
   text: { label: "Texte", Icon: IconText },
 } as const;
 
+const KIND_LABELS = {
+  cours: "Cours",
+  exercice: "Exercice",
+  brouillon: "Brouillon",
+  autre: null,
+} as const;
+
+/** Type de fiche déterminé par l'IA (rien si inconnu ou « autre »). */
+export function NoteKind({ kind }: { kind: NoteCardData["contentKind"] }) {
+  const label = kind ? KIND_LABELS[kind] : null;
+  return label ? <Badge>{label}</Badge> : null;
+}
+
 export function NoteStatus({ status }: { status: NoteCardData["status"] }) {
   switch (status) {
     case "pending":
@@ -45,7 +58,11 @@ export function NoteCard({ note, groupId }: { note: NoteCardData; groupId: strin
               {label}
               {note.pageCount > 1 ? ` · ${note.pageCount} pages` : ""}
             </span>
-            {note.status !== "ready" ? <NoteStatus status={note.status} /> : null}
+            {note.status !== "ready" ? (
+              <NoteStatus status={note.status} />
+            ) : (
+              <NoteKind kind={note.contentKind} />
+            )}
           </div>
         </div>
       </Link>

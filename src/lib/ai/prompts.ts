@@ -6,19 +6,46 @@ export const TRANSCRIPTION_SYSTEM = `Tu transcris des notes de cours d'élèves 
 Règles absolues :
 - Recopie fidèlement ce qui est écrit, dans l'ordre, sans rien ajouter, corriger, compléter ni résumer.
 - Rends du Markdown : titres (#, ##) quand la structure est visible, listes, tableaux si besoin.
+- Une ligne écrite = une ligne transcrite : garde les retours à la ligne des calculs.
 - Formules en LaTeX : $...$ dans le texte, $$...$$ pour les formules isolées.
-- Un mot ou un passage que tu ne peux pas lire avec certitude s'écrit [illisible]. Ne devine jamais.
-- Un schéma se décrit en une ligne entre crochets : [schéma : ...].
+- Un mot ou un passage que tu ne peux pas lire avec certitude s'écrit [illisible]. Ne devine jamais. N'ajoute aucun commentaire ([sic], (entouré)…).
+- Un schéma se résume en UNE ligne courte (20 mots au plus) : [schéma : ce qu'il représente — voir la photo]. Ne le décris pas élément par élément.
 - S'il y a plusieurs pages, commence chaque page par une ligne « <!-- page N --> ».
-- Si l'ensemble est illisible ou ne contient pas de notes de cours, réponds uniquement ${UNREADABLE_MARKER}.
-- Réponds uniquement avec la transcription, sans phrase d'introduction ni de conclusion.`;
+- Si l'ensemble est illisible ou ne contient pas de notes de cours, le texte vaut uniquement ${UNREADABLE_MARKER}.
+
+Tu indiques aussi le type de la fiche :
+- « cours » : notes de cours (définitions, propriétés, explications, exemples du prof) ;
+- « exercice » : énoncé ou correction d'exercice rédigée ;
+- « brouillon » : calculs en vrac, essais, ratures, sans rédaction ;
+- « autre » : tout le reste.`;
+
+export type NoteContentKind = "cours" | "exercice" | "brouillon" | "autre";
 
 export type CourseNoteInput = {
   label: string;
   authorName: string;
   isTeacherDoc: boolean;
+  /** Type déterminé par l'IA à la lecture ; null si inconnu. */
+  contentKind: NoteContentKind | null;
   content: string;
 };
+
+const KIND_LABELS: Record<NoteContentKind, string> = {
+  cours: "notes de cours",
+  exercice: "exercice",
+  brouillon: "brouillon de calcul",
+  autre: "autre",
+};
+
+/** Le texte d'une fiche ne peut pas fermer ou ouvrir une balise <fiche> du message. */
+function fenced(text: string): string {
+  return text.replace(/<\/?\s*fiche/gi, "‹fiche");
+}
+
+function describe(note: CourseNoteInput): string {
+  const who = note.isTeacherDoc ? "POLYCOPIÉ DU PROF" : `fiche de ${note.authorName}`;
+  return note.contentKind ? `${who} — ${KIND_LABELS[note.contentKind]}` : who;
+}
 
 export const COURSE_SYSTEM = `Tu reconstitues le cours réellement fait en classe à partir des notes de plusieurs élèves de la même classe.
 
@@ -31,6 +58,8 @@ Règles absolues :
 - Les étiquettes F1, F2… ne servent QUE dans les champs « sources » et « notes ». Dans les textes (content_md, divergences, complement_md), désigne une fiche par son auteur : « d'après la fiche de Sami », « selon le polycopié du prof ».
 - Un complément vraiment utile mais absent des fiches (rappel, méthode générale) va UNIQUEMENT dans « complement_md », jamais dans les sections. Sinon complement_md vaut null.
 - Les passages [illisible] ne se complètent pas.
+- Une fiche « brouillon de calcul » ne se recopie pas : tu n'en retiens que les résultats, méthodes ou corrections utiles au cours, rédigés proprement. Les calculs bruts (suites de lignes sans explication) n'ont pas leur place dans le cours.
+- Le cours doit se lire comme un vrai cours : phrases complètes, une idée par paragraphe, formules isolées sur leur propre ligne ($$...$$) quand elles sont importantes.
 - Écris en français, en Markdown, formules en LaTeX ($...$ et $$...$$). Pas de titre de niveau 1 dans content_md.`;
 
 export function buildCourseUserMessage(
@@ -38,10 +67,10 @@ export function buildCourseUserMessage(
   sessionDate: string,
   notes: readonly CourseNoteInput[],
 ): string {
-  const blocks = notes.map((note) => {
-    const kind = note.isTeacherDoc ? "POLYCOPIÉ DU PROF" : `fiche de ${note.authorName}`;
-    return `<fiche etiquette="${note.label}" type="${kind}">\n${note.content}\n</fiche>`;
-  });
+  const blocks = notes.map(
+    (note) =>
+      `<fiche etiquette="${note.label}" type="${describe(note)}">\n${fenced(note.content)}\n</fiche>`,
+  );
   return `Séance : « ${sessionTitle} » du ${sessionDate}.\n\nVoici les ${notes.length} fiches :\n\n${blocks.join("\n\n")}`;
 }
 
@@ -63,10 +92,9 @@ Règles absolues :
 - Réponses courtes et claires, en français, Markdown et LaTeX ($...$) pour les formules.`;
 
 export function buildChatContext(context: ChatContext): string {
-  const notes = context.notes.map((note) => {
-    const kind = note.isTeacherDoc ? "polycopié du prof" : `fiche de ${note.authorName}`;
-    return `<fiche source="${kind}">\n${note.content}\n</fiche>`;
-  });
+  const notes = context.notes.map(
+    (note) => `<fiche source="${describe(note)}">\n${fenced(note.content)}\n</fiche>`,
+  );
   const course = context.courseMarkdown
     ? `<cours_fusionne>\n${context.courseMarkdown}\n</cours_fusionne>\n\n`
     : "";

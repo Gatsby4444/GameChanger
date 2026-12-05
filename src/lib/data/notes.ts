@@ -15,6 +15,8 @@ export type NoteCard = {
   pageCount: number;
   createdAt: string;
   status: Enums<"transcription_status">;
+  /** Type déterminé par l'IA (cours, exercice, brouillon, autre), null si inconnu. */
+  contentKind: Enums<"note_content_kind"> | null;
   thanksCount: number;
   thankedByMe: boolean;
   isMine: boolean;
@@ -28,7 +30,7 @@ export type SessionWithNotes = {
 };
 
 const NOTE_FIELDS =
-  "id, session_id, author_id, source, is_teacher_doc, page_count, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions(status), note_thanks(user_id)" as const;
+  "id, session_id, author_id, source, is_teacher_doc, page_count, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions(status, content_kind), note_thanks(user_id)" as const;
 
 type NoteRow = {
   id: string;
@@ -39,7 +41,10 @@ type NoteRow = {
   page_count: number;
   created_at: string;
   author: { first_name: string | null } | null;
-  transcription: { status: Enums<"transcription_status"> } | null;
+  transcription: {
+    status: Enums<"transcription_status">;
+    content_kind: Enums<"note_content_kind"> | null;
+  } | null;
   note_thanks: { user_id: string }[];
 };
 
@@ -54,6 +59,7 @@ function toCard(row: NoteRow, userId: string): NoteCard {
     pageCount: row.page_count,
     createdAt: row.created_at,
     status: row.transcription?.status ?? "pending",
+    contentKind: row.transcription?.content_kind ?? null,
     thanksCount: row.note_thanks.length,
     thankedByMe: row.note_thanks.some((thanks) => thanks.user_id === userId),
     isMine: row.author_id === userId,

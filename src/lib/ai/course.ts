@@ -19,7 +19,7 @@ export async function loadReadyNotes(sessionId: string): Promise<ReadyNote[]> {
   const { data, error } = await db
     .from("notes")
     .select(
-      "id, is_teacher_doc, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions!inner(status, content_md)",
+      "id, is_teacher_doc, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions!inner(status, content_md, content_kind)",
     )
     .eq("session_id", sessionId)
     .eq("transcription.status", "ready")
@@ -35,6 +35,7 @@ export async function loadReadyNotes(sessionId: string): Promise<ReadyNote[]> {
         label: `F${index + 1}`,
         authorName: row.author?.first_name ?? "un élève",
         isTeacherDoc: row.is_teacher_doc,
+        contentKind: row.transcription?.content_kind ?? null,
         content,
       },
     ];

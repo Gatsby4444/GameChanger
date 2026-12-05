@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Markdown } from "@/components/markdown";
-import { NoteStatus } from "@/components/notes/note-card";
+import { NoteKind, NoteStatus } from "@/components/notes/note-card";
 import { NoteActions } from "@/components/notes/note-actions";
 import { ThanksButton } from "@/components/notes/thanks-button";
 import { Card, PageSkeleton } from "@/components/ui";
@@ -62,7 +62,11 @@ async function Note({ params }: { params: Params }) {
         </div>
         <div className="text-muted mt-1 flex flex-wrap items-center gap-2 text-sm">
           {note.isTeacherDoc ? <span>Déposé par {note.authorName}</span> : null}
-          <NoteStatus status={note.status} />
+          {note.status === "ready" ? (
+            <NoteKind kind={note.contentKind} />
+          ) : (
+            <NoteStatus status={note.status} />
+          )}
         </div>
       </div>
 
@@ -101,13 +105,22 @@ async function Note({ params }: { params: Params }) {
         </div>
       ) : null}
 
-      {note.transcription ? (
+      {note.transcription && note.source === "text" ? (
         <Card className="p-4">
-          <p className="text-muted mb-3 text-sm font-semibold">
-            {note.source === "text" ? "Notes" : "Transcription par l'IA"}
-          </p>
           <Markdown>{note.transcription}</Markdown>
         </Card>
+      ) : note.transcription ? (
+        // La photo fait foi ; le texte lu par l'IA sert surtout au cours et au chat.
+        <details className="group border-line rounded-lg border">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-[15px] font-medium">
+            Voir le texte lu par l&apos;IA
+            <span className="text-subtle text-sm group-open:hidden">Afficher</span>
+            <span className="text-subtle hidden text-sm group-open:inline">Masquer</span>
+          </summary>
+          <div className="border-line border-t p-4">
+            <Markdown>{note.transcription}</Markdown>
+          </div>
+        </details>
       ) : note.status === "pending" ? (
         <p className="text-muted text-sm">
           L&apos;IA lit cette fiche… la transcription apparaîtra ici.

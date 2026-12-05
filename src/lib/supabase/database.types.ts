@@ -1,6 +1,3 @@
-// Types de la base, générés par `npm run db:types` depuis le projet Supabase lié.
-// Ne pas modifier à la main : régénérer après chaque migration.
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
@@ -439,6 +436,7 @@ export type Database = {
       note_transcriptions: {
         Row: {
           attempts: number;
+          content_kind: Database["public"]["Enums"]["note_content_kind"] | null;
           content_md: string | null;
           error_code: string | null;
           group_id: string;
@@ -451,6 +449,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           attempts?: number;
+          content_kind?: Database["public"]["Enums"]["note_content_kind"] | null;
           content_md?: string | null;
           error_code?: string | null;
           group_id: string;
@@ -462,6 +461,7 @@ export type Database = {
         };
         Update: {
           attempts?: number;
+          content_kind?: Database["public"]["Enums"]["note_content_kind"] | null;
           content_md?: string | null;
           error_code?: string | null;
           group_id?: string;
@@ -812,6 +812,7 @@ export type Database = {
       ai_role: "user" | "assistant";
       focus_visibility: "class" | "groups" | "nobody" | "contacts";
       member_role: "admin" | "member";
+      note_content_kind: "cours" | "exercice" | "brouillon" | "autre";
       note_source: "photo" | "pdf" | "text";
       points_reason: "note_ready" | "thanks_received" | "focus";
       transcription_status: "pending" | "ready" | "unreadable" | "failed";
@@ -942,6 +943,7 @@ export const Constants = {
       ai_role: ["user", "assistant"],
       focus_visibility: ["class", "groups", "nobody", "contacts"],
       member_role: ["admin", "member"],
+      note_content_kind: ["cours", "exercice", "brouillon", "autre"],
       note_source: ["photo", "pdf", "text"],
       points_reason: ["note_ready", "thanks_received", "focus"],
       transcription_status: ["pending", "ready", "unreadable", "failed"],
