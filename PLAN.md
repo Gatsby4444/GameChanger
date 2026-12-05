@@ -120,3 +120,41 @@ Chaque jalon : `npm run check` vert + liste « à tester à la main » (téléph
 | 7. Focus | fait | règle de durée testée en SQL ; Presence non testée |
 | 8. Points, finitions | fait | barème testé en SQL ; `break-ui` à passer |
 | 9. README, déploiement | guide écrit | mise en ligne à faire |
+
+---
+
+# PLAN — V1.1 : retours du premier test (validé par Jay le 2026-12-05 : « fait tout de A à Z »)
+
+## Objectif
+Rendre les fiches et le cours lisibles, protéger l'IA des questions hors sujet, donner un
+vrai rôle d'admin, aider à ranger une fiche dans la bonne séance, et partager les
+questions posées à l'IA sous forme de « modules » cherchables.
+
+## Étapes (chacune : `npm run check` vert + test + commit + mise en ligne)
+1. **Affichage** — retours à la ligne gardés, repères `<!-- page N -->` → séparateur
+   « Page N », prénoms avec majuscule (règle en base, déclencheur), vecteurs KaTeX vérifiés.
+2. **Fiches** — photo en premier, transcription repliée ; l'IA classe la fiche
+   (cours / exercice / brouillon / autre) ; un brouillon n'est pas recopié dans le cours ;
+   schémas décrits en une ligne avec renvoi à la photo.
+3. **Garde-fous et contexte** — case « Précisions pour l'IA » (300 caractères) sur une
+   fiche, vérifiée ; filtre des questions : refus local (charabia) puis petit modèle
+   (question + titre de séance seulement) ; une question refusée compte dans le quota.
+4. **Admin** — page « Réglages de la classe » : renommer la classe, nommer / retirer un
+   admin, retirer un membre, renommer / réordonner / supprimer un salon ; sur une séance :
+   renommer, changer la date, fusionner avec une autre, supprimer ; sur une fiche :
+   supprimer une page. Règle serveur : toujours au moins un admin.
+5. **Suggestion de séance** — séance du jour présélectionnée ; lecture express de la
+   1re photo (ou du texte) par un petit modèle → « Ça ressemble à … » ou « Nouvelle
+   séance : … ». L'élève décide toujours. Quota serveur.
+6. **Modules de questions** — un fil par question (titre donné par l'IA), visible par la
+   classe par défaut, anonyme possible, recherche, « questions proches » pendant la
+   saisie, « Utile », « Continuer de mon côté », masquage par l'admin. L'auteur d'un
+   module anonyme n'est lisible par personne (colonne non accordée).
+
+## Ce qui est simplifié
+- Recherche par mots (sans accents), pas par le sens (base vectorielle = niveau 2).
+- Titre du module : généré après la 1re réponse, puis toutes les 4 questions.
+- Fusion de séances : les fichiers gardent leur ancien chemin de stockage (sans effet
+  pour l'élève).
+- Les conversations IA existantes deviennent des modules **privés** (elles ont été
+  écrites quand la règle disait « privé »).

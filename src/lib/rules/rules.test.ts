@@ -142,3 +142,15 @@ describe("sources du cours", () => {
     ).toBe("fiche de Léo p. 1, 2 · fiche d'Inès · polycopié du prof p. 1");
   });
 });
+
+describe("préparation du Markdown", () => {
+  it("transforme les repères de page en intertitres, sans toucher au reste", async () => {
+    const { prepareMarkdown } = await import("./markdown");
+    expect(prepareMarkdown("<!-- page 1 -->\n$a=1$\n<!--page 12-->\ntexte")).toBe(
+      "\n###### Page 1\n\n$a=1$\n\n###### Page 12\n\ntexte",
+    );
+    expect(prepareMarkdown("pas de <!-- page 1 --> au milieu d'une ligne")).toBe(
+      "pas de <!-- page 1 --> au milieu d'une ligne",
+    );
+  });
+});

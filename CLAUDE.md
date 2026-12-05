@@ -119,8 +119,12 @@ nouvelle, avec la date (✏️).*
   (Route Handlers / Server Actions). La clé ne va jamais dans le navigateur. Modèle
   configurable par `ANTHROPIC_MODEL`.
 - **2026-12-05** — **RLS activée sur toutes les tables** ; un utilisateur ne voit que
-  les données des groupes dont il est membre (`is_member(group_id)`). `ai_messages`
-  privés à leur auteur. Bucket Storage `notes` **privé**, URL signées.
+  les données des groupes dont il est membre (`is_member(group_id)`). ~~`ai_messages`
+  privés à leur auteur~~ ✏️ **2026-12-05, accord explicite de Jay** : les conversations
+  avec l'IA deviennent des « modules » (un fil par élève et par question, titre donné
+  par l'IA) **partageables avec la classe**, consultables et cherchables par tous ses
+  membres. **Visibles par la classe par défaut** (désactivable par l'auteur), **partage
+  anonyme possible** ; une question refusée par le filtre hors sujet **compte dans le quota**. Bucket Storage `notes` **privé**, URL signées.
 - **2026-12-05** — Tout en **TypeScript strict**, interface **en français**.
 - **2026-12-05** — ✏️ **Next.js : toujours la dernière version stable** (16.5 au
   2026-12-05), et non la 15 écrite dans le prompt — décision de Jay. Lire
@@ -158,7 +162,8 @@ nouvelle, avec la date (✏️).*
   schéma), mentors du supérieur.
 - Base vectorielle / RAG (`pgvector` **prévu** pour plus tard, pas en V1).
 - App native, notifications push.
-- Messagerie entre élèves, commentaires sur les fiches.
+- ~~Messagerie entre élèves~~ ✏️ **2026-12-05, Jay** : une messagerie entre élèves sera
+  implémentée (chantier futur, à planifier). Commentaires sur les fiches : toujours hors périmètre.
 - Tout paiement / abonnement.
 
 ## Stack et commandes

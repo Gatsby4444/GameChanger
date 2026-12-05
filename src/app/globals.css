@@ -133,3 +133,19 @@ textarea {
   overflow-y: hidden;
   padding: 0.25em 0;
 }
+/* Intertitre « Page N » d'une transcription. */
+.md h6 {
+  margin-top: 1.25em;
+  padding-top: 0.75em;
+  border-top: 1px solid var(--color-line);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-subtle);
+}
+.md h6:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
