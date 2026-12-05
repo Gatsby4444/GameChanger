@@ -73,6 +73,16 @@ section « Ce projet ».
 ### W10. La Supabase CLI bloquée par Windows Defender
 - **À faire** : appliquer le schéma par l'API Management (script), pas par la CLI.
 
+### W12. Node du projet sous Windows : `nvm` n'existe pas, `fnm exec -- npm` échoue
+- **Symptôme** : `node -v` donne une autre version que `.nvmrc` ; `fnm exec -- npm …`
+  répond « program not found ».
+- **Cause** : `nvm` est un outil macOS/Linux ; sous Windows, `npm` est un `npm.cmd` que
+  `fnm exec` ne trouve pas. Le Bash de Claude Code ne charge pas le profil PowerShell.
+- **À faire** : `fnm` (winget `Schniz.fnm`) + ligne `fnm env --use-on-cd` dans le profil
+  PowerShell ; dans le Bash de Claude Code, mettre
+  `/c/Users/USER/AppData/Roaming/fnm/node-versions/v24.23.0/installation` en tête du
+  `PATH` (2026-12-05, reprise sur PC).
+
 ### W11. Le premier build Android semble bloqué
 - **Cause** : compilation à froid (Rust pour plusieurs ABI, Gradle).
 - **À faire** : le lancer en arrière-plan, ne pas l'interrompre en le croyant planté.
