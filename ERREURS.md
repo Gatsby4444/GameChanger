@@ -268,3 +268,8 @@ section « Ce projet ».
 ### P6. Deux migrations avec le même numéro
 - **Symptôme** : `supabase migration new` lancé deux fois dans la même seconde donne deux fichiers au même horodatage (version en double au `db push`).
 - **À faire** : créer les migrations une par une, ou renuméroter avant le premier `db push` (2026-12-05).
+
+### P7. zod 4 : `z.uuid()` refuse des identifiants acceptés par Postgres
+- **Symptôme** : « Certaines informations ne sont pas valides » sur le chat, le focus et les actions de la classe de démo ; aucune erreur côté base.
+- **Cause** : `z.uuid()` (zod 4) exige une version et une variante RFC 9562 ; les uuid écrits à la main dans le seed (`…-4000-d000-…`) ne la respectent pas, alors que Postgres les accepte.
+- **À faire** : valider la forme avec `RowId` (`z.guid()`, `src/lib/validation.ts`) et laisser la base dire si la ligne existe (2026-12-05).

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { RowId } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { fail, fromDatabaseError, ok, type ActionResult } from "@/lib/errors";
@@ -8,7 +9,7 @@ import { isValidInviteCode } from "@/lib/rules/invite-code";
 import { invalidateAfterWrite } from "./_shared";
 
 const CreateGroup = z.union([
-  z.object({ name: z.string().trim().min(1).max(80), establishmentId: z.uuid() }),
+  z.object({ name: z.string().trim().min(1).max(80), establishmentId: RowId }),
   z.object({
     name: z.string().trim().min(1).max(80),
     establishmentName: z.string().trim().min(2).max(120),
@@ -37,7 +38,7 @@ export async function createGroupAction(
 
 const Join = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("code"), value: z.string().refine(isValidInviteCode) }),
-  z.object({ kind: z.literal("id"), value: z.uuid() }),
+  z.object({ kind: z.literal("id"), value: RowId }),
   z.object({ kind: z.literal("token"), value: z.string().min(10).max(100) }),
 ]);
 
@@ -86,7 +87,7 @@ export async function listEstablishmentGroupsAction(
   establishmentId: string,
 ): Promise<EstablishmentGroup[]> {
   await requireUser();
-  if (!z.uuid().safeParse(establishmentId).success) return [];
+  if (!RowId.safeParse(establishmentId).success) return [];
   const supabase = await createClient();
   const { data } = await supabase.rpc("list_establishment_groups", {
     p_establishment_id: establishmentId,
@@ -101,7 +102,7 @@ export async function listEstablishmentGroupsAction(
 
 export async function regenerateInviteAction(groupId: string): Promise<ActionResult> {
   await requireUser();
-  if (!z.uuid().safeParse(groupId).success) return fail("invalid_input");
+  if (!RowId.safeParse(groupId).success) return fail("invalid_input");
   const supabase = await createClient();
   const { error } = await supabase.rpc("regenerate_invite", { p_group_id: groupId });
   if (error) return fail(fromDatabaseError(error, "regenerate_invite"));
@@ -112,7 +113,7 @@ export async function regenerateInviteAction(groupId: string): Promise<ActionRes
 /** Retirer un membre (admin) ou quitter la classe (soi-même) : la RLS décide. */
 export async function removeMemberAction(groupId: string, userId: string): Promise<ActionResult> {
   await requireUser();
-  if (!z.uuid().safeParse(groupId).success || !z.uuid().safeParse(userId).success)
+  if (!RowId.safeParse(groupId).success || !RowId.safeParse(userId).success)
     return fail("invalid_input");
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -127,7 +128,7 @@ export async function removeMemberAction(groupId: string, userId: string): Promi
   return ok(undefined);
 }
 
-const NewChannel = z.object({ groupId: z.uuid(), name: z.string().trim().min(1).max(40) });
+const NewChannel = z.object({ groupId: RowId, name: z.string().trim().min(1).max(40) });
 
 export async function createChannelAction(
   input: z.input<typeof NewChannel>,

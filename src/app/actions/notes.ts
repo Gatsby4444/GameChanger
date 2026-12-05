@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { z } from "zod";
+import { RowId } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/auth";
@@ -14,7 +15,7 @@ import { getGroup } from "@/lib/data/groups";
 import { invalidateAfterWrite } from "./_shared";
 
 const NewSession = z.object({
-  channelId: z.uuid(),
+  channelId: RowId,
   date: z.iso.date(),
   title: z.string().trim().min(1).max(120),
 });
@@ -44,15 +45,15 @@ export async function createSessionAction(
 const NewNote = z.discriminatedUnion("source", [
   z.object({
     source: z.literal("text"),
-    noteId: z.uuid(),
-    sessionId: z.uuid(),
+    noteId: RowId,
+    sessionId: RowId,
     isTeacherDoc: z.boolean(),
     text: z.string().trim().min(20).max(50_000),
   }),
   z.object({
     source: z.enum(["photo", "pdf"]),
-    noteId: z.uuid(),
-    sessionId: z.uuid(),
+    noteId: RowId,
+    sessionId: RowId,
     isTeacherDoc: z.boolean(),
     fileNames: z
       .array(z.string().regex(/^\d{1,2}\.(jpg|png|webp|pdf)$/))
@@ -120,7 +121,7 @@ export async function createNoteAction(
 /** Supprime une fiche (auteur ou admin : la RLS décide), puis ses fichiers. */
 export async function deleteNoteAction(noteId: string): Promise<ActionResult> {
   await requireUser();
-  if (!z.uuid().safeParse(noteId).success) return fail("invalid_input");
+  if (!RowId.safeParse(noteId).success) return fail("invalid_input");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("notes")
@@ -146,7 +147,7 @@ export async function toggleThanksAction(
   noteId: string,
 ): Promise<ActionResult<{ thanked: boolean }>> {
   const user = await requireUser();
-  if (!z.uuid().safeParse(noteId).success) return fail("invalid_input");
+  if (!RowId.safeParse(noteId).success) return fail("invalid_input");
   const supabase = await createClient();
   const { data: removed, error: deleteError } = await supabase
     .from("note_thanks")
@@ -170,7 +171,7 @@ export async function toggleThanksAction(
 /** Relance la lecture d'une fiche bloquée ou illisible pour l'IA (sans nouvelle photo). */
 export async function retryTranscriptionAction(noteId: string): Promise<ActionResult> {
   await requireUser();
-  if (!z.uuid().safeParse(noteId).success) return fail("invalid_input");
+  if (!RowId.safeParse(noteId).success) return fail("invalid_input");
   const supabase = await createClient();
   const { data: note } = await supabase
     .from("notes")
@@ -188,7 +189,7 @@ export async function retryTranscriptionAction(noteId: string): Promise<ActionRe
 /** Bouton « Régénérer » : réservé à l'admin de la classe. */
 export async function regenerateCourseAction(sessionId: string): Promise<ActionResult> {
   await requireUser();
-  if (!z.uuid().safeParse(sessionId).success) return fail("invalid_input");
+  if (!RowId.safeParse(sessionId).success) return fail("invalid_input");
   const supabase = await createClient();
   const { data: session } = await supabase
     .from("sessions")

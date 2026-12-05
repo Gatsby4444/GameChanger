@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { RowId } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { fail, fromDatabaseError, ok, type ActionResult } from "@/lib/errors";
@@ -15,8 +16,8 @@ export async function focusStartAction(
 ): Promise<ActionResult<{ sessionId: string; startedAt: string }>> {
   await requireUser();
   if (
-    !z.uuid().safeParse(groupId).success ||
-    (channelId !== null && !z.uuid().safeParse(channelId).success)
+    !RowId.safeParse(groupId).success ||
+    (channelId !== null && !RowId.safeParse(channelId).success)
   ) {
     return fail("invalid_input");
   }
@@ -34,7 +35,7 @@ export async function focusHeartbeatAction(
   sessionId: string,
 ): Promise<ActionResult<{ active: boolean }>> {
   await requireUser();
-  if (!z.uuid().safeParse(sessionId).success) return fail("invalid_input");
+  if (!RowId.safeParse(sessionId).success) return fail("invalid_input");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("focus_heartbeat", { p_session_id: sessionId });
   const row = data?.[0];
@@ -48,7 +49,7 @@ export async function focusStopAction(
 ): Promise<ActionResult<{ validatedSeconds: number }>> {
   await requireUser();
   if (
-    !z.uuid().safeParse(sessionId).success ||
+    !RowId.safeParse(sessionId).success ||
     (endedAt !== null && !z.iso.datetime().safeParse(endedAt).success)
   ) {
     return fail("invalid_input");

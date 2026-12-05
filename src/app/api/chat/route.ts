@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RowId } from "@/lib/validation";
 import { AI } from "@/config/app";
 import { getCurrentUser } from "@/lib/auth";
 import { ERROR_MESSAGES, type ErrorCode } from "@/lib/errors";
@@ -15,7 +16,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 export const maxDuration = 120;
 
 const Body = z.object({
-  sessionId: z.uuid(),
+  sessionId: RowId,
   question: z.string().trim().min(1).max(AI.maxQuestionChars),
 });
 
