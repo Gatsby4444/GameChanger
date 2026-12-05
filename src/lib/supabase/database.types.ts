@@ -138,6 +138,36 @@ export type Database = {
           },
         ];
       };
+      ai_usage: {
+        Row: {
+          created_at: string;
+          id: number;
+          kind: Database["public"]["Enums"]["ai_usage_kind"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          kind: Database["public"]["Enums"]["ai_usage_kind"];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          kind?: Database["public"]["Enums"]["ai_usage_kind"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       channels: {
         Row: {
           created_at: string;
@@ -724,6 +754,14 @@ export type Database = {
         };
         Returns: string;
       };
+      consume_ai_usage: {
+        Args: {
+          p_daily_limit: number;
+          p_kind: Database["public"]["Enums"]["ai_usage_kind"];
+          p_user_id: string;
+        };
+        Returns: boolean;
+      };
       create_group: {
         Args: {
           p_establishment_city?: string;
@@ -829,6 +867,7 @@ export type Database = {
     };
     Enums: {
       ai_role: "user" | "assistant";
+      ai_usage_kind: "session_suggestion";
       focus_visibility: "class" | "groups" | "nobody" | "contacts";
       member_role: "admin" | "member";
       note_content_kind: "cours" | "exercice" | "brouillon" | "autre";
@@ -960,6 +999,7 @@ export const Constants = {
   public: {
     Enums: {
       ai_role: ["user", "assistant"],
+      ai_usage_kind: ["session_suggestion"],
       focus_visibility: ["class", "groups", "nobody", "contacts"],
       member_role: ["admin", "member"],
       note_content_kind: ["cours", "exercice", "brouillon", "autre"],

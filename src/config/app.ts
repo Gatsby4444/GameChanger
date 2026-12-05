@@ -36,6 +36,8 @@ export const AI = {
   defaultDailyQuestions: 30,
   /** Taille maximale d'une question. */
   maxQuestionChars: 2000,
+  /** Suggestions de séance par élève et par jour (lecture express de la 1re photo). */
+  dailySessionSuggestions: 40,
   /** Messages d'historique renvoyés au modèle avec une nouvelle question. */
   historyMessages: 12,
 } as const;

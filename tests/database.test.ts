@@ -106,4 +106,26 @@ describe("base de données (migrations rejouées dans PGlite)", () => {
     expect(versions.rows[0]?.v).toBe(1);
     await db.close();
   }, 60_000);
+
+  it("quota des petits usages de l'IA : plafond du jour, réservé au serveur", async () => {
+    const db = await freshDatabase();
+    await db.exec(read("seed.sql"));
+    const leo = "00000000-0000-4000-a000-000000000001";
+    const consume = async () =>
+      (
+        await db.query<{ ok: boolean }>(
+          "select public.consume_ai_usage($1, 'session_suggestion', 2) as ok",
+          [leo],
+        )
+      ).rows[0]?.ok;
+    expect(await consume()).toBe(true);
+    expect(await consume()).toBe(true);
+    expect(await consume()).toBe(false);
+    await db.exec(`set role authenticated; set request.jwt.claims = '{"sub":"${leo}"}';`);
+    await expect(
+      db.query("select public.consume_ai_usage($1, 'session_suggestion', 1000)", [leo]),
+    ).rejects.toThrow();
+    await db.exec("reset role;");
+    await db.close();
+  }, 60_000);
 });
