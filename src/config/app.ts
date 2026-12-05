@@ -41,3 +41,16 @@ export const AI = {
   /** Messages d'historique renvoyés au modèle avec une nouvelle question. */
   historyMessages: 12,
 } as const;
+
+/** Suggestion de séance pendant l'ajout d'une fiche (lue par le formulaire ET par la route). */
+export const SUGGESTION = {
+  /** La suggestion part dès que le texte tapé atteint cette longueur. */
+  textTriggerChars: 80,
+  /** Le serveur refuse en dessous / au-delà. */
+  textMinChars: 20,
+  textMaxChars: 4000,
+  /** Photo réduite envoyée pour la lecture express. */
+  imageMaxSide: 1200,
+  imageTargetMb: 1.2,
+  imageMaxBytes: 1_500_000,
+} as const;

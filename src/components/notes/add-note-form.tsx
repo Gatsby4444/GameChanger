@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import imageCompression from "browser-image-compression";
 import { createNoteAction, createSessionAction } from "@/app/actions/notes";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { ERROR_MESSAGES } from "@/lib/errors";
-import { UPLOAD, POINTS_COPY } from "@/config/app";
+import { UPLOAD, POINTS_COPY, SUGGESTION } from "@/config/app";
+import {
+  requestSessionSuggestion,
+  type SuggestionInput,
+} from "@/lib/ai/session-suggestion-request";
+import { suggestionOffer, type SessionSuggestion } from "@/lib/ai/session-suggestion";
 import { formatSessionDate } from "@/lib/rules/time";
 import { Button, Card, Field, Notice, Spinner, TextArea, TextInput, cx } from "@/components/ui";
 import { IconCamera, IconClose, IconFile, IconText } from "@/components/icons";
@@ -47,18 +52,20 @@ export function AddNoteForm({
   channelId,
   sessions,
   defaultSessionId,
+  suggestSession,
   today,
 }: {
   groupId: string;
   channelId: string;
   sessions: SessionOption[];
+  /** Séance présélectionnée (`null` = « Nouvelle séance »), décidée par la page. */
   defaultSessionId: string | null;
+  /** Faux quand l'élève vient d'une séance précise : on ne lui propose rien. */
+  suggestSession: boolean;
   today: string;
 }) {
   const router = useRouter();
-  const [sessionChoice, setSessionChoice] = useState<string>(
-    defaultSessionId ?? sessions[0]?.id ?? "new",
-  );
+  const [sessionChoice, setSessionChoice] = useState<string>(defaultSessionId ?? "new");
   const [newDate, setNewDate] = useState(today);
   const [newTitle, setNewTitle] = useState("");
   const [mode, setMode] = useState<Mode>("photo");
@@ -69,6 +76,32 @@ export function AddNoteForm({
   const [context, setContext] = useState("");
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<SessionSuggestion | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestionDismissed, setSuggestionDismissed] = useState(false);
+  /** Titre de la séance retenue depuis le bandeau (confirmation affichée à l'élève). */
+  const [applied, setApplied] = useState<string | null>(null);
+  // Une seule lecture express par formulaire : à la 1re photo ou au texte assez long.
+  const suggestionAsked = useRef(!suggestSession);
+
+  const askSuggestion = (input: SuggestionInput) => {
+    if (suggestionAsked.current) return;
+    suggestionAsked.current = true;
+    setSuggesting(true);
+    void requestSessionSuggestion(input).then((result) => {
+      setSuggestion(result);
+      setSuggesting(false);
+    });
+  };
+
+  const offer = suggestionDismissed
+    ? null
+    : suggestionOffer(suggestion, { sessionChoice, newTitle });
+  // La séance choisie reste visible même si elle n'est pas parmi les 6 plus récentes
+  // (choisie depuis le bandeau de suggestion).
+  const visibleSessions = sessions.slice(0, 6);
+  const chosen = sessions.find((session) => session.id === sessionChoice);
+  if (chosen && !visibleSessions.includes(chosen)) visibleSessions.push(chosen);
 
   const previews = useMemo(
     () => photos.map((file) => ({ file, url: URL.createObjectURL(file) })),
@@ -85,6 +118,14 @@ export function AddNoteForm({
     const next = [...photos, ...Array.from(files)];
     if (next.length > UPLOAD.maxPages) setError(ERROR_MESSAGES.too_many_pages);
     setPhotos(next.slice(0, UPLOAD.maxPages));
+    if (next[0]) askSuggestion({ channelId, kind: "photo", file: next[0] });
+  };
+
+  const changeText = (value: string) => {
+    setText(value);
+    if (value.trim().length >= SUGGESTION.textTriggerChars) {
+      askSuggestion({ channelId, kind: "text", text: value });
+    }
   };
 
   const ready =
@@ -176,7 +217,7 @@ export function AddNoteForm({
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="font-semibold">1. La séance</h2>
         <div className="flex flex-col gap-2" role="radiogroup" aria-label="Séance">
-          {sessions.slice(0, 6).map((session) => (
+          {visibleSessions.map((session) => (
             <label
               key={session.id}
               className={cx(
@@ -349,11 +390,66 @@ export function AddNoteForm({
             <TextArea
               id="note-text"
               value={text}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => changeText(event.target.value)}
               maxLength={50_000}
             />
           </Field>
         )}
+
+        {suggesting ? (
+          <p className="text-muted flex min-h-11 items-center gap-2 text-sm" role="status">
+            <Spinner />
+            L&apos;IA cherche la bonne séance…
+          </p>
+        ) : offer ? (
+          <div
+            className="border-accent/30 bg-accent-soft flex items-start gap-2 rounded-md border py-2 pr-1 pl-3"
+            role="status"
+          >
+            <p className="min-w-0 flex-1 py-1.5 text-[15px]">
+              {offer.kind === "existing" ? (
+                <>
+                  Ça ressemble à{" "}
+                  <strong className="break-words">«&nbsp;{offer.session.title}&nbsp;»</strong>{" "}
+                  <span className="text-muted">({formatSessionDate(offer.session.date)})</span>
+                </>
+              ) : (
+                <>
+                  Nouvelle séance proposée :{" "}
+                  <strong className="break-words">«&nbsp;{offer.title}&nbsp;»</strong>
+                </>
+              )}
+            </p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (offer.kind === "existing") {
+                  setSessionChoice(offer.session.id);
+                  setApplied(offer.session.title);
+                } else {
+                  setSessionChoice("new");
+                  setNewTitle(offer.title);
+                  setApplied(offer.title);
+                }
+              }}
+            >
+              {offer.kind === "existing" ? "Choisir" : "Utiliser"}
+            </Button>
+            <button
+              type="button"
+              aria-label="Ignorer la suggestion"
+              onClick={() => setSuggestionDismissed(true)}
+              className="text-muted flex size-11 shrink-0 items-center justify-center rounded-md"
+            >
+              <IconClose size={16} />
+            </button>
+          </div>
+        ) : applied ? (
+          <Notice tone="success">
+            Ta fiche ira dans «&nbsp;{applied}&nbsp;». Tu peux changer la séance en haut.
+          </Notice>
+        ) : null}
 
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input

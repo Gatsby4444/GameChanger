@@ -15,6 +15,30 @@ export type SessionChoice = { id: string; title: string; date: string };
 
 export type SessionSuggestion = { match: SessionChoice | null; suggestedTitle: string | null };
 
+/** Ce que le formulaire propose à l'élève (il décide toujours). */
+export type SuggestionOffer =
+  { kind: "existing"; session: SessionChoice } | { kind: "new"; title: string } | null;
+
+/**
+ * Bandeau à afficher selon la suggestion et le choix actuel de l'élève : rien quand
+ * son choix correspond déjà à la suggestion (inutile de lui proposer ce qu'il a).
+ */
+export function suggestionOffer(
+  suggestion: SessionSuggestion | null,
+  current: { sessionChoice: string; newTitle: string },
+): SuggestionOffer {
+  if (!suggestion) return null;
+  if (suggestion.match) {
+    return suggestion.match.id === current.sessionChoice
+      ? null
+      : { kind: "existing", session: suggestion.match };
+  }
+  const title = suggestion.suggestedTitle;
+  if (!title) return null;
+  const alreadyUsed = current.sessionChoice === "new" && current.newTitle.trim() === title;
+  return alreadyUsed ? null : { kind: "new", title };
+}
+
 /** Traduit la réponse du modèle ; une étiquette inventée ne donne aucune séance. */
 export function resolveSessionSuggestion(
   output: SessionSuggestionOutput,

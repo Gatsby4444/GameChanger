@@ -158,3 +158,14 @@ questions posées à l'IA sous forme de « modules » cherchables.
   pour l'élève).
 - Les conversations IA existantes deviennent des modules **privés** (elles ont été
   écrites quand la règle disait « privé »).
+
+## État V1.1 au 2026-12-05 (soir)
+
+| Étape | État |
+|---|---|
+| 1. Affichage | ✅ en ligne |
+| 2. Fiches (type par l'IA) | ✅ en ligne |
+| 3. Garde-fous et contexte | ✅ en ligne |
+| 4. Admin | ✅ en ligne |
+| 5. Suggestion de séance | ✅ formulaire branché : séance du jour présélectionnée (sinon « Nouvelle séance ») ; bandeau après la 1re photo (réduite à 1200 px) ou 80 caractères de texte ; rien n'est proposé quand l'élève arrive depuis une séance précise |
+| 6. Modules de questions | ⏳ à faire |

@@ -9,6 +9,7 @@ import { requireReadyProfile } from "@/lib/data/gate";
 import { getGroup, listChannels } from "@/lib/data/groups";
 import { listChannelSessions } from "@/lib/data/notes";
 import { dayInTimeZone } from "@/lib/rules/time";
+import { pickDefaultSession } from "@/lib/rules/session-default";
 import { APP_TIME_ZONE } from "@/config/app";
 
 export const metadata: Metadata = { title: "Ajouter mes notes" };
@@ -43,6 +44,7 @@ async function AddNote({ params, searchParams }: { params: Params; searchParams:
   if (!group || !channel) notFound();
   const sessions = await listChannelSessions(channelId);
   const today = dayInTimeZone(new Date(), APP_TIME_ZONE);
+  const preselected = pickDefaultSession(sessions, today, seance);
 
   return (
     <div className="flex flex-col gap-5">
@@ -64,9 +66,8 @@ async function AddNote({ params, searchParams }: { params: Params; searchParams:
           title: session.title,
           date: session.date,
         }))}
-        defaultSessionId={
-          sessions.some((session) => session.id === seance) ? (seance ?? null) : null
-        }
+        defaultSessionId={preselected.sessionId}
+        suggestSession={!preselected.chosenByStudent}
         today={today}
       />
     </div>

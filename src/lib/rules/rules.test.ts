@@ -16,6 +16,39 @@ import { onPageReturn, presenceTargets } from "./focus-clock";
 import { UNREADABLE_MARKER, classifyTranscription } from "./transcription";
 import { safeNextPath } from "./redirect";
 import { formatSources, noteLabel } from "./sources";
+import { pickDefaultSession } from "./session-default";
+
+describe("séance présélectionnée à l'ajout d'une fiche", () => {
+  const sessions = [
+    { id: "s-today-late", date: "2026-12-05" },
+    { id: "s-today-early", date: "2026-12-05" },
+    { id: "s-old", date: "2026-12-03" },
+  ];
+  it("la séance demandée dans l'adresse gagne, et rien n'est suggéré", () => {
+    expect(pickDefaultSession(sessions, "2026-12-05", "s-old")).toEqual({
+      sessionId: "s-old",
+      chosenByStudent: true,
+    });
+  });
+  it("sinon la séance du jour la plus récente", () => {
+    expect(pickDefaultSession(sessions, "2026-12-05", undefined)).toEqual({
+      sessionId: "s-today-late",
+      chosenByStudent: false,
+    });
+  });
+  it("une séance demandée inconnue est ignorée", () => {
+    expect(pickDefaultSession(sessions, "2026-12-05", "autre-salon")).toEqual({
+      sessionId: "s-today-late",
+      chosenByStudent: false,
+    });
+  });
+  it("pas de séance aujourd'hui (minuit passé) : nouvelle séance", () => {
+    expect(pickDefaultSession(sessions, "2026-12-06", undefined)).toEqual({
+      sessionId: null,
+      chosenByStudent: false,
+    });
+  });
+});
 
 describe("code d'invitation", () => {
   it("normalise la casse, les tirets et les espaces", () => {

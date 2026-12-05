@@ -13,11 +13,9 @@ import {
 } from "@/lib/ai/session-suggestion";
 import { RowId } from "@/lib/validation";
 import { dayInTimeZone, formatSessionDate } from "@/lib/rules/time";
-import { APP_TIME_ZONE, AI } from "@/config/app";
+import { APP_TIME_ZONE, AI, SUGGESTION } from "@/config/app";
 
 export const maxDuration = 30;
-
-const MAX_IMAGE_BYTES = 1_500_000;
 
 function errorResponse(code: ErrorCode, status: number) {
   return Response.json({ code, message: ERROR_MESSAGES[code] }, { status });
@@ -44,11 +42,13 @@ export async function POST(request: Request) {
   const text = form?.get("text");
   if (!RowId.safeParse(channelId).success) return errorResponse("invalid_input", 400);
   const textValue =
-    typeof text === "string" ? z.string().trim().min(20).max(4000).safeParse(text) : null;
+    typeof text === "string"
+      ? z.string().trim().min(SUGGESTION.textMinChars).max(SUGGESTION.textMaxChars).safeParse(text)
+      : null;
   const imageValue =
     image instanceof Blob &&
     image.size > 0 &&
-    image.size <= MAX_IMAGE_BYTES &&
+    image.size <= SUGGESTION.imageMaxBytes &&
     image.type === "image/jpeg"
       ? image
       : null;
