@@ -109,6 +109,10 @@ Chaque jalon : `npm run check` vert + liste « à tester à la main » (téléph
 
 ## État au 2026-12-05 (fin de session)
 
+> ✏️ **Périmé (2026-12-06)** : depuis, les 9 jalons sont branchés sur Supabase, Anthropic
+> et Vercel, et en ligne (https://workly-nu-one.vercel.app). Ce qui reste n'est plus dans
+> ce tableau : voir « Où on en est » en fin de fichier.
+
 | Jalon | Code | Vérifié |
 |---|---|---|
 | 1. Socle | fait | build vert |
@@ -201,3 +205,24 @@ Focus, Groupes et Profil restent trois pages (barre du bas).
 | Photos de profil (fiches, membres, focus) | ✅ en ligne |
 | Accueil + amis | ✅ en ligne (migrations `20261205220354`, `20261205221004`) : 4e onglet, en focus maintenant, demandes d'amis, fil « Du nouveau », identifiant @ et lien `/ami/…`, « Mes classes et mes amis » |
 
+# Retours sur iPhone (2026-12-06)
+
+| Retour | État |
+|---|---|
+| Prénom refusé à l'enregistrement | ✅ en ligne (migration `20261205224748`) |
+| Accueil sans mes propres actions | ✅ en ligne (migration `20261205224939`) |
+| Réponse de l'IA sans défilement automatique ; saisie jusqu'à 8 lignes | ✅ en ligne |
+| Éditeur : mode écriture clavier ouvert ; « Réorganiser » une fois par version du texte | ✅ en ligne |
+| Photos plein écran coupées (téléchargement à moitié) | ✅ en ligne |
+| Recadrage de la photo de profil | ✅ en ligne |
+| « Qui me voit : Mes classes et mes amis » refusé | ✅ en ligne |
+
+# Où on en est (2026-12-06)
+
+- **Fait et en ligne** : V1 (jalons 1 à 9), V1.1 (étapes 1 à 6), refonte UI/UX, fiches
+  visibles, éditeur, photos de profil, accueil et amis, retours sur iPhone.
+- **Pas encore mesuré** (RAPPELS n°9) : la qualité de lecture sur 5 à 10 vraies photos de
+  cahiers avec formules (une seule fiche photo réelle lue à ce jour), un parcours complet
+  sur Android, le coût IA d'une fiche, d'un cours, d'une question.
+- **Chantiers décidés par Jay, pas planifiés** : messagerie entre élèves.
+- **En attente d'une décision de Jay** : RAPPELS n°7, 8, 11, 12, 13.
