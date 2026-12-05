@@ -22,6 +22,9 @@ do $$ begin
 end $$;
 
 -- ---------------------------------------------------------------- A crée la classe
+-- Oublie les calculs gardés en mémoire par l'administrateur : sans ça, Postgres
+-- ne revérifie pas les droits de l'élève sur les fonctions appelées (ERREURS P10).
+discard plans;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 do $$
@@ -265,6 +268,7 @@ end $$;
 
 -- Les élèves n'ont aucun accès direct aux tables des modules : l'auteur d'un
 -- module anonyme n'est lisible par personne.
+discard plans;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
 do $$
@@ -417,6 +421,7 @@ do $$ begin
 end $$;
 
 -- ---------------------------------------------------------------- fiches anonymes et photos de profil
+discard plans;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
 do $$
@@ -487,6 +492,7 @@ insert into public.ai_courses (session_id, version, payload, notes_count, note_i
 select current_setting('verif.session')::uuid, v, '{}'::jsonb, 1, '{}', 'test'
 from generate_series(1, 2) as v
 on conflict do nothing;
+discard plans;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
 do $$ begin
@@ -566,10 +572,18 @@ begin
              where a.title = 'Ma fiche secrète' and a.actor_id is not null) then
     raise exception 'ÉCHEC : auteur d''une fiche anonyme dans le fil';
   end if;
+  -- Le fil ne montre pas ce que j'ai fait moi-même.
+  if exists (select 1 from public.list_class_activity() a where a.actor_id = (select auth.uid())) then
+    raise exception 'ÉCHEC : mes propres fiches ou questions dans mon fil';
+  end if;
 end $$;
 
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
 do $$ begin
+  -- Ma fiche anonyme non plus : je sais que je l'ai écrite.
+  if exists (select 1 from public.list_class_activity() a where a.title = 'Ma fiche secrète') then
+    raise exception 'ÉCHEC : ma propre fiche anonyme dans mon fil';
+  end if;
   if exists (select 1 from public.list_people_in_focus() l where l.user_id = 'aaaaaaaa-0000-4000-8000-000000000003') then
     raise exception 'ÉCHEC : focus visible par quelqu''un qui n''est ni ami ni de la classe';
   end if;
@@ -597,6 +611,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- rôle admin
+discard plans;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
 do $$
@@ -683,6 +698,7 @@ do $$ begin
 end $$;
 
 -- Fusion de séances : les modules suivent (B est désormais admin).
+discard plans;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
 do $$ begin

@@ -1,0 +1,11 @@
+-- =============================================================================
+-- Prénom : un élève ne pouvait pas changer son prénom depuis le Profil
+-- (« permission denied for function clean_first_name »).
+--
+-- Le déclencheur private.normalize_profile tourne avec les droits de l'élève
+-- (pas security definer : il ne fait que mettre en forme la ligne que l'élève a
+-- déjà le droit d'écrire). Il appelle private.clean_first_name, dont le droit
+-- d'exécution avait été retiré à tout le monde. On l'accorde aux connectés : la
+-- fonction est pure (elle ne lit ni n'écrit aucune table).
+-- =============================================================================
+grant execute on function private.clean_first_name(text) to authenticated, service_role;

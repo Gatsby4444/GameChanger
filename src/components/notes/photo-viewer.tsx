@@ -22,12 +22,21 @@ const darkIconButton =
 /** Agrandissement d'une page zoomée (largeur de la photo par rapport à l'écran). */
 const ZOOM = 2.5;
 const DOUBLE_TAP_MS = 300;
+/** Pages téléchargées en pleine taille autour de la page affichée (avant / après). */
+const LOAD_AROUND = 1;
+
+/** Une page : la photo à télécharger, et sa miniature déjà chargée par la fiche. */
+export type ViewerImage = DownloadItem & { previewUrl?: string };
 
 /**
  * Visionneuse plein écran : glisser pour changer de page, zoomer DANS la photo
  * (deux touchers rapides ou la loupe), télécharger la page affichée.
  *
- * Deux causes de photo « coupée » sont supprimées ici :
+ * Trois causes de photo « coupée » sont supprimées ici :
+ * - une photo encore en téléchargement (environ 1 Mo) que Safari dessine à moitié :
+ *   le haut de la page, puis du noir. La miniature s'affiche d'abord, la photo
+ *   n'apparaît qu'une fois reçue en entier, et seules la page affichée et ses
+ *   voisines se téléchargent (pas les 7 d'un coup) ;
  * - la page entière zoomée à deux doigts (elle le restait jusqu'au rechargement) :
  *   le pincement est bloqué sur la visionneuse, le zoom se fait dans la photo ;
  * - un changement de taille d'écran (téléphone tourné) qui laissait le défilement
@@ -41,7 +50,7 @@ export function PhotoViewer({
   caption,
   onRemovePage,
 }: {
-  images: DownloadItem[];
+  images: ViewerImage[];
   zipName: string;
   start: number;
   onClose: () => void;
@@ -60,6 +69,19 @@ export function PhotoViewer({
   const [saving, setSaving] = useState<"one" | "all" | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removing, setRemoving] = useState(false);
+  /** Pages déjà demandées en pleine taille : on ne les retélécharge pas en revenant. */
+  const [requested, setRequested] = useState<ReadonlySet<number>>(() => around(start));
+  const [loaded, setLoaded] = useState<ReadonlySet<number>>(() => new Set());
+  const [failed, setFailed] = useState<ReadonlySet<number>>(() => new Set());
+
+  const showPage = (next: number) => {
+    setIndex(next);
+    setZoomed(false);
+    setRequested((previous) => {
+      const wanted = [...around(next)].filter((page) => !previous.has(page));
+      return wanted.length === 0 ? previous : new Set([...previous, ...wanted]);
+    });
+  };
 
   useEffect(() => {
     const element = track.current;
@@ -175,10 +197,7 @@ export function PhotoViewer({
             if (element.clientWidth !== widthRef.current) return;
             const next = Math.round(element.scrollLeft / Math.max(1, element.clientWidth));
             indexRef.current = next;
-            if (next !== index) {
-              setIndex(next);
-              setZoomed(false);
-            }
+            if (next !== index) showPage(next);
           }}
           // Glisser seulement à l'horizontale : pas de pincement qui zoomerait toute la page.
           style={{ touchAction: zoomed ? "pan-x pan-y" : "pan-x" }}
@@ -188,7 +207,7 @@ export function PhotoViewer({
           )}
         >
           {images.map((image, position) =>
-            zoomed && position === index ? (
+            zoomed && position === index && loaded.has(position) ? (
               <div
                 key={`${image.url}#zoom`}
                 className="relative h-full w-full shrink-0 snap-center overflow-auto"
@@ -218,12 +237,45 @@ export function PhotoViewer({
                 onClick={onTap}
               >
                 {/* La photo occupe la case par ses bords (pas de hauteur en %, mal calculée par Safari). */}
-                {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé */}
-                <img
-                  src={image.url}
-                  alt={`Page ${position + 1}`}
-                  className="absolute inset-2 size-[calc(100%-1rem)] object-contain"
-                />
+                {image.previewUrl && !loaded.has(position) ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé
+                  <img
+                    src={image.previewUrl}
+                    alt=""
+                    aria-hidden
+                    className="absolute inset-2 size-[calc(100%-1rem)] object-contain"
+                  />
+                ) : null}
+                {requested.has(position) ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé
+                  <img
+                    src={image.url}
+                    alt={`Page ${position + 1}`}
+                    // La page regardée passe avant ses voisines et les téléchargements de fond.
+                    fetchPriority={position === index ? "high" : "auto"}
+                    onLoad={() => setLoaded((previous) => new Set(previous).add(position))}
+                    onError={() => setFailed((previous) => new Set(previous).add(position))}
+                    // Invisible tant qu'elle n'est pas reçue en entier : jamais de page à moitié dessinée.
+                    className={cx(
+                      "absolute inset-2 size-[calc(100%-1rem)] object-contain transition-opacity duration-200",
+                      loaded.has(position) ? "opacity-100" : "opacity-0",
+                    )}
+                  />
+                ) : null}
+                {!loaded.has(position) ? (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-[13px] text-white">
+                      {failed.has(position) ? (
+                        "Photo indisponible. Ferme et rouvre la fiche."
+                      ) : (
+                        <>
+                          <Spinner />
+                          Chargement de la photo…
+                        </>
+                      )}
+                    </span>
+                  </div>
+                ) : null}
               </div>
             ),
           )}
@@ -268,4 +320,13 @@ export function PhotoViewer({
       ) : null}
     </FullScreen>
   );
+}
+
+/** Pages à télécharger quand la page `index` est affichée. */
+function around(index: number): Set<number> {
+  const pages = new Set<number>();
+  for (let offset = -LOAD_AROUND; offset <= LOAD_AROUND; offset++) {
+    if (index + offset >= 0) pages.add(index + offset);
+  }
+  return pages;
 }

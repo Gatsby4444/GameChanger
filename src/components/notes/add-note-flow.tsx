@@ -19,6 +19,7 @@ import {
   ScreenBar,
   forgetOverlay,
   iconButtonClass,
+  useKeyboardOpen,
   useOverlay,
 } from "@/components/overlay";
 import { NotesEditor } from "./notes-editor";
@@ -152,6 +153,13 @@ function AddNoteScreen({
   // L'élève a lui-même choisi la séance ou tapé un titre : la suggestion ne l'écrase plus.
   const touched = useRef({ session: false, title: false, noteTitle: false });
   const asked = useRef(!suggestSession);
+  // « Mode écriture » (comme l'app Notes) : clavier ouvert, on ne garde que le
+  // champ en cours de saisie, sa barre d'outils juste au-dessus du clavier. Le reste
+  // (onglets, autre champ, bouton Suivant) revient quand le clavier se ferme.
+  const keyboard = useKeyboardOpen();
+  const [typingIn, setTypingIn] = useState<"editor" | "context" | null>(null);
+  const writing = step === 1 && keyboard ? typingIn : null;
+  const writingText = writing === "editor" && mode === "text";
 
   const previews = useMemo(
     () => photos.map((file) => ({ file, url: URL.createObjectURL(file) })),
@@ -346,16 +354,18 @@ function AddNoteScreen({
         </div>
       </ScreenBar>
 
-      {/* Texte : l'éditeur défile lui-même, sa barre d'outils reste au-dessus du clavier. */}
+      {/* En écriture, l'éditeur défile lui-même ; sinon toute la zone défile (jamais
+          d'éléments dessinés les uns sur les autres quand la place manque). */}
       <div
         className={cx(
           "flex min-h-0 flex-1 flex-col gap-4 px-4 py-4",
-          step === 1 && mode === "text" ? "" : "overflow-y-auto",
+          writingText ? null : "overflow-y-auto",
         )}
       >
         {step === 1 ? (
           <>
             <div
+              hidden={writing !== null}
               role="tablist"
               aria-label="Type de notes"
               className="bg-surface grid shrink-0 grid-cols-3 rounded-md p-1"
@@ -379,7 +389,7 @@ function AddNoteScreen({
             </div>
 
             {mode === "photo" ? (
-              <div className="flex flex-col gap-3">
+              <div hidden={writing === "context"} className="flex flex-col gap-3">
                 <div className="grid grid-cols-2 gap-2">
                   <label className="bg-ink flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-[15px] font-medium text-white">
                     <IconCamera size={18} />
@@ -444,7 +454,10 @@ function AddNoteScreen({
                 )}
               </div>
             ) : mode === "pdf" ? (
-              <label className="border-line flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 text-[15px]">
+              <label
+                hidden={writing === "context"}
+                className="border-line flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 text-[15px]"
+              >
                 <IconFile size={18} />
                 {pdf ? <span className="truncate">{pdf.name}</span> : "Choisir un PDF (10 Mo max)"}
                 <input
@@ -468,23 +481,31 @@ function AddNoteScreen({
                 />
               </label>
             ) : (
-              <NotesEditor initialMarkdown={text} onChange={changeText} />
+              <div
+                hidden={writing === "context"}
+                onFocusCapture={() => setTypingIn("editor")}
+                className="flex min-h-56 flex-1 flex-col"
+              >
+                <NotesEditor initialMarkdown={text} onChange={changeText} />
+              </div>
             )}
 
-            {showContext || context ? (
-              <Field
-                label="Précisions pour l'IA (facultatif)"
-                htmlFor="note-context"
-                hint={`Ex. : « la page 2 est l'exercice corrigé au tableau ». ${300 - context.length} caractères restants.`}
-              >
-                <TextArea
-                  id="note-context"
-                  value={context}
-                  onChange={(event) => setContext(event.target.value.slice(0, 300))}
-                  maxLength={300}
-                  className="min-h-24"
-                />
-              </Field>
+            {writingText ? null : showContext || context ? (
+              <div onFocusCapture={() => setTypingIn("context")}>
+                <Field
+                  label="Précisions pour l'IA (facultatif)"
+                  htmlFor="note-context"
+                  hint={`Ex. : « la page 2 est l'exercice corrigé au tableau ». ${300 - context.length} caractères restants.`}
+                >
+                  <TextArea
+                    id="note-context"
+                    value={context}
+                    onChange={(event) => setContext(event.target.value.slice(0, 300))}
+                    maxLength={300}
+                    className="min-h-24"
+                  />
+                </Field>
+              </div>
             ) : (
               <button
                 type="button"
@@ -589,7 +610,10 @@ function AddNoteScreen({
         {error ? <Notice>{error}</Notice> : null}
       </div>
 
-      <div className="border-line shrink-0 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div
+        hidden={writing !== null}
+        className="border-line shrink-0 border-t px-4 pt-3 pb-[calc(0.75rem+var(--sheet-bottom))]"
+      >
         {step === 1 ? (
           <Button size="lg" block disabled={!contentReady} onClick={goToStep2}>
             Suivant

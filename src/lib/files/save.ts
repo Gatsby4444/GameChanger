@@ -10,12 +10,15 @@ export type DownloadItem = { url: string; name: string };
 
 const cache = new Map<string, Promise<File>>();
 
-/** Récupère (une seule fois) le fichier derrière une adresse signée. */
-export function prefetchFile(item: DownloadItem): Promise<File> {
+/**
+ * Récupère (une seule fois) le fichier derrière une adresse signée. `low` : en
+ * arrière-plan, après ce que l'élève est en train de regarder.
+ */
+export function prefetchFile(item: DownloadItem, priority: "low" | "auto" = "auto"): Promise<File> {
   const key = `${item.url}#${item.name}`;
   let pending = cache.get(key);
   if (!pending) {
-    pending = fetch(item.url).then(async (response) => {
+    pending = fetch(item.url, { priority }).then(async (response) => {
       if (!response.ok) throw new Error("download_failed");
       const blob = await response.blob();
       return new File([blob], item.name, { type: blob.type || "application/octet-stream" });
@@ -24,6 +27,17 @@ export function prefetchFile(item: DownloadItem): Promise<File> {
     cache.set(key, pending);
   }
   return pending;
+}
+
+/**
+ * Prépare tous les fichiers d'une fiche en arrière-plan, UN PAR UN et en priorité
+ * basse : 7 photos d'environ 1 Mo demandées d'un coup passaient avant la photo
+ * que l'élève voulait voir (affichée à moitié sur 4G).
+ */
+export async function prefetchInBackground(items: DownloadItem[]): Promise<void> {
+  for (const item of items) {
+    await prefetchFile(item, "low").catch(() => undefined);
+  }
 }
 
 function triggerDownload(blob: Blob, name: string) {
@@ -46,7 +60,7 @@ export type SaveResult = "shared" | "downloaded" | "cancelled" | "failed";
 export async function saveFiles(items: DownloadItem[], zipName: string): Promise<SaveResult> {
   let files: File[];
   try {
-    files = await Promise.all(items.map(prefetchFile));
+    files = await Promise.all(items.map((item) => prefetchFile(item)));
   } catch {
     return "failed";
   }

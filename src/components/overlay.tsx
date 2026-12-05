@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -90,6 +91,21 @@ function viewportSnapshot(): string {
   return viewport ? `${Math.round(viewport.height)}:${Math.round(viewport.offsetTop)}` : "";
 }
 
+/**
+ * Différence (px) entre la fenêtre et la zone visible au-delà de laquelle le
+ * clavier est ouvert (barre d'adresse qui se replie : moins de 150 px).
+ */
+const KEYBOARD_MIN_PX = 150;
+function keyboardSnapshot(): boolean {
+  const viewport = window.visualViewport;
+  return viewport ? window.innerHeight - viewport.height > KEYBOARD_MIN_PX : false;
+}
+
+/** Vrai quand le clavier du téléphone est ouvert (iPhone et Android). */
+export function useKeyboardOpen(): boolean {
+  return useSyncExternalStore(subscribeViewport, keyboardSnapshot, () => false);
+}
+
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {
@@ -118,6 +134,7 @@ export function FullScreen({
   const mounted = useMounted();
   const viewport = useSyncExternalStore(subscribeViewport, viewportSnapshot, () => "");
   const [height, top] = viewport ? viewport.split(":").map(Number) : [null, 0];
+  const keyboard = useKeyboardOpen();
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -133,19 +150,35 @@ export function FullScreen({
   }, [onClose]);
 
   if (!mounted) return null;
+  const background = tone === "dark" ? "bg-black" : "bg-bg";
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={label}
-      className={cx(
-        "fixed inset-x-0 z-50 flex flex-col pt-[env(safe-area-inset-top)]",
-        tone === "dark" ? "bg-black text-white" : "bg-bg",
-      )}
-      style={{ top: top ?? 0, height: height ? `${height}px` : "100dvh" }}
-    >
-      {children}
-    </div>,
+    <>
+      {/* Fond fixe sur tout l'écran : si la zone visible et l'écran plein ne
+          coïncident pas exactement (clavier qui s'ouvre), on voit ce fond, jamais
+          la page du dessous. */}
+      <div aria-hidden className={cx("fixed inset-0 z-50", background)} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className={cx(
+          "fixed inset-x-0 z-50 flex flex-col pt-[env(safe-area-inset-top)]",
+          background,
+          tone === "dark" ? "text-white" : null,
+        )}
+        style={
+          {
+            top: top ?? 0,
+            height: height ? `${height}px` : "100dvh",
+            // Marge du bas pour la barre d'accueil de l'iPhone, inutile clavier ouvert
+            // (le clavier la recouvre) : les pieds d'écran lisent cette variable.
+            "--sheet-bottom": keyboard ? "0px" : "env(safe-area-inset-bottom)",
+          } as CSSProperties
+        }
+      >
+        {children}
+      </div>
+    </>,
     document.body,
   );
 }

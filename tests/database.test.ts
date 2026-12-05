@@ -128,4 +128,22 @@ describe("base de données (migrations rejouées dans PGlite)", () => {
     await db.exec("reset role;");
     await db.close();
   }, 60_000);
+  it("un élève change son prénom (déclencheur de mise en forme, droits de l'élève)", async () => {
+    const db = await freshDatabase();
+    await db.exec(read("seed.sql"));
+    // Le seed a déjà fait tourner le déclencheur en administrateur : Postgres garde
+    // ce calcul en mémoire et ne revérifie plus les droits. On l'oublie pour que
+    // l'élève passe par le même chemin qu'une connexion neuve du site.
+    await db.exec("discard plans;");
+    const leo = "00000000-0000-4000-a000-000000000001";
+    await db.exec(`set role authenticated; set request.jwt.claims = '{"sub":"${leo}"}';`);
+    await db.query("update public.profiles set first_name = '  léo ' where id = $1", [leo]);
+    await db.exec("reset role;");
+    const { rows } = await db.query<{ first_name: string }>(
+      "select first_name from public.profiles where id = $1",
+      [leo],
+    );
+    expect(rows[0]?.first_name).toBe("Léo");
+    await db.close();
+  }, 60_000);
 });

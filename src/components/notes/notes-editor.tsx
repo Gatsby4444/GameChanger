@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
@@ -14,6 +14,9 @@ import { IconChecklist, IconListBullet, IconSparkle, IconUndo } from "@/componen
 // Écrire une fiche comme dans l'app Notes : styles de paragraphe (bouton « Aa »),
 // gras / italique / barré, listes, listes à cocher, et « Réorganiser avec l'IA »
 // qui remet en forme un texte collé (Word…) sans rien ajouter ni retirer.
+// « Réorganiser » ne sert qu'une fois : remettre en forme un texte déjà remis en
+// forme ne change rien et consomme le quota. Ensuite : « Réessayer » repart du
+// texte d'ORIGINE, « Annuler » le rend.
 // Le texte est gardé en Markdown : c'est ce que le salon affiche et ce que l'IA lit.
 
 const toolButton =
@@ -27,8 +30,13 @@ export function NotesEditor({
   onChange: (markdown: string) => void;
 }) {
   const [reformatting, setReformatting] = useState(false);
-  const [before, setBefore] = useState<string | null>(null);
+  /** Texte de l'élève avant la première remise en forme (null : jamais remis en forme). */
+  const [original, setOriginal] = useState<string | null>(null);
+  /** Le bandeau « Réessayer / Annuler » : tant que l'élève n'a pas retouché le résultat. */
+  const [offerRetry, setOfferRetry] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Vrai pendant que l'éditeur reçoit un texte de l'IA (pas une frappe de l'élève). */
+  const applying = useRef(false);
 
   const editor = useEditor({
     // Rendu seulement dans le navigateur (évite un décalage avec le HTML du serveur).
@@ -44,12 +52,23 @@ export function NotesEditor({
     content: initialMarkdown,
     contentType: "markdown",
     editorProps: { attributes: { class: "md tiptap", "aria-label": "Tes notes" } },
-    onUpdate: ({ editor: current }) => onChange(current.getMarkdown()),
+    onUpdate: ({ editor: current }) => {
+      onChange(current.getMarkdown());
+      // L'élève retouche le texte remis en forme : réessayer effacerait ses retouches.
+      if (!applying.current) setOfferRetry(false);
+    },
   });
 
-  const reformat = async () => {
+  const replaceText = (markdown: string) => {
+    if (!editor) return;
+    applying.current = true;
+    editor.commands.setContent(markdown, { contentType: "markdown", emitUpdate: true });
+    applying.current = false;
+  };
+
+  /** Remet en forme `text` (le texte affiché, ou l'original pour « Réessayer »). */
+  const reformat = async (text: string) => {
     if (!editor || reformatting) return;
-    const text = editor.getMarkdown();
     setError(null);
     setReformatting(true);
     try {
@@ -66,8 +85,9 @@ export function NotesEditor({
         setError(typeof body?.message === "string" ? body.message : ERROR_MESSAGES.ai_unavailable);
         return;
       }
-      setBefore(text);
-      editor.commands.setContent(body.text, { contentType: "markdown", emitUpdate: true });
+      setOriginal((previous) => previous ?? text);
+      replaceText(body.text);
+      setOfferRetry(true);
     } catch {
       setError(ERROR_MESSAGES.ai_unavailable);
     } finally {
@@ -76,9 +96,10 @@ export function NotesEditor({
   };
 
   const undoReformat = () => {
-    if (!editor || before === null) return;
-    editor.commands.setContent(before, { contentType: "markdown", emitUpdate: true });
-    setBefore(null);
+    if (original === null) return;
+    replaceText(original);
+    setOriginal(null);
+    setOfferRetry(false);
   };
 
   return (
@@ -92,13 +113,22 @@ export function NotesEditor({
         ) : null}
         <EditorContent editor={editor} />
       </div>
-      {before !== null ? (
-        <div className="bg-accent-soft mb-2 flex items-center gap-2 rounded-lg py-1 pr-1 pl-3 text-sm">
-          <span className="flex-1">Texte remis en forme par l&apos;IA.</span>
+      {offerRetry && original !== null ? (
+        <div className="bg-accent-soft mb-2 flex items-center gap-1 rounded-lg py-1 pr-1 pl-3 text-sm">
+          <span className="min-w-0 flex-1">Remis en forme par l&apos;IA.</span>
           <button
             type="button"
+            disabled={reformatting}
+            onClick={() => void reformat(original)}
+            className="hover:bg-bg/60 inline-flex min-h-11 items-center rounded-md px-2.5 font-medium disabled:opacity-40"
+          >
+            Réessayer
+          </button>
+          <button
+            type="button"
+            disabled={reformatting}
             onClick={undoReformat}
-            className="hover:bg-bg/60 inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 font-medium"
+            className="hover:bg-bg/60 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 font-medium disabled:opacity-40"
           >
             <IconUndo size={16} />
             Annuler
@@ -111,7 +141,12 @@ export function NotesEditor({
         </div>
       ) : null}
       {editor ? (
-        <Toolbar editor={editor} onReformat={() => void reformat()} busy={reformatting} />
+        <Toolbar
+          editor={editor}
+          onReformat={() => void reformat(editor.getMarkdown())}
+          busy={reformatting}
+          done={original !== null}
+        />
       ) : null}
     </div>
   );
@@ -121,10 +156,13 @@ function Toolbar({
   editor,
   onReformat,
   busy,
+  done,
 }: {
   editor: Editor;
   onReformat: () => void;
   busy: boolean;
+  /** Déjà remis en forme : le bouton ne resservirait à rien. */
+  done: boolean;
 }) {
   // Relu à chaque changement de sélection : les boutons montrent le style actif.
   const state = useEditorState({
@@ -234,8 +272,12 @@ function Toolbar({
         type="button"
         onClick={onReformat}
         aria-label="Réorganiser avec l'IA"
-        title="Réorganiser avec l'IA : remet ton texte en forme sans le changer"
-        disabled={busy || state.empty}
+        title={
+          done
+            ? "Ton texte a déjà été réorganisé."
+            : "Réorganiser avec l'IA : remet ton texte en forme sans le changer"
+        }
+        disabled={busy || done || state.empty}
         className="text-accent hover:bg-accent-soft ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-[14px] font-semibold disabled:opacity-40"
       >
         {busy ? <Spinner /> : <IconSparkle size={18} />}

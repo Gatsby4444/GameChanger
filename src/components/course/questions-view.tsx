@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ThreadMessage, ThreadSummary } from "@/lib/data/threads";
 import {
   forkThreadAction,
@@ -108,11 +108,47 @@ function QuestionsView({
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<ThreadSummary[]>([]);
   const [similar, setSimilar] = useState<ThreadSummary[]>([]);
-  const endRef = useRef<HTMLDivElement>(null);
+  // Défilement : comme ChatGPT et Claude aujourd'hui, la page ne suit PAS la
+  // réponse pendant qu'elle s'écrit (ça saccadait et empêchait de lire). À l'envoi,
+  // la question remonte en haut de l'écran et la réponse s'écrit dessous, dans
+  // une zone déjà assez haute ; l'élève fait défiler lui-même s'il le veut.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const exchangeRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  /** Position, dans `messages`, de la dernière question envoyée depuis cet écran. */
+  const [exchangeStart, setExchangeStart] = useState<number | null>(null);
+  /** Défilement à faire une fois les messages affichés (et une seule fois). */
+  const pendingScroll = useRef<"end" | "exchange" | null>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    const request = pendingScroll.current;
+    const container = scrollRef.current;
+    if (!request || !container) return;
+    pendingScroll.current = null;
+    if (request === "end") {
+      container.scrollTop = container.scrollHeight;
+      return;
+    }
+    const exchange = exchangeRef.current;
+    if (exchange) container.scrollTo({ top: exchange.offsetTop - 16, behavior: "smooth" });
   }, [messages]);
+
+  // La saisie grandit avec le texte jusqu'à INPUT_MAX_LINES lignes, puis défile.
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const style = getComputedStyle(input);
+    const max =
+      parseFloat(style.lineHeight) * INPUT_MAX_LINES +
+      parseFloat(style.paddingTop) +
+      parseFloat(style.paddingBottom) +
+      parseFloat(style.borderTopWidth) +
+      parseFloat(style.borderBottomWidth);
+    input.style.height = "auto";
+    const wanted = input.scrollHeight + parseFloat(style.borderTopWidth) * 2;
+    input.style.height = `${Math.min(wanted, max)}px`;
+    input.style.overflowY = wanted > max ? "auto" : "hidden";
+  }, [draft]);
 
   // Recherche dans la liste (le serveur cherche par mots, sans accents).
   const searching = query.trim().length >= 2;
@@ -165,6 +201,8 @@ function QuestionsView({
       return;
     }
     setThread(result.data.thread);
+    setExchangeStart(null);
+    pendingScroll.current = "end";
     setMessages(result.data.messages);
   };
 
@@ -172,6 +210,7 @@ function QuestionsView({
     setListOpen(false);
     setCurrent({ kind: "new" });
     setThread(null);
+    setExchangeStart(null);
     setMessages([]);
     setError(null);
   };
@@ -188,6 +227,8 @@ function QuestionsView({
     const questionId = `question-${stamp}`;
     const answerId = `answer-${stamp}`;
     if (threadId === null) setCurrent({ kind: "thread", id: null });
+    setExchangeStart(threadId === null ? 0 : messages.length);
+    pendingScroll.current = "exchange";
     setMessages((previous) => [
       ...(threadId === null ? [] : previous),
       { id: questionId, role: "user", content: text, pending: true },
@@ -212,6 +253,7 @@ function QuestionsView({
       );
       setError(result.message);
       setDraft(text);
+      setExchangeStart(null);
       if (threadId === null) setCurrent({ kind: "new" });
       return;
     }
@@ -326,7 +368,7 @@ function QuestionsView({
                   <MenuSwitch
                     checked={newShared}
                     onChange={setNewShared}
-                    hint="Les élèves de ta classe pourront la lire."
+                    hint="Sinon, toi seul la vois (pas même les admins)."
                   >
                     Visible par la classe
                   </MenuSwitch>
@@ -334,7 +376,7 @@ function QuestionsView({
                     checked={newAnonymous}
                     onChange={setNewAnonymous}
                     disabled={!newShared}
-                    hint="Ton prénom n'apparaît pas."
+                    hint="Personne ne voit ton prénom, pas même les admins."
                   >
                     Anonyme
                   </MenuSwitch>
@@ -351,7 +393,7 @@ function QuestionsView({
                             setThreadVisibilityAction(thread.id, shared, thread.anonymous),
                           )
                         }
-                        hint="Les élèves de ta classe peuvent la lire."
+                        hint="Sinon, toi seul la vois (pas même les admins)."
                       >
                         Visible par la classe
                       </MenuSwitch>
@@ -363,7 +405,7 @@ function QuestionsView({
                             setThreadVisibilityAction(thread.id, thread.shared, anonymous),
                           )
                         }
-                        hint="Ton prénom n'apparaît pas."
+                        hint="Personne ne voit ton prénom, pas même les admins."
                       >
                         Anonyme
                       </MenuSwitch>
@@ -379,7 +421,7 @@ function QuestionsView({
                       hint={
                         thread.hidden
                           ? "Admin : la classe pourra de nouveau la lire."
-                          : "Admin : seuls l'auteur et les admins la verront."
+                          : "Admin : la classe ne la verra plus. Une question anonyme reste anonyme."
                       }
                     >
                       {thread.hidden ? "Montrer à nouveau aux élèves" : "Cacher aux élèves"}
@@ -403,7 +445,10 @@ function QuestionsView({
         />
       ) : (
         <>
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+          <div
+            ref={scrollRef}
+            className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4"
+          >
             {thread?.hidden ? (
               <Notice tone="info">Cette question est cachée aux élèves par un admin.</Notice>
             ) : null}
@@ -416,27 +461,23 @@ function QuestionsView({
               />
             ) : null}
             {loadingThread ? <Spinner className="text-subtle self-center" /> : null}
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={cx(
-                  "max-w-[92%] rounded-2xl px-3.5 py-2.5",
-                  message.role === "user" ? "bg-ink self-end text-white" : "bg-surface self-start",
-                )}
-              >
-                {message.role === "user" ? (
-                  <p className="text-[15px] break-words whitespace-pre-wrap">{message.content}</p>
-                ) : message.content ? (
-                  <Markdown>{message.content}</Markdown>
-                ) : (
-                  <Spinner className="text-subtle" />
-                )}
+            {(exchangeStart === null ? messages : messages.slice(0, exchangeStart)).map(
+              (message) => (
+                <MessageBubble key={message.id} message={message} />
+              ),
+            )}
+            {exchangeStart !== null ? (
+              // Au moins la hauteur de l'écran : la question peut monter tout en haut
+              // et la réponse grandir dessous sans que rien ne bouge.
+              <div ref={exchangeRef} className="flex min-h-full shrink-0 flex-col gap-3">
+                {messages.slice(exchangeStart).map((message) => (
+                  <MessageBubble key={message.id} message={message} />
+                ))}
               </div>
-            ))}
-            <div ref={endRef} />
+            ) : null}
           </div>
 
-          <div className="border-line shrink-0 border-t px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+          <div className="border-line shrink-0 border-t px-3 pt-2 pb-[calc(0.5rem+var(--sheet-bottom))]">
             {error ? (
               <div className="pb-2">
                 <Notice>{error}</Notice>
@@ -488,6 +529,7 @@ function QuestionsView({
                     Ta question
                   </label>
                   <textarea
+                    ref={inputRef}
                     id={`question-${layout}`}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
@@ -500,7 +542,7 @@ function QuestionsView({
                     rows={1}
                     maxLength={AI.maxQuestionChars}
                     placeholder={inThread ? "Une autre question…" : "Pose ta question…"}
-                    className={cx(inputClass, "max-h-40 min-h-12 resize-none rounded-3xl py-3")}
+                    className={cx(inputClass, "min-h-12 resize-none rounded-3xl py-3 leading-6")}
                     disabled={questionsLeft === 0}
                   />
                   <Button
@@ -524,6 +566,28 @@ function QuestionsView({
             ) : null}
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+/** Lignes visibles de la saisie avant qu'elle ne défile (comme ChatGPT et Claude). */
+const INPUT_MAX_LINES = 8;
+
+function MessageBubble({ message }: { message: Message }) {
+  return (
+    <div
+      className={cx(
+        "max-w-[92%] rounded-2xl px-3.5 py-2.5",
+        message.role === "user" ? "bg-ink self-end text-white" : "bg-surface self-start",
+      )}
+    >
+      {message.role === "user" ? (
+        <p className="text-[15px] break-words whitespace-pre-wrap">{message.content}</p>
+      ) : message.content ? (
+        <Markdown>{message.content}</Markdown>
+      ) : (
+        <Spinner className="text-subtle" />
       )}
     </div>
   );

@@ -9,40 +9,19 @@ import { ERROR_MESSAGES } from "@/lib/errors";
 import { AVATAR, AVATAR_BUCKET } from "@/config/app";
 import { Avatar, Button, Notice } from "@/components/ui";
 import { IconCamera } from "@/components/icons";
+import { AvatarCropper } from "./avatar-cropper";
 
 /**
- * Recadre la photo choisie en carré (centre de l'image), à 256 px : léger à
- * envoyer et à afficher partout où le prénom apparaît.
+ * Remet la photo à l'endroit (orientation du téléphone) et la réduit : c'est
+ * cette version que l'élève recadre (voir AvatarCropper), puis qui part à 256 px.
  */
-async function squareJpeg(file: File): Promise<Blob> {
-  // La compression remet d'abord la photo à l'endroit (orientation du téléphone).
-  const upright = await imageCompression(file, {
+async function uprightJpeg(file: File): Promise<Blob> {
+  return imageCompression(file, {
     maxWidthOrHeight: AVATAR.side * 3,
     maxSizeMB: 2,
     useWebWorker: true,
     fileType: "image/jpeg",
   });
-  const bitmap = await createImageBitmap(upright);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = AVATAR.side;
-  canvas.height = AVATAR.side;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("canvas");
-  context.drawImage(
-    bitmap,
-    (bitmap.width - side) / 2,
-    (bitmap.height - side) / 2,
-    side,
-    side,
-    0,
-    0,
-    AVATAR.side,
-    AVATAR.side,
-  );
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("blob"))), "image/jpeg", 0.85),
-  );
 }
 
 export function AvatarEditor({
@@ -58,13 +37,28 @@ export function AvatarEditor({
   const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  /** Photo choisie, en attente de recadrage. */
+  const [toCrop, setToCrop] = useState<Blob | null>(null);
 
-  const upload = async (file: File | undefined) => {
+  const pick = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
+    if (!file.type.startsWith("image/")) {
+      setError(ERROR_MESSAGES.unsupported_file);
+      return;
+    }
     setBusy("upload");
     try {
-      const blob = await squareJpeg(file);
+      setToCrop(await uprightJpeg(file));
+    } catch {
+      setError(ERROR_MESSAGES.upload_failed);
+      setBusy(null);
+    }
+  };
+
+  const upload = async (blob: Blob) => {
+    setToCrop(null);
+    try {
       setPreview(URL.createObjectURL(blob));
       const path = `${userId}/${crypto.randomUUID()}.jpg`;
       const { error: uploadError } = await getBrowserClient()
@@ -109,7 +103,7 @@ export function AvatarEditor({
             className="sr-only"
             disabled={busy !== null}
             onChange={(event) => {
-              void upload(event.target.files?.[0]);
+              void pick(event.target.files?.[0]);
               event.target.value = "";
             }}
           />
@@ -126,6 +120,16 @@ export function AvatarEditor({
         ) : null}
         {error ? <Notice>{error}</Notice> : null}
       </div>
+      {toCrop ? (
+        <AvatarCropper
+          source={toCrop}
+          onCancel={() => {
+            setToCrop(null);
+            setBusy(null);
+          }}
+          onDone={(square) => void upload(square)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Fiche } from "@/lib/data/notes";
 import { deleteNoteAction, retryTranscriptionAction } from "@/app/actions/notes";
 import { removeNotePageAction } from "@/app/actions/admin";
-import { prefetchFile, saveFiles, type DownloadItem } from "@/lib/files/save";
+import { prefetchInBackground, saveFiles, type DownloadItem } from "@/lib/files/save";
 import { noteFileBase, noteFileName } from "@/lib/rules/files";
 import { formatRelative } from "@/lib/rules/time";
 import { Markdown } from "@/components/markdown-client";
@@ -13,7 +13,7 @@ import { Menu, MenuItem, useOverlay } from "@/components/overlay";
 import { Avatar, Badge, Button, Notice, Spinner, cx } from "@/components/ui";
 import { IconChevronRight, IconDownload, IconFile, IconMore } from "@/components/icons";
 import { ThanksButton } from "./thanks-button";
-import { PhotoViewer } from "./photo-viewer";
+import { PhotoViewer, type ViewerImage } from "./photo-viewer";
 
 // Toutes les fiches d'une séance, visibles sans les ouvrir une par une (maquette
 // validée par Jay) : photos en éventail qui se déplie, PDF avec leur titre, texte
@@ -66,7 +66,7 @@ export function FicheFeed({
   );
 }
 
-function downloadItems(fiche: Fiche, sessionTitle: string): DownloadItem[] {
+function downloadItems(fiche: Fiche, sessionTitle: string): ViewerImage[] {
   const base = noteFileBase({
     authorName: fiche.anonymous ? null : fiche.authorName,
     sessionTitle,
@@ -75,6 +75,7 @@ function downloadItems(fiche: Fiche, sessionTitle: string): DownloadItem[] {
   if (fiche.pdfUrl) return [{ url: fiche.pdfUrl, name: noteFileName(base, 1, 1, "pdf") }];
   return fiche.pages.map((page, index) => ({
     url: page.fullUrl,
+    previewUrl: page.thumbUrl,
     name: noteFileName(base, index + 1, fiche.pages.length, "jpg"),
   }));
 }
@@ -217,7 +218,16 @@ function Fan({
                     ? `Ouvrir la page ${index + 1} en plein écran`
                     : `Déplier les ${count} pages`
                 }
-                onClick={() => (expanded ? onOpenPage(index) : setExpanded(true))}
+                onClick={() => {
+                  if (expanded) {
+                    onOpenPage(index);
+                    return;
+                  }
+                  setExpanded(true);
+                  // Prêtes à être enregistrées d'un geste (src/lib/files/save.ts), sans
+                  // passer devant les photos affichées.
+                  void prefetchInBackground(items);
+                }}
                 className="bg-surface-2 absolute top-1.5 left-0 h-[158px] overflow-hidden rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.08),0_4px_14px_rgba(0,0,0,0.1)]"
                 style={{
                   width: CARD_W,
@@ -227,22 +237,17 @@ function Fan({
                   transition: `transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) ${expanded ? index * 35 : 0}ms, opacity 0.3s`,
                 }}
               >
-                <FanImage
-                  src={page.thumbUrl}
-                  alt={`Page ${index + 1}`}
-                  onLoaded={() => {
-                    const item = items[index];
-                    // Prête à être téléchargée d'un geste (voir src/lib/files/save.ts).
-                    if (expanded && item) void prefetchFile(item).catch(() => undefined);
-                  }}
-                />
+                <FanImage src={page.thumbUrl} alt={`Page ${index + 1}`} />
               </button>
             );
           })}
           {!expanded ? (
             <button
               type="button"
-              onClick={() => setExpanded(true)}
+              onClick={() => {
+                setExpanded(true);
+                void prefetchInBackground(items);
+              }}
               className="border-line bg-bg absolute top-[58px] left-[176px] inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold"
             >
               {count} page{count > 1 ? "s" : ""}
@@ -266,7 +271,7 @@ function Fan({
   );
 }
 
-function FanImage({ src, alt, onLoaded }: { src: string; alt: string; onLoaded: () => void }) {
+function FanImage({ src, alt }: { src: string; alt: string }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <>
@@ -280,10 +285,7 @@ function FanImage({ src, alt, onLoaded }: { src: string; alt: string; onLoaded: 
         src={src}
         alt={alt}
         loading="lazy"
-        onLoad={() => {
-          setLoaded(true);
-          onLoaded();
-        }}
+        onLoad={() => setLoaded(true)}
         className={cx(
           "absolute inset-0 size-full object-cover transition-opacity duration-300",
           loaded ? "opacity-100" : "opacity-0",
