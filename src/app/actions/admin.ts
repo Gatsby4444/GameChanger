@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { z } from "zod";
-import { RowId } from "@/lib/validation";
+import { MemberRoleInput, RowId } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { fail, fromDatabaseError, ok, type ActionResult } from "@/lib/errors";
@@ -41,7 +41,7 @@ export async function setMemberRoleAction(
 ): Promise<ActionResult> {
   await requireUser();
   const parsed = z
-    .object({ groupId: RowId, userId: RowId, role: z.enum(["admin", "member"]) })
+    .object({ groupId: RowId, userId: RowId, role: MemberRoleInput })
     .safeParse({ groupId, userId, role });
   if (!parsed.success) return fail("invalid_input");
   const supabase = await createClient();

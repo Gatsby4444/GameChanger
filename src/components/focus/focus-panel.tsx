@@ -26,12 +26,17 @@ type Running = {
   startedAtMs: number;
 };
 
-const VISIBILITY_OPTIONS: { value: FocusVisibility; label: string }[] = [
-  { value: "contacts", label: "Mes classes et mes amis" },
-  { value: "groups", label: "Mes classes" },
-  { value: "class", label: "Seulement cette classe" },
-  { value: "nobody", label: "Personne" },
-];
+/** Un libellé par option de la base : une option sans libellé ne compile pas. */
+const VISIBILITY_LABELS: Record<FocusVisibility, string> = {
+  contacts: "Mes classes et mes amis",
+  groups: "Mes classes",
+  class: "Seulement cette classe",
+  nobody: "Personne",
+};
+const VISIBILITY_OPTIONS = (Object.keys(VISIBILITY_LABELS) as FocusVisibility[]).map((value) => ({
+  value,
+  label: VISIBILITY_LABELS[value],
+}));
 
 export function FocusPanel({
   me,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { RowId } from "./validation";
+import { Constants } from "./supabase/database.types";
+import { FocusVisibilityInput, RowId } from "./validation";
 
 describe("identifiants de lignes", () => {
   it("accepte tout uuid au format Postgres, y compris ceux du seed de démo", () => {
@@ -10,5 +11,13 @@ describe("identifiants de lignes", () => {
   it("refuse ce qui n'est pas un uuid", () => {
     expect(RowId.safeParse("1 or 1=1").success).toBe(false);
     expect(RowId.safeParse("").success).toBe(false);
+  });
+});
+
+describe("réglage « Qui me voit » du mode focus", () => {
+  it("le serveur accepte chaque option que la base connaît", () => {
+    for (const value of Constants.public.Enums.focus_visibility) {
+      expect(FocusVisibilityInput.safeParse(value).success, value).toBe(true);
+    }
   });
 });

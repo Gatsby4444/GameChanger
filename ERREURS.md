@@ -313,3 +313,8 @@ section « Ce projet ».
 - **Symptôme** : « Une erreur est survenue » en changeant son prénom sur le site (`42501 permission denied for function clean_first_name`), alors que `verification.sql` faisait exactement ce changement sous l'identité d'un élève et passait, dans PGlite **et** sur la vraie base.
 - **Cause** : le déclencheur (droits de l'élève) appelle une petite fonction SQL dont le droit d'exécution avait été retiré. Postgres garde en mémoire, pour la connexion, le calcul déjà préparé quand l'administrateur (seed, insertions de test) a fait tourner le déclencheur, et ne revérifie plus les droits quand l'élève passe ensuite. Sur le site, chaque connexion neuve vérifie, et refuse.
 - **À faire** : `discard plans;` avant chaque `set local role authenticated` des tests de base (fait dans `verification.sql`) ; une fonction appelée par un déclencheur ou une règle d'accès qui tourne avec les droits de l'élève doit avoir `grant execute … to authenticated` (2026-12-05).
+
+### P11. Une option ajoutée en base, refusée par le serveur
+- **Symptôme** : « Certaines informations ne sont pas valides » en choisissant « Mes classes et mes amis » (mode focus) ; le menu revient à l'ancien choix.
+- **Cause** : la liste des valeurs permises était recopiée à la main dans la validation zod de l'action serveur. L'option ajoutée à l'énumération de la base (et à l'écran) n'y figurait pas.
+- **À faire** : une liste de valeurs qui existe en base se lit dans les types générés (`z.enum(Constants.public.Enums.…)`, `src/lib/validation.ts`), jamais recopiée ; les libellés de l'écran en `Record<…, string>` pour qu'un oubli ne compile pas (2026-12-06).

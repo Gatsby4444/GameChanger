@@ -3,6 +3,8 @@
 // compte (points, cumul de la classe) est calculée par le serveur à partir
 // des heartbeats (voir focus_heartbeat en SQL).
 
+import type { Database } from "@/lib/supabase/database.types";
+
 export type FocusReturn = { kind: "continue" } | { kind: "ended"; endedAt: number };
 
 /**
@@ -13,7 +15,8 @@ export function onPageReturn(hiddenAt: number, now: number, awayLimitMs: number)
   return now - hiddenAt > awayLimitMs ? { kind: "ended", endedAt: hiddenAt } : { kind: "continue" };
 }
 
-export type FocusVisibility = "class" | "groups" | "nobody" | "contacts";
+/** Une seule source pour la liste des options : l'énumération de la base. */
+export type FocusVisibility = Database["public"]["Enums"]["focus_visibility"];
 
 /**
  * Groupes où l'élève est annoncé « en focus » selon son réglage :

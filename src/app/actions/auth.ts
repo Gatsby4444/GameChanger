@@ -7,6 +7,7 @@ import { publicEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/rules/redirect";
 import { fail, ok, type ActionResult, type ErrorCode } from "@/lib/errors";
 import { requireUser } from "@/lib/auth";
+import { FocusVisibilityInput } from "@/lib/validation";
 import { AVATAR_BUCKET } from "@/config/app";
 import { invalidateAfterWrite } from "./_shared";
 
@@ -127,11 +128,9 @@ export async function updateFirstNameAction(
   return ok(undefined);
 }
 
-const Visibility = z.enum(["class", "groups", "nobody"]);
-
 export async function setFocusVisibilityAction(value: string): Promise<ActionResult> {
   const user = await requireUser();
-  const parsed = Visibility.safeParse(value);
+  const parsed = FocusVisibilityInput.safeParse(value);
   if (!parsed.success) return fail("invalid_input");
   const supabase = await createClient();
   const { error } = await supabase

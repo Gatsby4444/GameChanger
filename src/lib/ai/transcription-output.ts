@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { Constants } from "@/lib/supabase/database.types";
 
 // Réponse structurée de l'IA quand elle lit une fiche : le type de fiche et le texte.
 export const TranscriptionOutputSchema = z.object({
-  type: z.enum(["cours", "exercice", "brouillon", "autre"]).describe("Type de la fiche"),
+  // Les types possibles sont ceux de la base (note_content_kind), sans copie à la main.
+  type: z.enum(Constants.public.Enums.note_content_kind).describe("Type de la fiche"),
   texte: z.string().describe("Transcription Markdown fidèle"),
   titre: z.string().describe("Titre court (3 à 8 mots) du sujet de la fiche"),
   polycopie: z
