@@ -3,7 +3,6 @@ import {
   extractSearchWords,
   foldForSearch,
   shouldRetitle,
-  newQuestionAudience,
   threadListAuthor,
   threadSubtitle,
   threadDisplayTitle,
@@ -66,7 +65,5 @@ describe("modules : auteur affiché", () => {
       "Ta question · anonyme pour la classe",
     );
     expect(threadListAuthor(mine)).toBe("Ta question");
-    expect(newQuestionAudience(false, true)).toBe("Privée");
-    expect(newQuestionAudience(true, true)).toBe("Visible par ta classe, sans ton prénom");
   });
 });

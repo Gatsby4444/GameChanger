@@ -15,7 +15,7 @@ function useActiveChannel(groupId: string) {
   return match?.[1] ?? null;
 }
 
-function NewChannel({ groupId, compact }: { groupId: string; compact: boolean }) {
+export function NewChannel({ groupId, compact }: { groupId: string; compact: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);

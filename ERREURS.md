@@ -220,6 +220,11 @@ section « Ce projet ».
 - **Cause** : le menu et l'écran écoutent tous les deux la touche ; l'événement remonte de l'un à l'autre.
 - **À faire** : la couche du dessus arrête l'événement (`stopPropagation`) quand elle le traite ; tester Échap avec deux couches ouvertes (2026-12-05).
 
+### I6. Un bouton flottant qui retombe dans la page
+- **Symptôme** : le bouton « Ajouter mes notes », censé flotter en bas à droite, se retrouve collé au bord gauche, par-dessus les fiches.
+- **Cause** : le bouton recevait `fixed` (passé par la page) ET `relative` (ajouté par le composant pour son chargeur). Deux classes Tailwind qui règlent la même propriété : c'est l'ordre dans la feuille de style qui gagne (ici `relative`), pas l'ordre dans `className`.
+- **À faire** : un composant commun n'impose jamais une propriété que l'appelant peut vouloir régler (position, largeur, marge) ; pour superposer un chargeur, empiler dans une même case de grille. Regarder la capture de CHAQUE écran qui utilise le composant modifié (2026-12-05).
+
 ---
 
 ## Méthode

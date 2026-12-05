@@ -65,12 +65,6 @@ export function threadListAuthor(thread: ThreadPeople): string {
   return thread.authorName ?? "Un élève";
 }
 
-/** Rappel, sous la saisie, de qui pourra lire la prochaine question. */
-export function newQuestionAudience(shared: boolean, anonymous: boolean): string {
-  if (!shared) return "Privée";
-  return anonymous ? "Visible par ta classe, sans ton prénom" : "Visible par ta classe";
-}
-
 /** Le titre se recalcule tant qu'il risque d'être vague (3 premières questions), puis toutes les 4. */
 export function shouldRetitle(questionCount: number): boolean {
   return questionCount >= 1 && (questionCount <= 3 || (questionCount - 1) % 4 === 0);

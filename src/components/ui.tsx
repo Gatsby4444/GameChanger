@@ -61,7 +61,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={cx(buttonClass(variant, size, block), "relative", className)}
+      className={cx(buttonClass(variant, size, block), className)}
       disabled={disabled || pending}
       aria-busy={pending || undefined}
       {...props}
@@ -71,19 +71,29 @@ export function Button({
   );
 }
 
-/** Contenu d'un bouton qui laisse place à un chargeur centré, sans changer de taille. */
+/**
+ * Contenu d'un bouton qui laisse place à un chargeur centré, sans changer de taille.
+ * Le chargeur est empilé sur le texte dans une même case de grille : aucune
+ * position « relative » n'est imposée au bouton (elle écraserait un bouton
+ * flottant « fixed » : ERREURS I6).
+ */
 export function PendingContent({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
-    <>
-      <span className={cx("inline-flex items-center justify-center gap-2", pending && "opacity-0")}>
+    <span className="grid place-items-center">
+      <span
+        className={cx(
+          "col-start-1 row-start-1 inline-flex items-center justify-center gap-2",
+          pending && "invisible",
+        )}
+      >
         {children}
       </span>
       {pending ? (
-        <span className="absolute inset-0 flex items-center justify-center">
+        <span className="col-start-1 row-start-1 inline-flex">
           <Spinner />
         </span>
       ) : null}
-    </>
+    </span>
   );
 }
 
@@ -97,7 +107,7 @@ export function LinkButton({
   ...props
 }: ComponentProps<typeof Link> & { variant?: Variant; size?: Size; block?: boolean }) {
   return (
-    <Link className={cx(buttonClass(variant, size, block), "relative", className)} {...props}>
+    <Link className={cx(buttonClass(variant, size, block), className)} {...props}>
       <LinkPending>{children}</LinkPending>
     </Link>
   );

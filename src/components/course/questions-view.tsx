@@ -11,12 +11,7 @@ import {
   toggleThreadUsefulAction,
 } from "@/app/actions/threads";
 import { askQuestion } from "@/lib/ai/chat-request";
-import {
-  newQuestionAudience,
-  threadDisplayTitle,
-  threadListAuthor,
-  threadSubtitle,
-} from "@/lib/rules/threads";
+import { threadDisplayTitle, threadListAuthor, threadSubtitle } from "@/lib/rules/threads";
 import { AI, CHAT } from "@/config/app";
 import { Markdown } from "@/components/markdown-client";
 import {
@@ -84,6 +79,8 @@ type Message = ThreadMessage & { pending?: boolean };
 type Current = { kind: "new" } | { kind: "thread"; id: string | null };
 
 const SEARCH_DELAY_MS = 400;
+/** En dessous, on prévient l'élève qu'il lui reste peu de questions aujourd'hui. */
+const LOW_QUOTA = 3;
 
 function QuestionsView({
   sessionId,
@@ -516,13 +513,13 @@ function QuestionsView({
                     <IconArrowUp size={20} />
                   </Button>
                 </form>
-                <p className="text-subtle px-1 pt-1.5 text-[12px]">
-                  {current.kind === "new"
-                    ? `${newQuestionAudience(newShared, newAnonymous)} · `
-                    : null}
-                  {questionsLeft} question{questionsLeft > 1 ? "s" : ""} restante
-                  {questionsLeft > 1 ? "s" : ""} aujourd&apos;hui
-                </p>
+                {questionsLeft <= LOW_QUOTA ? (
+                  <p className="text-muted px-1 pt-1.5 text-[13px]">
+                    {questionsLeft === 0
+                      ? "Plus de question pour aujourd'hui. Reviens demain."
+                      : `Plus que ${questionsLeft} question${questionsLeft > 1 ? "s" : ""} aujourd'hui.`}
+                  </p>
+                ) : null}
               </>
             ) : null}
           </div>

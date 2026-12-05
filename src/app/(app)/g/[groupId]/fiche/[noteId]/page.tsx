@@ -8,6 +8,7 @@ import { NoteKind, NoteStatus } from "@/components/notes/note-card";
 import { NoteMenu, NoteRetry } from "@/components/notes/note-actions";
 import { RemovePageButton } from "@/components/notes/remove-page-button";
 import { ThanksButton } from "@/components/notes/thanks-button";
+import { NoteImage } from "@/components/notes/note-image";
 import { Card, PageSkeleton } from "@/components/ui";
 import { IconChevronLeft, IconFile } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
@@ -98,15 +99,7 @@ async function Note({ params }: { params: Params }) {
               </a>
             ) : (
               <div key={file.url} className="flex shrink-0 flex-col gap-1">
-                <a href={file.url} target="_blank" rel="noreferrer">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé */}
-                  <img
-                    src={file.url}
-                    alt={`Page ${index + 1}`}
-                    className="border-line h-72 w-auto rounded-md border object-contain sm:h-96"
-                    loading="lazy"
-                  />
-                </a>
+                <NoteImage src={file.url} alt={`Page ${index + 1}`} />
                 {canEdit && note.files.length > 1 ? (
                   <RemovePageButton noteId={note.id} page={index + 1} />
                 ) : null}
@@ -124,7 +117,7 @@ async function Note({ params }: { params: Params }) {
         // La photo fait foi ; le texte lu par l'IA sert surtout au cours et au chat.
         <details className="group border-line rounded-lg border">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-[15px] font-medium">
-            Voir le texte lu par l&apos;IA
+            Voir l&apos;analyse IA
             <span className="text-subtle text-sm group-open:hidden">Afficher</span>
             <span className="text-subtle hidden text-sm group-open:inline">Masquer</span>
           </summary>
@@ -133,9 +126,7 @@ async function Note({ params }: { params: Params }) {
           </div>
         </details>
       ) : note.status === "pending" ? (
-        <p className="text-muted text-sm">
-          L&apos;IA lit cette fiche… la transcription apparaîtra ici.
-        </p>
+        <p className="text-muted text-sm">L&apos;IA lit cette fiche… son analyse apparaîtra ici.</p>
       ) : (
         <p className="text-muted text-sm">
           L&apos;IA n&apos;a pas réussi à lire cette fiche. Une photo plus nette, bien éclairée et à

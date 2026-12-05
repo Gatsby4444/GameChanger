@@ -24,6 +24,7 @@ export type NoteCard = {
 
 export type SessionWithNotes = {
   id: string;
+  channelId: string;
   title: string;
   date: string;
   notes: NoteCard[];
@@ -67,17 +68,21 @@ function toCard(row: NoteRow, userId: string): NoteCard {
   };
 }
 
-/** Séances d'un salon (les plus récentes d'abord) avec leurs fiches. */
-export const listChannelSessions = cache(async (channelId: string): Promise<SessionWithNotes[]> => {
+/**
+ * Séances de TOUTE la classe (les plus récentes d'abord), avec leurs fiches et
+ * leur salon : la page d'un salon les reçoit toutes, pour passer d'une matière à
+ * l'autre sans nouveau chargement.
+ */
+export const listGroupSessions = cache(async (groupId: string): Promise<SessionWithNotes[]> => {
   const user = await requireUser();
   const supabase = await createClient();
   const { data: sessions } = await supabase
     .from("sessions")
-    .select("id, title, session_date")
-    .eq("channel_id", channelId)
+    .select("id, title, session_date, channel_id")
+    .eq("group_id", groupId)
     .order("session_date", { ascending: false })
     .order("created_at", { ascending: false })
-    .limit(60);
+    .limit(300);
   if (!sessions || sessions.length === 0) return [];
   const { data: notes } = await supabase
     .from("notes")
@@ -95,6 +100,7 @@ export const listChannelSessions = cache(async (channelId: string): Promise<Sess
   }
   return sessions.map((session) => ({
     id: session.id,
+    channelId: session.channel_id,
     title: session.title,
     date: session.session_date,
     notes: bySession.get(session.id) ?? [],
