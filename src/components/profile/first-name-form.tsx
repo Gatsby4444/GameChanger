@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { updateFirstNameAction } from "@/app/actions/auth";
-import { Button, Field, Notice, Spinner, TextInput } from "@/components/ui";
+import { Button, Field, Notice, TextInput } from "@/components/ui";
 
 export function FirstNameForm({
   defaultValue,
@@ -29,8 +29,7 @@ export function FirstNameForm({
       </Field>
       {state && !state.ok ? <Notice>{state.message}</Notice> : null}
       {state?.ok ? <Notice tone="success">Prénom enregistré.</Notice> : null}
-      <Button type="submit" size="lg" block disabled={pending}>
-        {pending ? <Spinner /> : null}
+      <Button type="submit" size="lg" block pending={pending}>
         {submitLabel}
       </Button>
     </form>

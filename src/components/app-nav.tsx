@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconFocus, IconGroups, IconUser } from "./icons";
 import { cx } from "./ui";
+import { LinkPendingDot } from "./link-pending";
 
 const TABS = [
   { href: "/", label: "Focus", icon: IconFocus, match: (path: string) => path === "/" },
@@ -71,12 +72,13 @@ export function AppNavView({ pathname }: { pathname: string }) {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
+                  "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
                   active ? "text-ink" : "text-subtle",
                 )}
               >
                 <tab.icon size={22} />
                 {tab.label}
+                <LinkPendingDot className="absolute top-1.5 right-[calc(50%-1.75rem)]" />
               </Link>
             );
           })}

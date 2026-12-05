@@ -19,27 +19,29 @@ export async function loadReadyNotes(sessionId: string): Promise<ReadyNote[]> {
   const { data, error } = await db
     .from("notes")
     .select(
-      "id, is_teacher_doc, student_context, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions!inner(status, content_md, content_kind)",
+      "id, student_context, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions!inner(status, content_md, content_kind, is_teacher_doc)",
     )
     .eq("session_id", sessionId)
     .eq("transcription.status", "ready")
-    .order("is_teacher_doc", { ascending: false })
     .order("created_at", { ascending: true });
   if (error) throw new Error(`load_notes_failed:${error.code}`);
-  return (data ?? []).flatMap((row, index) => {
-    const content = row.transcription?.content_md;
-    if (!content) return [];
-    return [
-      {
-        noteId: row.id,
-        label: `F${index + 1}`,
-        authorName: row.author?.first_name ?? "un élève",
-        isTeacherDoc: row.is_teacher_doc,
-        contentKind: row.transcription?.content_kind ?? null,
-        studentContext: row.student_context,
-        content,
-      },
-    ];
+  const rows = data ?? [];
+  // Polycopié du prof en premier (reconnu par l'IA à la lecture), puis par ordre de dépôt.
+  const ordered = [
+    ...rows.filter((row) => row.transcription?.is_teacher_doc),
+    ...rows.filter((row) => !row.transcription?.is_teacher_doc),
+  ].filter((row) => Boolean(row.transcription?.content_md));
+  return ordered.map((row, index) => {
+    const content = row.transcription?.content_md ?? "";
+    return {
+      noteId: row.id,
+      label: `F${index + 1}`,
+      authorName: row.author?.first_name ?? "un élève",
+      isTeacherDoc: row.transcription?.is_teacher_doc ?? false,
+      contentKind: row.transcription?.content_kind ?? null,
+      studentContext: row.student_context,
+      content,
+    };
   });
 }
 

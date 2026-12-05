@@ -7,7 +7,9 @@ import { focusHeartbeatAction, focusStartAction, focusStopAction } from "@/app/a
 import { setFocusVisibilityAction } from "@/app/actions/auth";
 import { onPageReturn, presenceTargets, type FocusVisibility } from "@/lib/rules/focus-clock";
 import { formatClock, formatDuration } from "@/lib/rules/time";
-import { Avatar, Button, Card, Notice, Spinner, cx } from "@/components/ui";
+import { Avatar, Button, Card, Notice, cx } from "@/components/ui";
+import { Menu, MenuItem } from "@/components/overlay";
+import { IconCheck, IconChevronDown } from "@/components/icons";
 import { useFocusPresence, type PresencePayload } from "./use-focus-presence";
 
 export type FocusGroup = {
@@ -335,7 +337,7 @@ export function FocusPanel({
             variant="secondary"
             size="lg"
             className="w-full max-w-sm"
-            disabled={pending}
+            pending={pending}
             onClick={() => stop(null, "user")}
           >
             Arrêter la session
@@ -344,44 +346,51 @@ export function FocusPanel({
           <Button
             size="lg"
             className="w-full max-w-sm"
-            disabled={pending || !groupId}
+            disabled={!groupId}
+            pending={pending}
             onClick={start}
           >
-            {pending ? <Spinner /> : null}
             Lancer le focus
           </Button>
         )}
         <p className="text-subtle max-w-xs text-[13px] leading-relaxed">
           Garde cette page ouverte. Plus d&apos;1 min ailleurs et tu repasses hors ligne.
         </p>
+        {/* Réglage rare : rangé dans un petit menu plutôt qu'affiché en grand. */}
+        <Menu
+          label="Qui me voit pendant le focus"
+          align="left"
+          triggerClassName="text-muted hover:text-ink inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm"
+          trigger={
+            <>
+              Qui me voit :{" "}
+              <span className="text-ink font-medium">
+                {VISIBILITY_OPTIONS.find((option) => option.value === visibility)?.label}
+              </span>
+              <IconChevronDown size={16} />
+            </>
+          }
+        >
+          {(close) =>
+            VISIBILITY_OPTIONS.map((option) => (
+              <MenuItem
+                key={option.value}
+                onSelect={() => {
+                  close();
+                  changeVisibility(option.value);
+                }}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  {option.label}
+                  {visibility === option.value ? <IconCheck size={18} /> : null}
+                </span>
+              </MenuItem>
+            ))
+          }
+        </Menu>
       </Card>
 
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
-
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">Qui me voit</p>
-        <div
-          role="radiogroup"
-          aria-label="Qui me voit"
-          className="bg-surface grid grid-cols-3 rounded-md p-1"
-        >
-          {VISIBILITY_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={visibility === option.value}
-              onClick={() => changeVisibility(option.value)}
-              className={cx(
-                "min-h-11 rounded-[8px] text-sm font-medium",
-                visibility === option.value ? "bg-bg text-ink shadow-sm" : "text-muted",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <Card className="p-4">
         <div className="mb-3 flex items-center justify-between">

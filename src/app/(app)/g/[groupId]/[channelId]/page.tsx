@@ -4,12 +4,16 @@ import { notFound } from "next/navigation";
 import { ChannelPills } from "@/components/group/channel-nav";
 import { NoteCard } from "@/components/notes/note-card";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { EmptyState, LinkButton, PageSkeleton, buttonClass, cx } from "@/components/ui";
+import { EmptyState, LinkButton, PageSkeleton } from "@/components/ui";
+import { LinkPendingDot } from "@/components/link-pending";
 import { IconChevronRight, IconPlus } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
 import { getGroup, listChannels } from "@/lib/data/groups";
 import { listChannelSessions } from "@/lib/data/notes";
-import { formatSessionDate } from "@/lib/rules/time";
+import { dayInTimeZone, formatSessionDate } from "@/lib/rules/time";
+import { pickDefaultSession } from "@/lib/rules/session-default";
+import { APP_TIME_ZONE } from "@/config/app";
+import { AddNoteFlow, AddNoteTrigger } from "@/components/notes/add-note-flow";
 
 type Params = Promise<{ groupId: string; channelId: string }>;
 
@@ -33,11 +37,24 @@ async function Channel({ params }: { params: Params }) {
   const pending = sessions.some((session) =>
     session.notes.some((note) => note.status === "pending"),
   );
-  const addHref = `/g/${groupId}/${channelId}/ajouter`;
+  const today = dayInTimeZone(new Date(), APP_TIME_ZONE);
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <AutoRefresh active={pending} />
+      <AddNoteFlow
+        groupId={groupId}
+        channelId={channelId}
+        channelName={channel.name}
+        sessions={sessions.map((session) => ({
+          id: session.id,
+          title: session.title,
+          date: session.date,
+        }))}
+        defaultSessionId={pickDefaultSession(sessions, today, undefined).sessionId}
+        suggestSession
+        today={today}
+      />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Link href="/groupes" className="text-muted text-[13px] lg:hidden">
@@ -66,10 +83,10 @@ async function Channel({ params }: { params: Params }) {
             Réglages
           </LinkButton>
           <div className="hidden lg:block">
-            <LinkButton href={addHref}>
+            <AddNoteTrigger>
               <IconPlus size={18} />
               Ajouter mes notes
-            </LinkButton>
+            </AddNoteTrigger>
           </div>
         </div>
       </div>
@@ -79,11 +96,7 @@ async function Channel({ params }: { params: Params }) {
       {sessions.length === 0 ? (
         <EmptyState
           title="Aucune séance pour l'instant"
-          action={
-            <LinkButton href={addHref} size="lg">
-              Ajouter mes notes
-            </LinkButton>
-          }
+          action={<AddNoteTrigger size="lg">Ajouter mes notes</AddNoteTrigger>}
         >
           Dépose la photo de tes notes du dernier cours : dès 3 fiches, l&apos;IA en fait un cours
           complet pour toute la classe.
@@ -101,6 +114,7 @@ async function Channel({ params }: { params: Params }) {
                   <h2 className="truncate font-semibold group-hover:underline">{session.title}</h2>
                 </div>
                 <span className="text-accent inline-flex shrink-0 items-center gap-1 text-sm font-medium">
+                  <LinkPendingDot />
                   Cours IA
                   <IconChevronRight size={16} />
                 </span>
@@ -120,16 +134,13 @@ async function Channel({ params }: { params: Params }) {
       )}
 
       {/* Bouton flottant sur mobile. */}
-      <Link
-        href={addHref}
-        className={cx(
-          buttonClass("primary", "lg"),
-          "fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg lg:hidden",
-        )}
+      <AddNoteTrigger
+        size="lg"
+        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg lg:hidden"
       >
         <IconPlus size={20} />
         Ajouter mes notes
-      </Link>
+      </AddNoteTrigger>
     </div>
   );
 }

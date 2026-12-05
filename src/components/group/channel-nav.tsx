@@ -57,7 +57,7 @@ function NewChannel({ groupId, compact }: { groupId: string; compact: boolean })
         className={compact ? "min-h-11 w-36" : ""}
         aria-label="Nom du salon"
       />
-      <Button type="submit" size="sm" disabled={pending}>
+      <Button type="submit" size="sm" pending={pending}>
         Créer
       </Button>
       {error && !compact ? <Notice>{error}</Notice> : null}

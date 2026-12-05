@@ -19,8 +19,10 @@ function useAction() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const run = (action: () => Promise<ActionResult>, onDone?: () => void) => {
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const run = (action: () => Promise<ActionResult>, onDone?: () => void, key = "default") => {
     setError(null);
+    setBusyKey(key);
     startTransition(async () => {
       const result = await action();
       if (!result.ok) setError(result.message);
@@ -30,12 +32,14 @@ function useAction() {
       }
     });
   };
-  return { pending, error, run };
+  /** Vrai pour le bouton qui a lancé l'action en cours (chargeur sur lui seul). */
+  const busy = (key = "default") => pending && busyKey === key;
+  return { pending, error, run, busy };
 }
 
 export function GroupNameForm({ groupId, name }: { groupId: string; name: string }) {
   const [value, setValue] = useState(name);
-  const { pending, error, run } = useAction();
+  const { pending, error, run, busy } = useAction();
   return (
     <form
       className="flex flex-col gap-2"
@@ -55,7 +59,11 @@ export function GroupNameForm({ groupId, name }: { groupId: string; name: string
           maxLength={80}
           required
         />
-        <Button type="submit" disabled={pending || value.trim() === name || !value.trim()}>
+        <Button
+          type="submit"
+          disabled={pending || value.trim() === name || !value.trim()}
+          pending={busy()}
+        >
           Enregistrer
         </Button>
       </div>
@@ -75,7 +83,7 @@ export function MembersManager({
   members: Member[];
   meId: string;
 }) {
-  const { pending, error, run } = useAction();
+  const { pending, error, run, busy } = useAction();
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-2">
@@ -98,13 +106,17 @@ export function MembersManager({
                 variant="ghost"
                 size="sm"
                 disabled={pending}
+                pending={busy(`role:${member.userId}`)}
                 onClick={() =>
-                  run(() =>
-                    setMemberRoleAction(
-                      groupId,
-                      member.userId,
-                      member.role === "admin" ? "member" : "admin",
-                    ),
+                  run(
+                    () =>
+                      setMemberRoleAction(
+                        groupId,
+                        member.userId,
+                        member.role === "admin" ? "member" : "admin",
+                      ),
+                    undefined,
+                    `role:${member.userId}`,
                   )
                 }
               >
@@ -117,10 +129,12 @@ export function MembersManager({
                       variant="danger"
                       size="sm"
                       disabled={pending}
+                      pending={busy(`remove:${member.userId}`)}
                       onClick={() =>
                         run(
                           () => removeMemberAction(groupId, member.userId),
                           () => setConfirmRemove(null),
+                          `remove:${member.userId}`,
                         )
                       }
                     >
@@ -157,7 +171,7 @@ function ChannelRow({
   first: boolean;
   last: boolean;
 }) {
-  const { pending, error, run } = useAction();
+  const { pending, error, run, busy } = useAction();
   const [name, setName] = useState(channel.name);
   const [confirming, setConfirming] = useState(false);
   return (
@@ -198,7 +212,7 @@ function ChannelRow({
             required
           />
           {name.trim() !== channel.name ? (
-            <Button type="submit" size="sm" disabled={pending || !name.trim()}>
+            <Button type="submit" size="sm" disabled={pending || !name.trim()} pending={busy()}>
               OK
             </Button>
           ) : null}
@@ -223,7 +237,8 @@ function ChannelRow({
               variant="danger"
               size="sm"
               disabled={pending}
-              onClick={() => run(() => deleteChannelAction(channel.id))}
+              pending={busy("delete")}
+              onClick={() => run(() => deleteChannelAction(channel.id), undefined, "delete")}
             >
               Supprimer définitivement
             </Button>

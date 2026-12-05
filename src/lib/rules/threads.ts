@@ -30,11 +30,6 @@ export function extractSearchWords(text: string, max = 8): string[] {
   return [...new Set(words)].slice(0, max);
 }
 
-/** Le titre se donne après la 1re question, puis toutes les 4 (5e, 9e…). */
-export function shouldRetitle(questionCount: number): boolean {
-  return questionCount >= 1 && (questionCount - 1) % 4 === 0;
-}
-
 /** Titre affiché : celui de l'IA, sinon le début de la 1re question. */
 export function threadDisplayTitle(title: string | null, firstQuestion: string | null): string {
   if (title?.trim()) return title.trim();
@@ -43,13 +38,40 @@ export function threadDisplayTitle(title: string | null, firstQuestion: string |
   return question.length > 80 ? `${question.slice(0, 79).trimEnd()}…` : question;
 }
 
-/** Qui a écrit le module, tel que la classe le voit. */
-export function threadAuthorLabel(thread: {
+type ThreadPeople = {
   isMine: boolean;
+  shared: boolean;
   anonymous: boolean;
+  /** Toujours null pour un module anonyme (la base ne le donne pas). */
   authorName: string | null;
-}): string {
-  if (thread.isMine) return thread.anonymous ? "Toi (anonyme pour la classe)" : "Toi";
+};
+
+/** Sous-titre d'un module ouvert : qui l'a posé, et pour l'auteur, qui peut le lire. */
+export function threadSubtitle(thread: ThreadPeople): string {
+  if (thread.isMine) {
+    if (!thread.shared) return "Ta question · privée";
+    return thread.anonymous
+      ? "Ta question · anonyme pour la classe"
+      : "Ta question · visible par la classe";
+  }
+  if (thread.anonymous) return "Question anonyme";
+  return `Question de ${thread.authorName ?? "un élève"}`;
+}
+
+/** Auteur dans la liste des questions. */
+export function threadListAuthor(thread: ThreadPeople): string {
+  if (thread.isMine) return "Ta question";
   if (thread.anonymous) return "Anonyme";
   return thread.authorName ?? "Un élève";
+}
+
+/** Rappel, sous la saisie, de qui pourra lire la prochaine question. */
+export function newQuestionAudience(shared: boolean, anonymous: boolean): string {
+  if (!shared) return "Privée";
+  return anonymous ? "Visible par ta classe, sans ton prénom" : "Visible par ta classe";
+}
+
+/** Le titre se recalcule tant qu'il risque d'être vague (3 premières questions), puis toutes les 4. */
+export function shouldRetitle(questionCount: number): boolean {
+  return questionCount >= 1 && (questionCount <= 3 || (questionCount - 1) % 4 === 0);
 }

@@ -13,7 +13,7 @@ export function RegenerateButton({ sessionId }: { sessionId: string }) {
       <Button
         variant="secondary"
         size="sm"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           startTransition(async () => {
             const result = await regenerateCourseAction(sessionId);

@@ -586,6 +586,7 @@ export type Database = {
           content_md: string | null;
           error_code: string | null;
           group_id: string;
+          is_teacher_doc: boolean;
           model: string | null;
           note_id: string;
           started_at: string | null;
@@ -599,6 +600,7 @@ export type Database = {
           content_md?: string | null;
           error_code?: string | null;
           group_id: string;
+          is_teacher_doc?: boolean;
           model?: string | null;
           note_id: string;
           started_at?: string | null;
@@ -611,6 +613,7 @@ export type Database = {
           content_md?: string | null;
           error_code?: string | null;
           group_id?: string;
+          is_teacher_doc?: boolean;
           model?: string | null;
           note_id?: string;
           started_at?: string | null;
@@ -640,7 +643,6 @@ export type Database = {
           created_at: string;
           group_id: string;
           id: string;
-          is_teacher_doc: boolean;
           page_count: number;
           session_id: string;
           source: Database["public"]["Enums"]["note_source"];
@@ -654,7 +656,6 @@ export type Database = {
           created_at?: string;
           group_id: string;
           id?: string;
-          is_teacher_doc?: boolean;
           page_count?: number;
           session_id: string;
           source: Database["public"]["Enums"]["note_source"];
@@ -667,7 +668,6 @@ export type Database = {
           created_at?: string;
           group_id?: string;
           id?: string;
-          is_teacher_doc?: boolean;
           page_count?: number;
           session_id?: string;
           source?: Database["public"]["Enums"]["note_source"];

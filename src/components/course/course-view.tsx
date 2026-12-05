@@ -4,7 +4,8 @@ import { Markdown } from "@/components/markdown";
 import { formatSessionDate } from "@/lib/rules/time";
 import { formatSources, noteLabel } from "@/lib/rules/sources";
 import { POINTS_COPY } from "@/config/app";
-import { Card, LinkButton, Spinner } from "@/components/ui";
+import { Card, Spinner } from "@/components/ui";
+import { AddNoteTrigger } from "@/components/notes/add-note-flow";
 import { IconAlert } from "@/components/icons";
 import { RegenerateButton } from "./regenerate-button";
 
@@ -14,7 +15,6 @@ export function CourseView({
   notes,
   sessionDate,
   sessionId,
-  addHref,
   isAdmin,
 }: {
   course: Course | null;
@@ -22,7 +22,6 @@ export function CourseView({
   notes: NoteCard[];
   sessionDate: string;
   sessionId: string;
-  addHref: string;
   isAdmin: boolean;
 }) {
   const labels = new Map(
@@ -59,9 +58,7 @@ export function CourseView({
             {progress.pendingCount > 0 ? ` · ${progress.pendingCount} en cours de lecture` : ""}.
             Une photo de tes notes : +{POINTS_COPY.noteReady} pts.
           </p>
-          <LinkButton href={addHref} className="self-start">
-            Ajouter mes notes
-          </LinkButton>
+          <AddNoteTrigger className="self-start">Ajouter mes notes</AddNoteTrigger>
         </div>
       );
     }

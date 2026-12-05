@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Markdown } from "@/components/markdown";
 import { NoteKind, NoteStatus } from "@/components/notes/note-card";
-import { NoteActions } from "@/components/notes/note-actions";
+import { NoteMenu, NoteRetry } from "@/components/notes/note-actions";
 import { RemovePageButton } from "@/components/notes/remove-page-button";
 import { ThanksButton } from "@/components/notes/thanks-button";
 import { Card, PageSkeleton } from "@/components/ui";
@@ -55,12 +55,15 @@ async function Note({ params }: { params: Params }) {
           <h1 className="text-[22px] leading-tight font-semibold tracking-tight">
             {note.isTeacherDoc ? "Polycopié du prof" : `Fiche de ${note.authorName}`}
           </h1>
-          <ThanksButton
-            noteId={note.id}
-            count={note.thanksCount}
-            thanked={note.thankedByMe}
-            disabled={note.isMine}
-          />
+          <div className="flex shrink-0 items-center gap-1">
+            <ThanksButton
+              noteId={note.id}
+              count={note.thanksCount}
+              thanked={note.thankedByMe}
+              disabled={note.isMine}
+            />
+            {canEdit ? <NoteMenu noteId={note.id} backHref={sessionHref} /> : null}
+          </div>
         </div>
         <div className="text-muted mt-1 flex flex-wrap items-center gap-2 text-sm">
           {note.isTeacherDoc ? <span>Déposé par {note.authorName}</span> : null}
@@ -140,14 +143,9 @@ async function Note({ params }: { params: Params }) {
         </p>
       )}
 
-      <NoteActions
-        noteId={note.id}
-        canDelete={canEdit}
-        canRetry={
-          note.source !== "text" && (note.status === "failed" || note.status === "unreadable")
-        }
-        backHref={sessionHref}
-      />
+      {note.source !== "text" && (note.status === "failed" || note.status === "unreadable") ? (
+        <NoteRetry noteId={note.id} />
+      ) : null}
     </div>
   );
 }

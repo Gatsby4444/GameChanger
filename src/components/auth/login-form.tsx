@@ -116,8 +116,7 @@ export function LoginForm({
               required
             />
           </Field>
-          <Button type="submit" size="lg" block disabled={signingUp}>
-            {signingUp ? <Spinner /> : null}
+          <Button type="submit" size="lg" block pending={signingUp}>
             Créer mon compte
           </Button>
         </form>
@@ -143,8 +142,7 @@ export function LoginForm({
               required
             />
           </Field>
-          <Button type="submit" size="lg" block disabled={signingIn}>
-            {signingIn ? <Spinner /> : null}
+          <Button type="submit" size="lg" block pending={signingIn}>
             Se connecter
           </Button>
         </form>

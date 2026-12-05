@@ -4,6 +4,11 @@ import { z } from "zod";
 export const TranscriptionOutputSchema = z.object({
   type: z.enum(["cours", "exercice", "brouillon", "autre"]).describe("Type de la fiche"),
   texte: z.string().describe("Transcription Markdown fidèle"),
+  polycopie: z
+    .boolean()
+    .describe(
+      "Vrai si c'est un document imprimé distribué par le prof (polycopié, énoncé imprimé)",
+    ),
 });
 
 export type TranscriptionOutput = z.infer<typeof TranscriptionOutputSchema>;
@@ -22,4 +27,13 @@ export function mainContentKind(
     if (best === null || (counts.get(part.type) ?? 0) > (counts.get(best) ?? 0)) best = part.type;
   }
   return best;
+}
+
+/**
+ * Une fiche lue en plusieurs lots est un polycopié du prof si la majorité des
+ * lots le disent (un élève qui glisse une page imprimée dans ses notes reste l'auteur).
+ */
+export function isTeacherDocument(parts: readonly TranscriptionOutput[]): boolean {
+  const yes = parts.filter((part) => part.polycopie).length;
+  return parts.length > 0 && yes * 2 > parts.length;
 }

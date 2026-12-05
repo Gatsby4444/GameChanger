@@ -8,6 +8,7 @@ import { getGroupFocusToday, listChannels, listMyGroups } from "@/lib/data/group
 import { getOpenFocusSession } from "@/lib/data/focus";
 import { IconStar } from "@/components/icons";
 import { FOCUS } from "@/config/app";
+import { InstallCard } from "@/components/pwa/install";
 
 export default function HomePage() {
   return (
@@ -72,6 +73,7 @@ async function Home() {
         openSession={openSession}
         resumable={resumable}
       />
+      <InstallCard />
     </div>
   );
 }

@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CourseView } from "@/components/course/course-view";
-import { QuestionsPanel } from "@/components/course/questions-panel";
+import { SessionQuestions } from "@/components/course/questions-view";
 import { SessionTabs } from "@/components/course/session-tabs";
 import { NoteCard } from "@/components/notes/note-card";
-import { EmptyState, LinkButton, PageSkeleton } from "@/components/ui";
+import { AddNoteFlow, AddNoteTrigger } from "@/components/notes/add-note-flow";
+import { EmptyState, PageSkeleton } from "@/components/ui";
 import { IconChevronLeft, IconPlus } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
 import { getGroup, listChannels } from "@/lib/data/groups";
@@ -16,7 +17,8 @@ import { SessionAdmin } from "@/components/course/session-admin";
 import { getCourseProgress, getLatestCourse } from "@/lib/data/course";
 import { getQuestionsLeft, listSessionThreads } from "@/lib/data/threads";
 import { catchUpSession } from "@/lib/ai/jobs";
-import { formatSessionDate } from "@/lib/rules/time";
+import { dayInTimeZone, formatSessionDate } from "@/lib/rules/time";
+import { APP_TIME_ZONE } from "@/config/app";
 
 // La visite d'une séance peut relancer une lecture ou une génération en retard (after()).
 export const maxDuration = 300;
@@ -62,11 +64,20 @@ async function Session({ params }: { params: Params }) {
   if (behind) after(() => catchUpSession(sessionId));
 
   const generating = progress.missing === 0 && course === null && !progress.generationFailed;
-  const addHref = `/g/${groupId}/${channelId}/ajouter?seance=${sessionId}`;
 
   return (
     <div className="flex flex-col gap-4">
       <AutoRefresh active={progress.pendingCount > 0 || generating} />
+      <AddNoteFlow
+        groupId={groupId}
+        channelId={channelId}
+        channelName={channel.name}
+        sessions={sessionOptions}
+        defaultSessionId={sessionId}
+        suggestSession={false}
+        today={dayInTimeZone(new Date(), APP_TIME_ZONE)}
+        currentSessionId={sessionId}
+      />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Link
@@ -81,25 +92,24 @@ async function Session({ params }: { params: Params }) {
             {session.title}
           </h1>
         </div>
-        <LinkButton href={addHref} variant="secondary" size="sm" className="mt-11 shrink-0">
-          <IconPlus size={16} />
-          Mes notes
-        </LinkButton>
-      </div>
-
-      {group.isAdmin || session.isMine ? (
-        <div className="mt-1 -ml-3">
-          <SessionAdmin
-            sessionId={sessionId}
-            title={session.title}
-            date={session.date}
-            channelHref={`/g/${groupId}/${channelId}`}
-            sessionHrefBase={`/g/${groupId}/${channelId}/s/`}
-            otherSessions={sessionOptions.filter((option) => option.id !== sessionId)}
-            isAdmin={group.isAdmin}
-          />
+        <div className="mt-11 flex shrink-0 items-center gap-1">
+          <AddNoteTrigger variant="secondary" size="sm">
+            <IconPlus size={16} />
+            Mes notes
+          </AddNoteTrigger>
+          {group.isAdmin || session.isMine ? (
+            <SessionAdmin
+              sessionId={sessionId}
+              title={session.title}
+              date={session.date}
+              channelHref={`/g/${groupId}/${channelId}`}
+              sessionHrefBase={`/g/${groupId}/${channelId}/s/`}
+              otherSessions={sessionOptions.filter((option) => option.id !== sessionId)}
+              isAdmin={group.isAdmin}
+            />
+          ) : null}
         </div>
-      ) : null}
+      </div>
 
       <SessionTabs
         notesCount={session.notes.length}
@@ -110,7 +120,6 @@ async function Session({ params }: { params: Params }) {
             notes={session.notes}
             sessionDate={session.date}
             sessionId={sessionId}
-            addHref={addHref}
             isAdmin={group.isAdmin}
           />
         }
@@ -126,9 +135,11 @@ async function Session({ params }: { params: Params }) {
             )}
           </section>
         }
-        chat={
-          <QuestionsPanel
+        questionsCount={threads.length}
+        questions={
+          <SessionQuestions
             sessionId={sessionId}
+            sessionTitle={session.title}
             initialThreads={threads}
             initialQuestionsLeft={questionsLeft}
             available={progress.readyCount > 0}

@@ -2,6 +2,7 @@
 // noirs, zones tactiles d'au moins 44 px, champs en 16 px (pas de zoom iOS).
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { LinkPending } from "./link-pending";
 
 export function cx(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
@@ -38,26 +39,68 @@ export function buttonClass(
   );
 }
 
+/**
+ * Bouton. `pending` : l'action est partie — le contenu s'efface derrière un petit
+ * chargeur (même largeur, pas de saut) et le bouton ne peut plus être touché.
+ */
 export function Button({
   variant = "primary",
   size = "md",
   block = false,
+  pending = false,
   className,
+  children,
+  disabled,
   ...props
-}: ComponentProps<"button"> & { variant?: Variant; size?: Size; block?: boolean }) {
+}: ComponentProps<"button"> & {
+  variant?: Variant;
+  size?: Size;
+  block?: boolean;
+  pending?: boolean;
+}) {
   return (
-    <button type="button" className={cx(buttonClass(variant, size, block), className)} {...props} />
+    <button
+      type="button"
+      className={cx(buttonClass(variant, size, block), "relative", className)}
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
+      {...props}
+    >
+      <PendingContent pending={pending}>{children}</PendingContent>
+    </button>
   );
 }
 
+/** Contenu d'un bouton qui laisse place à un chargeur centré, sans changer de taille. */
+export function PendingContent({ pending, children }: { pending: boolean; children: ReactNode }) {
+  return (
+    <>
+      <span className={cx("inline-flex items-center justify-center gap-2", pending && "opacity-0")}>
+        {children}
+      </span>
+      {pending ? (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <Spinner />
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+/** Lien en forme de bouton : un chargeur apparaît dès qu'on le touche (navigation en cours). */
 export function LinkButton({
   variant = "primary",
   size = "md",
   block = false,
   className,
+  children,
   ...props
 }: ComponentProps<typeof Link> & { variant?: Variant; size?: Size; block?: boolean }) {
-  return <Link className={cx(buttonClass(variant, size, block), className)} {...props} />;
+  return (
+    <Link className={cx(buttonClass(variant, size, block), "relative", className)} {...props}>
+      <LinkPending>{children}</LinkPending>
+    </Link>
+  );
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {

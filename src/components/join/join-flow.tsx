@@ -83,8 +83,7 @@ function CodeSection({ pending, onJoin }: { pending: boolean; onJoin: (code: str
           spellCheck={false}
           className="flex-1 font-mono tracking-[0.2em] uppercase"
         />
-        <Button type="submit" disabled={!valid || pending}>
-          {pending ? <Spinner /> : null}
+        <Button type="submit" disabled={!valid} pending={pending}>
           Rejoindre
         </Button>
       </form>
@@ -104,6 +103,7 @@ function SearchSection({
   const [selected, setSelected] = useState<EstablishmentHit | null>(null);
   const [groups, setGroups] = useState<EstablishmentGroup[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [joining, setJoining] = useState<string | null>(null);
 
   useEffect(() => {
     if (selected) return;
@@ -172,7 +172,15 @@ function SearchSection({
                   {group.isMember ? (
                     <span className="text-muted text-sm">Déjà membre</span>
                   ) : (
-                    <Button size="sm" disabled={pending} onClick={() => onJoin(group.id)}>
+                    <Button
+                      size="sm"
+                      disabled={pending}
+                      pending={pending && joining === group.id}
+                      onClick={() => {
+                        setJoining(group.id);
+                        onJoin(group.id);
+                      }}
+                    >
                       Rejoindre
                     </Button>
                   )}
@@ -345,8 +353,7 @@ function CreateSection() {
           <TextInput id="group-name" name="name" required maxLength={80} />
         </Field>
         {error ? <Notice>{error}</Notice> : null}
-        <Button type="submit" size="lg" block disabled={pending}>
-          {pending ? <Spinner /> : null}
+        <Button type="submit" size="lg" block pending={pending}>
           Créer la classe
         </Button>
       </form>

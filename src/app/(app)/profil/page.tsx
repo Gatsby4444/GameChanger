@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { signOutAction } from "@/app/actions/auth";
 import { FirstNameForm } from "@/components/profile/first-name-form";
+import { InstallSection } from "@/components/pwa/install";
 import { Badge, Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
 import { IconLogout, IconStar } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
@@ -61,6 +62,7 @@ async function Profile() {
         </ul>
       </Card>
 
+      <InstallSection />
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Mon prénom</h2>
         <FirstNameForm defaultValue={profile.firstName ?? ""} submitLabel="Enregistrer" />

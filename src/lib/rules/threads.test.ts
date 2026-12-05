@@ -3,7 +3,9 @@ import {
   extractSearchWords,
   foldForSearch,
   shouldRetitle,
-  threadAuthorLabel,
+  newQuestionAudience,
+  threadListAuthor,
+  threadSubtitle,
   threadDisplayTitle,
 } from "./threads";
 
@@ -30,12 +32,12 @@ describe("modules : mots de recherche", () => {
 });
 
 describe("modules : titre", () => {
-  it("après la 1re question, puis toutes les 4", () => {
+  it("aux 3 premières questions (titre encore vague), puis toutes les 4", () => {
     expect([0, 1, 2, 3, 4, 5, 6, 9].map(shouldRetitle)).toEqual([
       false,
       true,
-      false,
-      false,
+      true,
+      true,
       false,
       true,
       false,
@@ -51,11 +53,20 @@ describe("modules : titre", () => {
 });
 
 describe("modules : auteur affiché", () => {
+  const base = { isMine: false, shared: true, anonymous: false, authorName: "Léo" };
   it("anonyme pour la classe, jamais de prénom", () => {
-    expect(threadAuthorLabel({ isMine: false, anonymous: true, authorName: null })).toBe("Anonyme");
-    expect(threadAuthorLabel({ isMine: false, anonymous: false, authorName: "Léo" })).toBe("Léo");
-    expect(threadAuthorLabel({ isMine: true, anonymous: true, authorName: null })).toBe(
-      "Toi (anonyme pour la classe)",
+    expect(threadSubtitle({ ...base, anonymous: true, authorName: null })).toBe("Question anonyme");
+    expect(threadListAuthor({ ...base, anonymous: true, authorName: null })).toBe("Anonyme");
+    expect(threadSubtitle(base)).toBe("Question de Léo");
+  });
+  it("pour l'auteur : qui peut lire sa question", () => {
+    const mine = { ...base, isMine: true };
+    expect(threadSubtitle({ ...mine, shared: false })).toBe("Ta question · privée");
+    expect(threadSubtitle({ ...mine, anonymous: true })).toBe(
+      "Ta question · anonyme pour la classe",
     );
+    expect(threadListAuthor(mine)).toBe("Ta question");
+    expect(newQuestionAudience(false, true)).toBe("Privée");
+    expect(newQuestionAudience(true, true)).toBe("Visible par ta classe, sans ton prénom");
   });
 });

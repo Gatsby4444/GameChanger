@@ -30,20 +30,20 @@ export type SessionWithNotes = {
 };
 
 const NOTE_FIELDS =
-  "id, session_id, author_id, source, is_teacher_doc, page_count, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions(status, content_kind), note_thanks(user_id)" as const;
+  "id, session_id, author_id, source, page_count, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions(status, content_kind, is_teacher_doc), note_thanks(user_id)" as const;
 
 type NoteRow = {
   id: string;
   session_id: string;
   author_id: string;
   source: Enums<"note_source">;
-  is_teacher_doc: boolean;
   page_count: number;
   created_at: string;
   author: { first_name: string | null } | null;
   transcription: {
     status: Enums<"transcription_status">;
     content_kind: Enums<"note_content_kind"> | null;
+    is_teacher_doc: boolean;
   } | null;
   note_thanks: { user_id: string }[];
 };
@@ -55,7 +55,8 @@ function toCard(row: NoteRow, userId: string): NoteCard {
     authorId: row.author_id,
     authorName: row.author?.first_name ?? "Élève",
     source: row.source,
-    isTeacherDoc: row.is_teacher_doc,
+    // Reconnu par l'IA à la lecture (provenance IA, rangé avec la transcription).
+    isTeacherDoc: row.transcription?.is_teacher_doc ?? false,
     pageCount: row.page_count,
     createdAt: row.created_at,
     status: row.transcription?.status ?? "pending",
@@ -124,8 +125,8 @@ export const getSessionDetail = cache(async (sessionId: string): Promise<Session
     .from("notes")
     .select(NOTE_FIELDS)
     .eq("session_id", sessionId)
-    .order("is_teacher_doc", { ascending: false })
     .order("created_at", { ascending: true });
+  const cards = ((notes ?? []) as NoteRow[]).map((row) => toCard(row, user.id));
   return {
     isMine: session.created_by === user.id,
     id: session.id,
@@ -133,7 +134,11 @@ export const getSessionDetail = cache(async (sessionId: string): Promise<Session
     date: session.session_date,
     channelId: session.channel_id,
     groupId: session.group_id,
-    notes: ((notes ?? []) as NoteRow[]).map((row) => toCard(row, user.id)),
+    // Polycopié du prof en premier, puis par ordre de dépôt.
+    notes: [
+      ...cards.filter((note) => note.isTeacherDoc),
+      ...cards.filter((note) => !note.isTeacherDoc),
+    ],
   };
 });
 

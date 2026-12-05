@@ -74,7 +74,7 @@ export function RegenerateInviteButton({ groupId }: { groupId: string }) {
       <div className="flex gap-2">
         <Button
           size="sm"
-          disabled={pending}
+          pending={pending}
           onClick={() =>
             startTransition(async () => {
               const result = await regenerateInviteAction(groupId);
@@ -118,7 +118,7 @@ export function RemoveMemberButton({
           <Button
             variant="danger"
             size="sm"
-            disabled={pending}
+            pending={pending}
             onClick={() =>
               startTransition(async () => {
                 const result = await removeMemberAction(groupId, userId);

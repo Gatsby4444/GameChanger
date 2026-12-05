@@ -7,6 +7,7 @@ import { FALLBACK, aiModel, getAnthropic } from "./client";
 import { TRANSCRIPTION_SYSTEM } from "./prompts";
 import {
   TranscriptionOutputSchema,
+  isTeacherDocument,
   mainContentKind,
   type TranscriptionOutput,
 } from "./transcription-output";
@@ -145,6 +146,7 @@ export async function transcribeNote(noteId: string): Promise<void> {
         status,
         content_md: status === "ready" ? markdown : null,
         content_kind: status === "ready" ? mainContentKind(parts) : null,
+        is_teacher_doc: status === "ready" && isTeacherDocument(parts),
         model: aiModel(),
         error_code: status === "ready" ? null : "unreadable",
         updated_at: new Date().toISOString(),

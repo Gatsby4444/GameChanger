@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPendingDot } from "@/components/link-pending";
 import type { NoteCard as NoteCardData } from "@/lib/data/notes";
 import { Avatar, Badge } from "@/components/ui";
 import { IconCamera, IconFile, IconText } from "@/components/icons";
@@ -65,6 +66,7 @@ export function NoteCard({ note, groupId }: { note: NoteCardData; groupId: strin
             )}
           </div>
         </div>
+        <LinkPendingDot />
       </Link>
       <ThanksButton
         noteId={note.id}

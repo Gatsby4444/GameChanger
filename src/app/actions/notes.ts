@@ -48,7 +48,6 @@ const NewNote = z.discriminatedUnion("source", [
     source: z.literal("text"),
     noteId: RowId,
     sessionId: RowId,
-    isTeacherDoc: z.boolean(),
     context: z.string().trim().max(300).optional(),
     text: z.string().trim().min(20).max(50_000),
   }),
@@ -56,7 +55,6 @@ const NewNote = z.discriminatedUnion("source", [
     source: z.enum(["photo", "pdf"]),
     noteId: RowId,
     sessionId: RowId,
-    isTeacherDoc: z.boolean(),
     context: z.string().trim().max(300).optional(),
     fileNames: z
       .array(z.string().regex(/^\d{1,2}\.(jpg|png|webp|pdf)$/))
@@ -108,7 +106,6 @@ export async function createNoteAction(
     session_id: note.sessionId,
     author_id: user.id,
     source: note.source,
-    is_teacher_doc: note.isTeacherDoc,
     storage_paths: storagePaths,
     text_content: note.source === "text" ? note.text : null,
     student_context: context,

@@ -17,7 +17,9 @@ Tu indiques aussi le type de la fiche :
 - « cours » : notes de cours (définitions, propriétés, explications, exemples du prof) ;
 - « exercice » : énoncé ou correction d'exercice rédigée ;
 - « brouillon » : calculs en vrac, essais, ratures, sans rédaction ;
-- « autre » : tout le reste.`;
+- « autre » : tout le reste.
+
+Tu indiques enfin si c'est un polycopié du prof : un document imprimé ou tapé à l'ordinateur, distribué par l'enseignant (cours polycopié, énoncé de TD ou de devoir imprimé). Des notes manuscrites d'élève, même très soignées, ne sont pas un polycopié.`;
 
 export type NoteContentKind = "cours" | "exercice" | "brouillon" | "autre";
 
