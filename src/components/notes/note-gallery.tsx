@@ -11,6 +11,7 @@ import {
   IconClose,
   IconDownload,
   IconFile,
+  IconSearch,
 } from "@/components/icons";
 import { RemovePageButton } from "./remove-page-button";
 
@@ -167,7 +168,20 @@ function Thumbnail({
   );
 }
 
-/** Visionneuse plein écran : glisser pour changer de page, enregistrer la page affichée. */
+/** Agrandissement d'une page zoomée (largeur de la photo par rapport à l'écran). */
+const ZOOM = 2.5;
+const DOUBLE_TAP_MS = 300;
+
+/**
+ * Visionneuse plein écran : glisser pour changer de page, zoomer DANS la photo
+ * (deux touchers rapides ou la loupe), télécharger la page affichée.
+ *
+ * Deux causes de photo « coupée » sont supprimées ici :
+ * - la page entière zoomée à deux doigts (elle le restait jusqu'au rechargement) :
+ *   le pincement est bloqué sur la visionneuse, le zoom se fait dans la photo ;
+ * - un changement de taille d'écran (téléphone tourné) qui laissait le défilement
+ *   entre deux pages : la visionneuse se recale sur la page affichée.
+ */
 function Viewer({
   images,
   zipName,
@@ -180,20 +194,46 @@ function Viewer({
   onClose: () => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
+  const indexRef = useRef(start);
+  /** Largeur pour laquelle `indexRef` est juste : un défilement à une autre largeur est ignoré. */
+  const widthRef = useRef(0);
+  const lastTap = useRef(0);
   const [index, setIndex] = useState(start);
+  const [zoomed, setZoomed] = useState(false);
   const [saving, setSaving] = useState<"one" | "all" | null>(null);
 
   useEffect(() => {
     const element = track.current;
-    if (element) element.scrollTo({ left: start * element.clientWidth });
+    if (!element) return;
+    widthRef.current = element.clientWidth;
+    element.scrollTo({ left: start * element.clientWidth });
+    // Taille de l'écran changée (téléphone tourné) : on reste sur la même page,
+    // alignée. Le navigateur envoie un défilement calculé à l'ANCIENNE largeur
+    // avant ce rappel : il est ignoré (voir onScroll), sinon on sautait de page.
+    const observer = new ResizeObserver(() => {
+      widthRef.current = element.clientWidth;
+      element.scrollTo({ left: indexRef.current * element.clientWidth });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [start]);
 
   const goTo = (next: number) => {
     const element = track.current;
     if (!element) return;
+    setZoomed(false);
     element.scrollTo({ left: next * element.clientWidth, behavior: "smooth" });
   };
   const current = images[index];
+
+  const toggleZoom = () => setZoomed((value) => !value);
+  const onTap = () => {
+    const now = Date.now();
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0;
+      toggleZoom();
+    } else lastTap.current = now;
+  };
 
   const save = async (which: "one" | "all") => {
     const list = which === "one" ? (current ? [current] : []) : images;
@@ -213,6 +253,15 @@ function Viewer({
         </p>
         <button
           type="button"
+          aria-label={zoomed ? "Revenir à la page entière" : "Agrandir la photo"}
+          aria-pressed={zoomed}
+          onClick={toggleZoom}
+          className={darkIconButton}
+        >
+          <IconSearch size={22} />
+        </button>
+        <button
+          type="button"
           aria-label="Télécharger cette page"
           onClick={() => void save("one")}
           disabled={saving !== null}
@@ -227,23 +276,61 @@ function Viewer({
           ref={track}
           onScroll={(event) => {
             const element = event.currentTarget;
-            setIndex(Math.round(element.scrollLeft / Math.max(1, element.clientWidth)));
+            if (element.clientWidth !== widthRef.current) return;
+            const next = Math.round(element.scrollLeft / Math.max(1, element.clientWidth));
+            indexRef.current = next;
+            if (next !== index) {
+              setIndex(next);
+              setZoomed(false);
+            }
           }}
-          className="flex size-full snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overflow-y-hidden"
+          // Glisser seulement à l'horizontale : pas de pincement qui zoomerait toute la page.
+          style={{ touchAction: zoomed ? "pan-x pan-y" : "pan-x" }}
+          className={cx(
+            "absolute inset-0 flex snap-x snap-mandatory [scrollbar-width:none] overflow-y-hidden",
+            zoomed ? "overflow-x-hidden" : "overflow-x-auto",
+          )}
         >
-          {images.map((image, position) => (
-            <div
-              key={image.url}
-              className="flex size-full shrink-0 snap-center items-center justify-center p-2"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé */}
-              <img
-                src={image.url}
-                alt={`Page ${position + 1}`}
-                className="max-h-full max-w-full object-contain"
-              />
-            </div>
-          ))}
+          {images.map((image, position) =>
+            zoomed && position === index ? (
+              <div
+                key={`${image.url}#zoom`}
+                className="relative h-full w-full shrink-0 snap-center overflow-auto"
+                style={{ touchAction: "pan-x pan-y" }}
+                onClick={onTap}
+                ref={(element) => {
+                  // Le zoom s'ouvre centré sur la photo.
+                  if (element && element.dataset.centered !== "1") {
+                    element.dataset.centered = "1";
+                    element.scrollLeft = (element.scrollWidth - element.clientWidth) / 2;
+                    element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
+                  }
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé */}
+                <img
+                  src={image.url}
+                  alt={`Page ${position + 1}, agrandie`}
+                  style={{ width: `${ZOOM * 100}%`, maxWidth: "none" }}
+                  className="h-auto"
+                />
+              </div>
+            ) : (
+              <div
+                key={image.url}
+                className="relative h-full w-full shrink-0 snap-center"
+                onClick={onTap}
+              >
+                {/* La photo occupe la case par ses bords (pas de hauteur en %, mal calculée par Safari). */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé */}
+                <img
+                  src={image.url}
+                  alt={`Page ${position + 1}`}
+                  className="absolute inset-2 size-[calc(100%-1rem)] object-contain"
+                />
+              </div>
+            ),
+          )}
         </div>
         {index > 0 ? (
           <button

@@ -225,6 +225,11 @@ section « Ce projet ».
 - **Cause** : le bouton recevait `fixed` (passé par la page) ET `relative` (ajouté par le composant pour son chargeur). Deux classes Tailwind qui règlent la même propriété : c'est l'ordre dans la feuille de style qui gagne (ici `relative`), pas l'ordre dans `className`.
 - **À faire** : un composant commun n'impose jamais une propriété que l'appelant peut vouloir régler (position, largeur, marge) ; pour superposer un chargeur, empiler dans une même case de grille. Regarder la capture de CHAQUE écran qui utilise le composant modifié (2026-12-05).
 
+### I7. Une visionneuse qui saute de page quand on tourne le téléphone
+- **Symptôme** : photos « coupées » (deux moitiés de pages) ou mauvaise page après une rotation ; un rechargement corrige.
+- **Cause** : au changement de largeur, le navigateur envoie un défilement calculé avec l'ANCIENNE largeur avant que le code ne se recale ; ce défilement faisait croire à une autre page. Second suspect (non reproduit) : sur iPhone, un pincement à deux doigts zoome toute la page et le reste.
+- **À faire** : se recaler sur la page affichée à chaque changement de taille (`ResizeObserver`) et ignorer les défilements tant que la largeur n'est pas celle connue ; bloquer le pincement de page (`touch-action: pan-x`) et offrir un zoom dans la photo. Tester avec le moteur de Safari (Playwright WebKit), pas seulement Chrome (2026-12-05).
+
 ---
 
 ## Méthode
