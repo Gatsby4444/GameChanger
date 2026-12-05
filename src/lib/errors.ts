@@ -35,6 +35,9 @@ export const ERROR_MESSAGES = {
   cannot_mark_own_thread: "Tu ne peux pas marquer « Utile » ta propre question.",
   cannot_fork_own_thread: "C'est déjà ta question : continue-la directement.",
   not_found: "Introuvable : la page a peut-être été supprimée.",
+  invalid_handle: "Identifiant : 3 à 20 caractères, lettres sans accent, chiffres, « _ » ou « . ».",
+  handle_taken: "Cet identifiant est déjà pris. Essaie une variante.",
+  too_many_requests: "Tu as trop de demandes d'amis en attente. Attends qu'on te réponde.",
   unknown: "Une erreur est survenue. Réessaie.",
 } as const;
 
@@ -66,6 +69,7 @@ const DATABASE_CODES = new Set<ErrorCode>([
   "cannot_mark_own_thread",
   "cannot_fork_own_thread",
   "not_found",
+  "too_many_requests",
 ]);
 
 /**

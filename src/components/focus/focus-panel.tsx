@@ -27,8 +27,9 @@ type Running = {
 };
 
 const VISIBILITY_OPTIONS: { value: FocusVisibility; label: string }[] = [
-  { value: "class", label: "Ma classe" },
-  { value: "groups", label: "Mes groupes" },
+  { value: "contacts", label: "Mes classes et mes amis" },
+  { value: "groups", label: "Mes classes" },
+  { value: "class", label: "Seulement cette classe" },
   { value: "nobody", label: "Personne" },
 ];
 

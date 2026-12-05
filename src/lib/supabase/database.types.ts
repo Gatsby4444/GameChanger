@@ -449,6 +449,46 @@ export type Database = {
           },
         ];
       };
+      friendships: {
+        Row: {
+          accepted_at: string | null;
+          addressee_id: string;
+          created_at: string;
+          requester_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          addressee_id: string;
+          created_at?: string;
+          requester_id: string;
+          status: string;
+        };
+        Update: {
+          accepted_at?: string | null;
+          addressee_id?: string;
+          created_at?: string;
+          requester_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "friendships_addressee_id_fkey";
+            columns: ["addressee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "friendships_requester_id_fkey";
+            columns: ["requester_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       group_members: {
         Row: {
           group_id: string;
@@ -787,6 +827,7 @@ export type Database = {
           created_at: string;
           first_name: string | null;
           focus_visibility: Database["public"]["Enums"]["focus_visibility"];
+          handle: string | null;
           id: string;
         };
         ComputedFields: never;
@@ -795,6 +836,7 @@ export type Database = {
           created_at?: string;
           first_name?: string | null;
           focus_visibility?: Database["public"]["Enums"]["focus_visibility"];
+          handle?: string | null;
           id: string;
         };
         Update: {
@@ -802,6 +844,7 @@ export type Database = {
           created_at?: string;
           first_name?: string | null;
           focus_visibility?: Database["public"]["Enums"]["focus_visibility"];
+          handle?: string | null;
           id?: string;
         };
         Relationships: [];
@@ -859,12 +902,47 @@ export type Database = {
           },
         ];
       };
+      user_blocks: {
+        Row: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked_id?: string;
+          blocker_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey";
+            columns: ["blocked_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey";
+            columns: ["blocker_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
       ai_questions_left: { Args: { p_daily_limit: number }; Returns: number };
+      block_user: { Args: { p_user_id: string }; Returns: undefined };
       claim_course_generation: {
         Args: { p_force?: boolean; p_session_id: string };
         Returns: boolean;
@@ -901,6 +979,16 @@ export type Database = {
           p_name: string;
         };
         Returns: string;
+      };
+      find_profile_by_handle: {
+        Args: { p_handle: string };
+        Returns: {
+          avatar_path: string;
+          first_name: string;
+          handle: string;
+          relation: string;
+          user_id: string;
+        }[];
       };
       focus_heartbeat: {
         Args: { p_session_id: string };
@@ -943,6 +1031,23 @@ export type Database = {
         Returns: number;
       };
       join_group: { Args: { p_kind: string; p_value: string }; Returns: string };
+      list_class_activity: {
+        Args: { p_limit?: number };
+        Returns: {
+          actor_avatar: string;
+          actor_id: string;
+          actor_name: string;
+          channel_id: string;
+          channel_name: string;
+          created_at: string;
+          group_id: string;
+          group_name: string;
+          kind: string;
+          session_id: string;
+          session_title: string;
+          title: string;
+        }[];
+      };
       list_establishment_groups: {
         Args: { p_establishment_id: string };
         Returns: {
@@ -977,6 +1082,29 @@ export type Database = {
           title: string;
         }[];
       };
+      list_my_friends: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_path: string;
+          first_name: string;
+          handle: string;
+          since: string;
+          status: string;
+          user_id: string;
+        }[];
+      };
+      list_people_in_focus: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_path: string;
+          channel_name: string;
+          first_name: string;
+          group_name: string;
+          is_friend: boolean;
+          started_at: string;
+          user_id: string;
+        }[];
+      };
       list_session_threads: {
         Args: { p_session_id: string; p_words?: string[] };
         Returns: {
@@ -1006,6 +1134,7 @@ export type Database = {
         Args: { p_error?: string; p_session_id: string };
         Returns: undefined;
       };
+      remove_friend: { Args: { p_user_id: string }; Returns: undefined };
       remove_member_avatar: {
         Args: { p_group_id: string; p_user_id: string };
         Returns: string;
@@ -1013,6 +1142,10 @@ export type Database = {
       remove_note_page: {
         Args: { p_note_id: string; p_page: number };
         Returns: string;
+      };
+      respond_friend_request: {
+        Args: { p_accept: boolean; p_requester_id: string };
+        Returns: undefined;
       };
       search_establishments: {
         Args: { p_query: string };
@@ -1023,6 +1156,7 @@ export type Database = {
           name: string;
         }[];
       };
+      send_friend_request: { Args: { p_user_id: string }; Returns: string };
       session_course_progress: {
         Args: { p_session_id: string };
         Returns: {

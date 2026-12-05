@@ -480,6 +480,122 @@ do $$ begin
   end if;
 end $$;
 
+-- ---------------------------------------------------------------- amis, focus des amis, fil de la classe
+reset role;
+-- Deux versions du cours de la même séance (le fil ne doit en montrer qu'une).
+insert into public.ai_courses (session_id, version, payload, notes_count, note_ids, model)
+select current_setting('verif.session')::uuid, v, '{}'::jsonb, 1, '{}', 'test'
+from generate_series(1, 2) as v
+on conflict do nothing;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$ begin
+  -- C (hors de la classe) reçoit un identifiant dès qu'il a un prénom.
+  update public.profiles set first_name = 'Chloé' where id = (select auth.uid());
+  if (select handle from public.profiles where id = (select auth.uid())) !~ '^chloe[0-9]{4}$' then
+    raise exception 'ÉCHEC : identifiant fabriqué à partir du prénom';
+  end if;
+  perform set_config('verif.c_handle', (select handle from public.profiles where id = (select auth.uid())), true);
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+declare
+  v_c uuid := 'aaaaaaaa-0000-4000-8000-000000000003';
+  v_handle text := current_setting('verif.c_handle');
+begin
+  if exists (select 1 from public.profiles where id = v_c) then
+    raise exception 'ÉCHEC : profil d''un inconnu lisible';
+  end if;
+  begin
+    perform 1 from public.friendships limit 1;
+    raise exception 'ÉCHEC : lecture directe des amitiés';
+  exception when insufficient_privilege then null;
+  end;
+  if (select relation from public.find_profile_by_handle('@' || upper(v_handle))) is distinct from 'none' then
+    raise exception 'ÉCHEC : trouver un élève par son identifiant exact';
+  end if;
+  if exists (select 1 from public.find_profile_by_handle(left(v_handle, 4))) then
+    raise exception 'ÉCHEC : un identifiant partiel trouve quelqu''un';
+  end if;
+  if public.send_friend_request(v_c) <> 'pending' then raise exception 'ÉCHEC : demande d''ami'; end if;
+  if public.send_friend_request(v_c) <> 'pending' then raise exception 'ÉCHEC : demande en double'; end if;
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$
+declare v_group uuid;
+begin
+  if not exists (select 1 from public.list_my_friends() l
+                 where l.user_id = 'aaaaaaaa-0000-4000-8000-000000000001' and l.status = 'incoming') then
+    raise exception 'ÉCHEC : demande reçue';
+  end if;
+  perform public.respond_friend_request('aaaaaaaa-0000-4000-8000-000000000001', true);
+  -- C n'est dans aucune classe de A : il ne voit rien de leur activité.
+  if exists (select 1 from public.list_class_activity()) then
+    raise exception 'ÉCHEC : activité d''une classe dont on n''est pas membre';
+  end if;
+  -- C lance un focus dans sa propre classe, visible par ses amis.
+  update public.profiles set focus_visibility = 'contacts' where id = (select auth.uid());
+  v_group := public.create_group('Classe de Chloé', null, 'Lycée Chloé', 'Villec');
+  perform public.focus_start(v_group);
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+declare v_c uuid := 'aaaaaaaa-0000-4000-8000-000000000003';
+begin
+  if not exists (select 1 from public.profiles where id = v_c) then
+    raise exception 'ÉCHEC : profil d''un ami illisible';
+  end if;
+  if (select l.status from public.list_my_friends() l where l.user_id = v_c) <> 'friend' then
+    raise exception 'ÉCHEC : amitié acceptée';
+  end if;
+  if not exists (select 1 from public.list_people_in_focus() l
+                 where l.user_id = v_c and l.is_friend and l.group_name is null) then
+    raise exception 'ÉCHEC : focus d''un ami (sans le nom de sa classe)';
+  end if;
+  if not exists (select 1 from public.list_class_activity() a where a.kind = 'note') then
+    raise exception 'ÉCHEC : fil de la classe';
+  end if;
+  if exists (select a.session_id from public.list_class_activity() a where a.kind = 'course'
+             group by a.session_id having count(*) > 1) then
+    raise exception 'ÉCHEC : plusieurs « cours prêt » pour une même séance dans le fil';
+  end if;
+  if exists (select 1 from public.list_class_activity() a
+             where a.title = 'Ma fiche secrète' and a.actor_id is not null) then
+    raise exception 'ÉCHEC : auteur d''une fiche anonyme dans le fil';
+  end if;
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$ begin
+  if exists (select 1 from public.list_people_in_focus() l where l.user_id = 'aaaaaaaa-0000-4000-8000-000000000003') then
+    raise exception 'ÉCHEC : focus visible par quelqu''un qui n''est ni ami ni de la classe';
+  end if;
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$ begin
+  perform public.block_user('aaaaaaaa-0000-4000-8000-000000000001');
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+declare v_c uuid := 'aaaaaaaa-0000-4000-8000-000000000003';
+begin
+  if exists (select 1 from public.profiles where id = v_c)
+     or exists (select 1 from public.find_profile_by_handle(current_setting('verif.c_handle')))
+     or exists (select 1 from public.list_people_in_focus() l where l.user_id = v_c) then
+    raise exception 'ÉCHEC : un élève bloqué reste visible';
+  end if;
+  begin
+    perform public.send_friend_request(v_c);
+    raise exception 'ÉCHEC : redemander en ami après un blocage';
+  exception when no_data_found then null;
+  end;
+end $$;
+
 -- ---------------------------------------------------------------- rôle admin
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';

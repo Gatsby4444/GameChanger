@@ -220,3 +220,15 @@ export const IconUndo = (p: IconProps) => (
     <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
   </Icon>
 );
+export const IconHome = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 11l8-7 8 7" />
+    <path d="M6 10v9h4v-5h4v5h4v-9" />
+  </Icon>
+);
+export const IconUserPlus = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6" />
+  </Icon>
+);

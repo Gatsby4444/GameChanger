@@ -19,6 +19,7 @@ import { formatSources, noteLabel } from "./sources";
 import { pickDefaultSession } from "./session-default";
 import { noteFileBase, noteFileName, thumbnailPathOf } from "./files";
 import { reformatKeepsContent, unwrapMarkdown } from "./reformat";
+import { friendLinkPath, normalizeHandle } from "./handle";
 
 describe("séance présélectionnée à l'ajout d'une fiche", () => {
   const sessions = [
@@ -119,7 +120,7 @@ describe("mode focus : retour sur la page", () => {
     expect(presenceTargets("class", "g1", ["g1", "g2"])).toEqual(["g1"]);
     expect(presenceTargets("groups", "g1", ["g1", "g2"])).toEqual(["g1", "g2"]);
     expect(presenceTargets("nobody", "g1", ["g1", "g2"])).toEqual([]);
-    expect(presenceTargets("contacts", "g1", ["g1"])).toEqual([]);
+    expect(presenceTargets("contacts", "g1", ["g1", "g2"])).toEqual(["g1", "g2"]);
   });
 });
 
@@ -261,5 +262,21 @@ describe("réorganiser un texte avec l'IA", () => {
   it("retire l'emballage de code autour du texte", () => {
     expect(unwrapMarkdown("```markdown\n# Titre\n\ntexte\n```")).toBe("# Titre\n\ntexte");
     expect(unwrapMarkdown("  # Titre  ")).toBe("# Titre");
+  });
+});
+
+describe("identifiant @", () => {
+  it("met en forme ce que l'élève tape", () => {
+    expect(normalizeHandle("@Chloé_4821")).toBe("chloe_4821");
+    expect(normalizeHandle("  leo.m  ")).toBe("leo.m");
+  });
+  it("refuse ce qui n'est pas un identifiant", () => {
+    expect(normalizeHandle("ab")).toBeNull();
+    expect(normalizeHandle("_leo")).toBeNull();
+    expect(normalizeHandle("léo martin")).toBeNull();
+    expect(normalizeHandle("a".repeat(21))).toBeNull();
+  });
+  it("lien à partager", () => {
+    expect(friendLinkPath("chloe_4821")).toBe("/ami/chloe_4821");
   });
 });

@@ -18,7 +18,8 @@ export type FocusVisibility = "class" | "groups" | "nobody" | "contacts";
 /**
  * Groupes où l'élève est annoncé « en focus » selon son réglage :
  * « Ma classe » = la classe choisie pour la session ; « Mes groupes » = tous ;
- * « Personne » = aucun. « contacts » (niveau 2) n'annonce rien en V1.
+ * « Personne » = aucun. « contacts » = mes classes ET mes amis : les classes par
+ * le temps réel (ici), les amis par l'accueil (list_people_in_focus, côté serveur).
  */
 export function presenceTargets(
   visibility: FocusVisibility,
@@ -29,9 +30,9 @@ export function presenceTargets(
     case "class":
       return [sessionGroupId];
     case "groups":
+    case "contacts":
       return [...myGroupIds];
     case "nobody":
-    case "contacts":
       return [];
   }
 }

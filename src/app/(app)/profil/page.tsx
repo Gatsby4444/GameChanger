@@ -4,6 +4,7 @@ import { signOutAction } from "@/app/actions/auth";
 import { FirstNameForm } from "@/components/profile/first-name-form";
 import { InstallSection } from "@/components/pwa/install";
 import { AvatarEditor } from "@/components/profile/avatar-editor";
+import { HandleForm } from "@/components/profile/handle-form";
 import { signAvatar } from "@/lib/data/avatars";
 import { Badge, Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
 import { IconLogout, IconStar } from "@/components/icons";
@@ -70,6 +71,10 @@ async function Profile() {
       </Card>
 
       <InstallSection />
+      <section className="flex flex-col gap-3">
+        <h2 className="font-semibold">Amis</h2>
+        <HandleForm handle={profile.handle} />
+      </section>
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Mon prénom</h2>
         <FirstNameForm defaultValue={profile.firstName ?? ""} submitLabel="Enregistrer" />

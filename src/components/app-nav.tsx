@@ -2,12 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconFocus, IconGroups, IconUser } from "./icons";
+import { IconFocus, IconGroups, IconHome, IconUser } from "./icons";
 import { cx } from "./ui";
 import { LinkPendingDot } from "./link-pending";
 
 const TABS = [
-  { href: "/", label: "Focus", icon: IconFocus, match: (path: string) => path === "/" },
+  {
+    href: "/",
+    label: "Accueil",
+    icon: IconHome,
+    match: (path: string) => path === "/" || path.startsWith("/ami"),
+  },
+  {
+    href: "/focus",
+    label: "Focus",
+    icon: IconFocus,
+    match: (path: string) => path.startsWith("/focus"),
+  },
   {
     href: "/groupes",
     label: "Groupes",
@@ -63,7 +74,7 @@ export function AppNavView({ pathname }: { pathname: string }) {
         aria-label="Navigation principale"
         className="border-line bg-bg/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-3">
+        <div className="mx-auto grid max-w-md grid-cols-4">
           {TABS.map((tab) => {
             const active = tab.match(pathname);
             return (
