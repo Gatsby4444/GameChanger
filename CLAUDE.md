@@ -164,8 +164,8 @@ nouvelle, avec la date (✏️).*
 
 - **Tout le niveau 2** : groupes par objectif / par niveau (ex. « Préparation
   Polytechnique »), groupes inter-classes, IA orientée objectif (exercices adaptés),
-  système de contacts entre élèves (l'enum `contacts` est seulement **prévu** dans le
-  schéma), mentors du supérieur.
+  ~~système de contacts entre élèves~~ ✏️ **2026-12-05, Jay** : amis faits (identifiant @,
+  demande acceptée par l'autre, statut focus visible), mentors du supérieur.
 - Base vectorielle / RAG (`pgvector` **prévu** pour plus tard, pas en V1).
 - App native, notifications push.
 - ~~Messagerie entre élèves~~ ✏️ **2026-12-05, Jay** : une messagerie entre élèves sera

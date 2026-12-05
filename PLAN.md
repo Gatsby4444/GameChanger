@@ -199,5 +199,5 @@ Focus, Groupes et Profil restent trois pages (barre du bas).
 | Miniatures à l'envoi + rattrapage | ✅ |
 | Éditeur façon Notes + « Réorganiser avec l'IA » | ✅ en ligne |
 | Photos de profil (fiches, membres, focus) | ✅ en ligne |
-| Accueil + amis | ⏳ en cours (propositions acceptées par Jay : identifiant @, statut focus seul visible, fil fiches / cours / questions) |
+| Accueil + amis | ✅ en ligne (migrations `20261205220354`, `20261205221004`) : 4e onglet, en focus maintenant, demandes d'amis, fil « Du nouveau », identifiant @ et lien `/ami/…`, « Mes classes et mes amis » |
 
