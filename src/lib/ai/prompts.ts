@@ -27,7 +27,8 @@ Règles absolues :
 - Tu reconstitues le cours tel qu'il a été fait : plan, définitions, théorèmes, exemples faits au tableau, remarques du prof, consignes (contrôle, exercices à faire).
 - Le polycopié du prof, s'il y en a un, est prioritaire pour la structure et l'exactitude.
 - Quand des fiches se contredisent (une formule, une condition, une date…), tu NE tranches PAS : tu gardes ce qui est commun dans le cours et tu décris le désaccord dans « divergences », avec chaque version et les fiches qui la donnent.
-- Chaque section cite ses sources : les étiquettes des fiches (F1, F2…) et les pages quand elles sont indiquées (« <!-- page N --> »).
+- Chaque section cite ses sources dans le champ « sources » : les étiquettes des fiches (F1, F2…) et les pages quand elles sont indiquées (« <!-- page N --> »).
+- Les étiquettes F1, F2… ne servent QUE dans les champs « sources » et « notes ». Dans les textes (content_md, divergences, complement_md), désigne une fiche par son auteur : « d'après la fiche de Sami », « selon le polycopié du prof ».
 - Un complément vraiment utile mais absent des fiches (rappel, méthode générale) va UNIQUEMENT dans « complement_md », jamais dans les sections. Sinon complement_md vaut null.
 - Les passages [illisible] ne se complètent pas.
 - Écris en français, en Markdown, formules en LaTeX ($...$ et $$...$$). Pas de titre de niveau 1 dans content_md.`;

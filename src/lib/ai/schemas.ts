@@ -60,18 +60,37 @@ export const CoursePayloadSchema = z.object({
 
 export type CoursePayload = z.infer<typeof CoursePayloadSchema>;
 
-/** Traduit les étiquettes F1, F2… en identifiants ; ignore toute étiquette inventée. */
+/**
+ * Filet de sécurité : si le modèle a quand même écrit une étiquette (« F3 ») dans un
+ * texte, on la remplace par ce qu'un élève comprend (« fiche de Sami »).
+ */
+export function replaceNoteLabels(
+  text: string,
+  labelToDisplay: ReadonlyMap<string, string>,
+): string {
+  return text.replace(
+    /\b(F\d{1,3})\b/g,
+    (match, label: string) => labelToDisplay.get(label) ?? match,
+  );
+}
+
+/**
+ * Traduit les étiquettes F1, F2… en identifiants (sources) et en libellés lisibles
+ * (textes) ; ignore toute étiquette inventée.
+ */
 export function toCoursePayload(
   output: CourseOutput,
   labelToNoteId: ReadonlyMap<string, string>,
+  labelToDisplay: ReadonlyMap<string, string> = new Map(),
 ): CoursePayload {
   const resolve = (label: string) => labelToNoteId.get(label.trim().toUpperCase());
+  const clean = (text: string) => replaceNoteLabels(text, labelToDisplay);
   return {
-    title: output.title,
-    outline: output.outline,
+    title: clean(output.title),
+    outline: output.outline.map(clean),
     sections: output.sections.map((section) => ({
-      heading: section.heading,
-      content_md: section.content_md,
+      heading: clean(section.heading),
+      content_md: clean(section.content_md),
       sources: section.sources.flatMap((ref) => {
         const noteId = resolve(ref.note);
         return noteId
@@ -81,9 +100,9 @@ export function toCoursePayload(
     })),
     divergences: output.divergences
       .map((divergence) => ({
-        topic: divergence.topic,
+        topic: clean(divergence.topic),
         versions: divergence.versions.map((version) => ({
-          text: version.text,
+          text: clean(version.text),
           note_ids: version.notes.flatMap((label) => {
             const noteId = resolve(label);
             return noteId ? [noteId] : [];
@@ -92,7 +111,7 @@ export function toCoursePayload(
       }))
       .filter((divergence) => divergence.versions.length >= 2),
     complement_md:
-      output.complement_md && output.complement_md.trim() ? output.complement_md : null,
+      output.complement_md && output.complement_md.trim() ? clean(output.complement_md) : null,
   };
 }
 

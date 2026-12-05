@@ -125,7 +125,7 @@ export function CourseView({
           </p>
           {payload.divergences.map((divergence, index) => (
             <div key={`${index}-${divergence.topic}`} className="flex flex-col gap-1.5">
-              <p className="text-sm font-medium">{divergence.topic}</p>
+              <Markdown className="text-sm font-medium">{divergence.topic}</Markdown>
               <ul className="flex flex-col gap-1.5">
                 {divergence.versions.map((version, versionIndex) => (
                   <li key={versionIndex} className="bg-bg/70 rounded-md px-3 py-2 text-sm">

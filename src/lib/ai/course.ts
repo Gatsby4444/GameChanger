@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatSessionDate } from "@/lib/rules/time";
+import { noteLabel } from "@/lib/rules/sources";
 import { FALLBACK, aiModel, getAnthropic } from "./client";
 import { COURSE_SYSTEM, buildCourseUserMessage, type CourseNoteInput } from "./prompts";
 import { CourseOutputSchema, toCoursePayload } from "./schemas";
@@ -94,7 +95,8 @@ export async function maybeGenerateCourse(
     const output = CourseOutputSchema.parse(JSON.parse(text));
 
     const labels = new Map(notes.map((note) => [note.label, note.noteId]));
-    const payload = toCoursePayload(output, labels);
+    const displays = new Map(notes.map((note) => [note.label, noteLabel(note)]));
+    const payload = toCoursePayload(output, labels, displays);
     const { error: insertError } = await db.rpc("insert_ai_course", {
       p_session_id: sessionId,
       p_payload: payload as unknown as Json,
