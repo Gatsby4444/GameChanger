@@ -169,7 +169,9 @@ nouvelle, avec la date (✏️).*
 - Base vectorielle / RAG (`pgvector` **prévu** pour plus tard, pas en V1).
 - App native, notifications push.
 - ~~Messagerie entre élèves~~ ✏️ **2026-12-05, Jay** : une messagerie entre élèves sera
-  implémentée (chantier futur, à planifier). Commentaires sur les fiches : toujours hors périmètre.
+  implémentée (chantier futur, à planifier). ~~Commentaires sur les fiches : toujours hors périmètre.~~
+  ✏️ **2026-12-06, Jay** : messagerie **et** commentaires sur les fiches = prochain chantier ;
+  réactions = plus tard, avec la gamification (chantier suivant, « type Duolingo »).
 - Tout paiement / abonnement.
 
 ## Stack et commandes
