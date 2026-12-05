@@ -14,9 +14,10 @@ import { IconChecklist, IconListBullet, IconSparkle, IconUndo } from "@/componen
 // Écrire une fiche comme dans l'app Notes : styles de paragraphe (bouton « Aa »),
 // gras / italique / barré, listes, listes à cocher, et « Réorganiser avec l'IA »
 // qui remet en forme un texte collé (Word…) sans rien ajouter ni retirer.
-// « Réorganiser » ne sert qu'une fois : remettre en forme un texte déjà remis en
-// forme ne change rien et consomme le quota. Ensuite : « Réessayer » repart du
-// texte d'ORIGINE, « Annuler » le rend.
+// « Réorganiser » ne sert qu'une fois par version du texte : remettre en forme un
+// texte déjà remis en forme ne change rien et consomme le quota. Ensuite :
+// « Réessayer » repart du texte d'ORIGINE, « Annuler » le rend. Dès que l'élève
+// modifie le texte, c'est un nouveau texte : le bouton « Réorganiser » revient.
 // Le texte est gardé en Markdown : c'est ce que le salon affiche et ce que l'IA lit.
 
 const toolButton =
@@ -54,8 +55,12 @@ export function NotesEditor({
     editorProps: { attributes: { class: "md tiptap", "aria-label": "Tes notes" } },
     onUpdate: ({ editor: current }) => {
       onChange(current.getMarkdown());
-      // L'élève retouche le texte remis en forme : réessayer effacerait ses retouches.
-      if (!applying.current) setOfferRetry(false);
+      // L'élève modifie le texte : « Réessayer » et « Annuler » effaceraient ses
+      // modifications (ils disparaissent), et ce nouveau texte peut être réorganisé.
+      if (!applying.current) {
+        setOfferRetry(false);
+        setOriginal(null);
+      }
     },
   });
 
@@ -274,7 +279,7 @@ function Toolbar({
         aria-label="Réorganiser avec l'IA"
         title={
           done
-            ? "Ton texte a déjà été réorganisé."
+            ? "Déjà réorganisé. Modifie ton texte pour pouvoir le réorganiser à nouveau."
             : "Réorganiser avec l'IA : remet ton texte en forme sans le changer"
         }
         disabled={busy || done || state.empty}
