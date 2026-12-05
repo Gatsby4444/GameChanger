@@ -308,3 +308,8 @@ section « Ce projet ».
 - **Symptôme** : `tsc` refuse `undefined` / `null` pour un paramètre que la fonction accepte vide.
 - **Cause** : les types générés déclarent obligatoire tout paramètre sans valeur par défaut ; PostgREST ne peut omettre qu'un paramètre qui a un `default`, et ceux-ci doivent être les derniers.
 - **À faire** : mettre les paramètres facultatifs **en dernier, avec `default null`**, dès la première version de la fonction (2026-12-05, `consume_ai_question`).
+
+### P10. Un test de droits qui passe parce que l'administrateur est passé avant
+- **Symptôme** : « Une erreur est survenue » en changeant son prénom sur le site (`42501 permission denied for function clean_first_name`), alors que `verification.sql` faisait exactement ce changement sous l'identité d'un élève et passait, dans PGlite **et** sur la vraie base.
+- **Cause** : le déclencheur (droits de l'élève) appelle une petite fonction SQL dont le droit d'exécution avait été retiré. Postgres garde en mémoire, pour la connexion, le calcul déjà préparé quand l'administrateur (seed, insertions de test) a fait tourner le déclencheur, et ne revérifie plus les droits quand l'élève passe ensuite. Sur le site, chaque connexion neuve vérifie, et refuse.
+- **À faire** : `discard plans;` avant chaque `set local role authenticated` des tests de base (fait dans `verification.sql`) ; une fonction appelée par un déclencheur ou une règle d'accès qui tourne avec les droits de l'élève doit avoir `grant execute … to authenticated` (2026-12-05).
