@@ -1,6 +1,9 @@
 # PLAN — VBA V1 (niveau 1) — 2026-12-05
 
-> Statut : **brouillon — à valider par Jay**. Rien du produit ne se code avant.
+> Statut : **validé par Jay le 2026-12-05** (« crée déjà tout le site de A à Z ») ;
+> base de code complète écrite le 2026-12-05, **pas encore branchée** sur Supabase,
+> Anthropic et Vercel (Jay crée les comptes). Jalons 1 à 9 : code écrit ; la colonne
+> « vérifié sur du réel » reste à faire (voir « État » en bas).
 > Spécification : `prompt-claude-code-VBA.md`. Règles : `CLAUDE.md`.
 
 ## Objectif
@@ -103,3 +106,17 @@ Chaque jalon : `npm run check` vert + liste « à tester à la main » (téléph
 - **GitHub** : dépôt (privé) pour le code et le déploiement Vercel.
 - **Vercel** : projet relié au dépôt GitHub — au jalon 9 (ou plus tôt pour tester sur
   téléphone).
+
+## État au 2026-12-05 (fin de session)
+
+| Jalon | Code | Vérifié |
+|---|---|---|
+| 1. Socle | fait | build vert |
+| 2. Base de données | fait (4 migrations + seed) | rejouée dans PGlite + `verification.sql` vert ; **pas encore sur Supabase** |
+| 3. Auth | fait | non testé (pas de projet Supabase) |
+| 4. Rejoindre / créer | fait | règles SQL testées ; écrans non testés |
+| 5. Salons, séances, fiches | fait | non testé |
+| 6. IA | fait | **essai sur de vraies photos manuscrites à faire en premier** |
+| 7. Focus | fait | règle de durée testée en SQL ; Presence non testée |
+| 8. Points, finitions | fait | barème testé en SQL ; `break-ui` à passer |
+| 9. README, déploiement | guide écrit | mise en ligne à faire |

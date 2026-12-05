@@ -240,3 +240,31 @@ section « Ce projet ».
 ## Ce projet
 
 *(les nouvelles entrées vont ici)*
+
+### P1. Build Next 16 : « Variables d'environnement manquantes » au pré-rendu
+- **Symptôme** : `next build` échoue sur une page connectée avec l'erreur de configuration, alors qu'elle ne s'affiche qu'à la requête.
+- **Cause** : avec Cache Components, Next pré-rend chaque page jusqu'à la première lecture « de requête » (`cookies()`). Lire la configuration avant `cookies()` l'exécute au build.
+- **À faire** : dans le client Supabase serveur, `await cookies()` **d'abord**, la configuration ensuite (2026-12-05, v0.1.0).
+
+### P2. Build Next 16 : `usePathname()` hors `<Suspense>`
+- **Symptôme** : `Next.js encountered URL data usePathname() in a Client Component outside of <Suspense>` au build.
+- **Cause** : la coquille statique de la page ne connaît pas l'adresse.
+- **À faire** : envelopper le composant dans `<Suspense>` avec une version sans état actif en repli (ex. `AppNav` / `AppNavView`) (2026-12-05).
+
+### P3. `tsc` échoue sur `.next/types/validator.ts` après suppression d'une page
+- **Symptôme** : `Cannot find module '../../src/app/page.js'`.
+- **Cause** : types de routes générés par un ancien build.
+- **À faire** : `next typegen` avant `tsc` (c'est ce que fait `npm run typecheck`) (2026-12-05).
+
+### P4. ESLint `react-hooks/set-state-in-effect`
+- **Symptôme** : erreur de lint sur un `setState` au début d'un `useEffect`.
+- **À faire** : calculer la valeur pendant le rendu (ex. résultats affichés seulement si la saisie fait 2 caractères), ou décider côté serveur et passer la valeur initiale en prop (2026-12-05).
+
+### P5. Capture d'écran mobile avec Chrome sans fenêtre
+- **Symptôme** : à `--window-size=390,844`, la page sort de l'écran à droite, comme si elle faisait 500 px.
+- **Cause** : Chrome `--headless=new` impose une largeur minimale de fenêtre.
+- **À faire** : capturer une page qui contient un `<iframe>` de 390 px de large (2026-12-05).
+
+### P6. Deux migrations avec le même numéro
+- **Symptôme** : `supabase migration new` lancé deux fois dans la même seconde donne deux fichiers au même horodatage (version en double au `db push`).
+- **À faire** : créer les migrations une par une, ou renuméroter avant le premier `db push` (2026-12-05).

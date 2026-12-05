@@ -1,0 +1,240 @@
+// Primitives d'interface communes. Un seul accent (bleu), boutons principaux
+// noirs, zones tactiles d'au moins 44 px, champs en 16 px (pas de zoom iOS).
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+
+export function cx(...classes: (string | false | null | undefined)[]): string {
+  return classes.filter(Boolean).join(" ");
+}
+
+type Variant = "primary" | "secondary" | "accent" | "ghost" | "danger";
+type Size = "md" | "lg" | "sm";
+
+const VARIANTS: Record<Variant, string> = {
+  primary: "bg-ink text-white hover:bg-black/85 disabled:bg-ink/40",
+  secondary: "border border-line bg-bg text-ink hover:bg-surface disabled:text-subtle",
+  accent: "bg-accent text-white hover:bg-accent-hover disabled:bg-accent/40",
+  ghost: "text-ink hover:bg-surface disabled:text-subtle",
+  danger: "border border-line bg-bg text-red-700 hover:bg-red-50 disabled:text-subtle",
+};
+
+const SIZES: Record<Size, string> = {
+  sm: "min-h-11 px-3 text-sm",
+  md: "min-h-11 px-4 text-[15px]",
+  lg: "min-h-13 px-5 text-base",
+};
+
+export function buttonClass(
+  variant: Variant = "primary",
+  size: Size = "md",
+  block = false,
+): string {
+  return cx(
+    "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors select-none",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed",
+    VARIANTS[variant],
+    SIZES[size],
+    block && "w-full",
+  );
+}
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  block = false,
+  className,
+  ...props
+}: ComponentProps<"button"> & { variant?: Variant; size?: Size; block?: boolean }) {
+  return (
+    <button type="button" className={cx(buttonClass(variant, size, block), className)} {...props} />
+  );
+}
+
+export function LinkButton({
+  variant = "primary",
+  size = "md",
+  block = false,
+  className,
+  ...props
+}: ComponentProps<typeof Link> & { variant?: Variant; size?: Size; block?: boolean }) {
+  return <Link className={cx(buttonClass(variant, size, block), className)} {...props} />;
+}
+
+export function Card({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cx("border-line bg-bg rounded-lg border", className)} {...props} />;
+}
+
+export function Field({
+  label,
+  hint,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  htmlFor: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={htmlFor} className="text-ink text-sm font-medium">
+        {label}
+      </label>
+      {children}
+      {hint ? <p className="text-subtle text-[13px]">{hint}</p> : null}
+    </div>
+  );
+}
+
+export const inputClass =
+  "min-h-12 w-full rounded-md border border-line bg-bg px-3.5 text-base text-ink placeholder:text-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20";
+
+export function TextInput({ className, ...props }: ComponentProps<"input">) {
+  return <input className={cx(inputClass, className)} {...props} />;
+}
+
+export function TextArea({ className, ...props }: ComponentProps<"textarea">) {
+  return (
+    <textarea className={cx(inputClass, "min-h-40 py-3 leading-relaxed", className)} {...props} />
+  );
+}
+
+export function Badge({
+  tone = "neutral",
+  children,
+}: {
+  tone?: "neutral" | "accent" | "focus" | "warn";
+  children: ReactNode;
+}) {
+  const tones = {
+    neutral: "bg-surface-2 text-muted",
+    accent: "bg-accent-soft text-accent",
+    focus: "bg-focus-soft text-focus-ink",
+    warn: "bg-warn-soft text-warn-ink",
+  };
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+        tones[tone],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Notice({
+  tone = "error",
+  children,
+}: {
+  tone?: "error" | "info" | "success";
+  children: ReactNode;
+}) {
+  const tones = {
+    error: "border-red-200 bg-red-50 text-red-800",
+    info: "border-line bg-surface text-muted",
+    success: "border-focus/30 bg-focus-soft text-focus-ink",
+  };
+  return (
+    <p
+      role={tone === "error" ? "alert" : "status"}
+      className={cx("rounded-md border px-3.5 py-2.5 text-sm", tones[tone])}
+    >
+      {children}
+    </p>
+  );
+}
+
+export function Spinner({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx(
+        "inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent",
+        className,
+      )}
+    />
+  );
+}
+
+export function EmptyState({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="border-line flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center">
+      <p className="text-ink font-medium">{title}</p>
+      {children ? <div className="text-muted max-w-sm text-sm">{children}</div> : null}
+      {action ? <div className="mt-2">{action}</div> : null}
+    </div>
+  );
+}
+
+export function PageTitle({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-[22px] leading-tight font-semibold tracking-tight break-words">
+          {title}
+        </h1>
+        {subtitle ? <p className="text-muted mt-1 text-sm">{subtitle}</p> : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={cx("bg-surface-2 animate-pulse rounded-md", className)} />;
+}
+
+export function PageSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Chargement">
+      <Skeleton className="h-7 w-2/3" />
+      <Skeleton className="h-4 w-1/2" />
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-20 w-full" />
+    </div>
+  );
+}
+
+/** Initiale colorée d'un élève (pas de photo en V1). */
+export function Avatar({
+  name,
+  size = 36,
+  online = false,
+}: {
+  name: string;
+  size?: number;
+  online?: boolean;
+}) {
+  const initial = (name.trim()[0] ?? "?").toUpperCase();
+  return (
+    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
+      <span className="bg-surface-2 text-ink flex size-full items-center justify-center rounded-full text-sm font-semibold">
+        {initial}
+      </span>
+      {online ? (
+        <span
+          className="border-bg bg-focus absolute right-0 bottom-0 size-3 rounded-full border-2"
+          aria-label="en focus"
+        />
+      ) : null}
+    </span>
+  );
+}

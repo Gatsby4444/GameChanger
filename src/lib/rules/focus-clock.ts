@@ -1,0 +1,37 @@
+// Règle « la page est ouverte » du mode focus, côté navigateur.
+// Elle ne décide que de l'affichage et du moment d'arrêter : la durée qui
+// compte (points, cumul de la classe) est calculée par le serveur à partir
+// des heartbeats (voir focus_heartbeat en SQL).
+
+export type FocusReturn = { kind: "continue" } | { kind: "ended"; endedAt: number };
+
+/**
+ * L'élève revient sur la page à `now` après l'avoir quittée à `hiddenAt`.
+ * Absent plus de `awayLimitMs` : la session est terminée à l'instant du départ.
+ */
+export function onPageReturn(hiddenAt: number, now: number, awayLimitMs: number): FocusReturn {
+  return now - hiddenAt > awayLimitMs ? { kind: "ended", endedAt: hiddenAt } : { kind: "continue" };
+}
+
+export type FocusVisibility = "class" | "groups" | "nobody" | "contacts";
+
+/**
+ * Groupes où l'élève est annoncé « en focus » selon son réglage :
+ * « Ma classe » = la classe choisie pour la session ; « Mes groupes » = tous ;
+ * « Personne » = aucun. « contacts » (niveau 2) n'annonce rien en V1.
+ */
+export function presenceTargets(
+  visibility: FocusVisibility,
+  sessionGroupId: string,
+  myGroupIds: readonly string[],
+): string[] {
+  switch (visibility) {
+    case "class":
+      return [sessionGroupId];
+    case "groups":
+      return [...myGroupIds];
+    case "nobody":
+    case "contacts":
+      return [];
+  }
+}

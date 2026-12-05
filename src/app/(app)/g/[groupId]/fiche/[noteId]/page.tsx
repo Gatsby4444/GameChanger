@@ -1,0 +1,132 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { Markdown } from "@/components/markdown";
+import { NoteStatus } from "@/components/notes/note-card";
+import { NoteActions } from "@/components/notes/note-actions";
+import { ThanksButton } from "@/components/notes/thanks-button";
+import { Card, PageSkeleton } from "@/components/ui";
+import { IconChevronLeft, IconFile } from "@/components/icons";
+import { requireReadyProfile } from "@/lib/data/gate";
+import { getGroup } from "@/lib/data/groups";
+import { getNoteDetail } from "@/lib/data/notes";
+import { formatSessionDate } from "@/lib/rules/time";
+
+export const metadata: Metadata = { title: "Fiche" };
+
+// « Relancer la lecture » s'exécute en arrière-plan (after()).
+export const maxDuration = 300;
+
+type Params = Promise<{ groupId: string; noteId: string }>;
+
+export default function NotePage({ params }: { params: Params }) {
+  return (
+    <main className="max-w-3xl px-4 pt-5 pb-10 lg:px-0 lg:pt-8">
+      <Suspense fallback={<PageSkeleton />}>
+        <Note params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Note({ params }: { params: Params }) {
+  const { groupId, noteId } = await params;
+  await requireReadyProfile(`/g/${groupId}/fiche/${noteId}`);
+  const [group, note] = await Promise.all([getGroup(groupId), getNoteDetail(noteId)]);
+  if (!group || !note || note.groupId !== groupId) notFound();
+  const sessionHref = `/g/${groupId}/${note.channelId}/s/${note.sessionId}`;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <AutoRefresh active={note.status === "pending"} />
+      <div>
+        <Link
+          href={sessionHref}
+          className="text-muted -ml-1 inline-flex min-h-11 items-center gap-1 text-sm"
+        >
+          <IconChevronLeft size={18} />
+          {note.sessionTitle} · {formatSessionDate(note.sessionDate)}
+        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-[22px] leading-tight font-semibold tracking-tight">
+            {note.isTeacherDoc ? "Polycopié du prof" : `Fiche de ${note.authorName}`}
+          </h1>
+          <ThanksButton
+            noteId={note.id}
+            count={note.thanksCount}
+            thanked={note.thankedByMe}
+            disabled={note.isMine}
+          />
+        </div>
+        <div className="text-muted mt-1 flex flex-wrap items-center gap-2 text-sm">
+          {note.isTeacherDoc ? <span>Déposé par {note.authorName}</span> : null}
+          <NoteStatus status={note.status} />
+        </div>
+      </div>
+
+      {note.files.length > 0 ? (
+        <div className="flex [scrollbar-width:thin] gap-3 overflow-x-auto pb-2">
+          {note.files.map((file, index) =>
+            file.isPdf ? (
+              <a
+                key={file.url}
+                href={file.url}
+                target="_blank"
+                rel="noreferrer"
+                className="border-line flex min-h-12 items-center gap-2 rounded-md border px-4 text-[15px]"
+              >
+                <IconFile size={18} />
+                Ouvrir le PDF
+              </a>
+            ) : (
+              <a
+                key={file.url}
+                href={file.url}
+                target="_blank"
+                rel="noreferrer"
+                className="shrink-0"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé */}
+                <img
+                  src={file.url}
+                  alt={`Page ${index + 1}`}
+                  className="border-line h-72 w-auto rounded-md border object-contain sm:h-96"
+                  loading="lazy"
+                />
+              </a>
+            ),
+          )}
+        </div>
+      ) : null}
+
+      {note.transcription ? (
+        <Card className="p-4">
+          <p className="text-muted mb-3 text-sm font-semibold">
+            {note.source === "text" ? "Notes" : "Transcription par l'IA"}
+          </p>
+          <Markdown>{note.transcription}</Markdown>
+        </Card>
+      ) : note.status === "pending" ? (
+        <p className="text-muted text-sm">
+          L&apos;IA lit cette fiche… la transcription apparaîtra ici.
+        </p>
+      ) : (
+        <p className="text-muted text-sm">
+          L&apos;IA n&apos;a pas réussi à lire cette fiche. Une photo plus nette, bien éclairée et à
+          plat aide beaucoup.
+        </p>
+      )}
+
+      <NoteActions
+        noteId={note.id}
+        canDelete={note.isMine || group.isAdmin}
+        canRetry={
+          note.source !== "text" && (note.status === "failed" || note.status === "unreadable")
+        }
+        backHref={sessionHref}
+      />
+    </div>
+  );
+}

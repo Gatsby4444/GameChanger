@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import {
+  formatInviteCode,
+  formatInviteCodeInput,
+  isValidInviteCode,
+  normalizeInviteCode,
+} from "./invite-code";
+import {
+  dayInTimeZone,
+  formatClock,
+  formatDuration,
+  formatRelative,
+  formatSessionDate,
+} from "./time";
+import { onPageReturn, presenceTargets } from "./focus-clock";
+import { UNREADABLE_MARKER, classifyTranscription } from "./transcription";
+import { safeNextPath } from "./redirect";
+import { formatSources, noteLabel } from "./sources";
+
+describe("code d'invitation", () => {
+  it("normalise la casse, les tirets et les espaces", () => {
+    expect(normalizeInviteCode(" abc-def ")).toBe("ABCDEF");
+    expect(normalizeInviteCode("vba 234")).toBe("VBA234");
+  });
+  it("refuse les caractères ambigus et les mauvaises longueurs", () => {
+    expect(isValidInviteCode("VBA-234")).toBe(true);
+    expect(isValidInviteCode("VB0-234")).toBe(false);
+    expect(isValidInviteCode("OIL-234")).toBe(false);
+    expect(isValidInviteCode("VBA-23")).toBe(false);
+  });
+  it("affiche XXX-XXX, y compris pendant la saisie", () => {
+    expect(formatInviteCode("vba234")).toBe("VBA-234");
+    expect(formatInviteCodeInput("vb")).toBe("VB");
+    expect(formatInviteCodeInput("vba2")).toBe("VBA-2");
+    expect(formatInviteCodeInput("vba-2345678")).toBe("VBA-234");
+  });
+});
+
+describe("temps", () => {
+  it("chrono HH:MM:SS", () => {
+    expect(formatClock(0)).toBe("00:00:00");
+    expect(formatClock(3_725_999)).toBe("01:02:05");
+    expect(formatClock(-5)).toBe("00:00:00");
+    expect(formatClock(100 * 3600 * 1000)).toBe("100:00:00");
+  });
+  it("durées lisibles", () => {
+    expect(formatDuration(59)).toBe("0 min");
+    expect(formatDuration(45 * 60)).toBe("45 min");
+    expect(formatDuration(2 * 3600)).toBe("2 h");
+    expect(formatDuration(2 * 3600 + 5 * 60)).toBe("2 h 05");
+  });
+  it("jour dans le fuseau de Paris, autour de minuit et au changement d'heure", () => {
+    // 23 h 30 UTC le 31 décembre = 0 h 30 le 1er janvier à Paris (UTC+1).
+    expect(dayInTimeZone(new Date("2026-12-31T23:30:00Z"), "Europe/Paris")).toBe("2027-01-01");
+    expect(dayInTimeZone(new Date("2026-12-31T22:30:00Z"), "Europe/Paris")).toBe("2026-12-31");
+    // Heure d'été : 22 h 30 UTC le 30 juin = 0 h 30 le 1er juillet à Paris (UTC+2).
+    expect(dayInTimeZone(new Date("2026-06-30T22:30:00Z"), "Europe/Paris")).toBe("2026-07-01");
+    // 29 février.
+    expect(dayInTimeZone(new Date("2028-02-29T12:00:00Z"), "Europe/Paris")).toBe("2028-02-29");
+  });
+  it("date de séance en français", () => {
+    expect(formatSessionDate("2026-12-01")).toBe("Mar. 1 déc.");
+    expect(formatSessionDate("2028-02-29")).toBe("Mar. 29 févr.");
+    expect(formatSessionDate("pas une date")).toBe("pas une date");
+  });
+  it("temps relatif", () => {
+    const now = new Date("2026-12-05T12:00:00Z");
+    expect(formatRelative(new Date("2026-12-05T11:59:30Z"), now)).toBe("à l'instant");
+    expect(formatRelative(new Date("2026-12-05T11:57:00Z"), now)).toBe("il y a 3 min");
+    expect(formatRelative(new Date("2026-12-05T09:00:00Z"), now)).toBe("il y a 3 h");
+    expect(formatRelative(new Date("2026-12-01T12:00:00Z"), now)).toBe("il y a 4 j");
+  });
+});
+
+describe("mode focus : retour sur la page", () => {
+  const limit = 60_000;
+  it("continue si l'absence dure 60 s ou moins", () => {
+    expect(onPageReturn(1_000, 61_000, limit)).toEqual({ kind: "continue" });
+  });
+  it("termine la session à l'instant du départ au-delà de 60 s", () => {
+    expect(onPageReturn(1_000, 61_001, limit)).toEqual({ kind: "ended", endedAt: 1_000 });
+  });
+  it("annonce la présence selon la visibilité choisie", () => {
+    expect(presenceTargets("class", "g1", ["g1", "g2"])).toEqual(["g1"]);
+    expect(presenceTargets("groups", "g1", ["g1", "g2"])).toEqual(["g1", "g2"]);
+    expect(presenceTargets("nobody", "g1", ["g1", "g2"])).toEqual([]);
+    expect(presenceTargets("contacts", "g1", ["g1"])).toEqual([]);
+  });
+});
+
+describe("transcription lisible ou non", () => {
+  it("accepte un texte normal, même avec un passage illisible", () => {
+    const text =
+      "## Définition\nSoit $f$ continue sur un intervalle. On dit que l'intégrale converge si la limite existe. [illisible] fin.";
+    expect(classifyTranscription(text)).toBe("ready");
+  });
+  it("refuse le marqueur, le vide, le trop court et le majoritairement illisible", () => {
+    expect(classifyTranscription(UNREADABLE_MARKER)).toBe("unreadable");
+    expect(classifyTranscription("   ")).toBe("unreadable");
+    expect(classifyTranscription("Bonjour")).toBe("unreadable");
+    expect(
+      classifyTranscription(
+        "mot un deux trois quatre cinq six sept huit [illisible] [illisible] [illisible]",
+      ),
+    ).toBe("unreadable");
+  });
+});
+
+describe("redirection après connexion", () => {
+  it("n'accepte que les chemins du site", () => {
+    expect(safeNextPath("/g/123")).toBe("/g/123");
+    expect(safeNextPath("/j/abc?x=1")).toBe("/j/abc?x=1");
+    expect(safeNextPath("//evil.com")).toBe("/");
+    expect(safeNextPath("/\\evil.com")).toBe("/");
+    expect(safeNextPath("https://evil.com")).toBe("/");
+    expect(safeNextPath("/login")).toBe("/");
+    expect(safeNextPath(null)).toBe("/");
+  });
+});
+
+describe("sources du cours", () => {
+  const notes = new Map([
+    ["n1", { authorName: "Léo", isTeacherDoc: false }],
+    ["n2", { authorName: "Inès", isTeacherDoc: false }],
+    ["n3", { authorName: "Yanis", isTeacherDoc: true }],
+  ]);
+  it("élide devant une voyelle, pas devant Y", () => {
+    expect(noteLabel({ authorName: "Inès", isTeacherDoc: false })).toBe("fiche d'Inès");
+    expect(noteLabel({ authorName: "Yanis", isTeacherDoc: false })).toBe("fiche de Yanis");
+  });
+  it("liste les fiches et pages, ignore les fiches inconnues", () => {
+    expect(
+      formatSources(
+        [
+          { noteId: "n1", pages: [2, 1, 2] },
+          { noteId: "n2", pages: [] },
+          { noteId: "inconnue", pages: [1] },
+          { noteId: "n3", pages: [1] },
+        ],
+        notes,
+      ),
+    ).toBe("fiche de Léo p. 1, 2 · fiche d'Inès · polycopié du prof p. 1");
+  });
+});

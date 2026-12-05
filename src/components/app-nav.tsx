@@ -1,0 +1,87 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { IconFocus, IconGroups, IconUser } from "./icons";
+import { cx } from "./ui";
+
+const TABS = [
+  { href: "/", label: "Focus", icon: IconFocus, match: (path: string) => path === "/" },
+  {
+    href: "/groupes",
+    label: "Groupes",
+    icon: IconGroups,
+    match: (path: string) =>
+      path.startsWith("/groupes") || path.startsWith("/g/") || path.startsWith("/join"),
+  },
+  {
+    href: "/profil",
+    label: "Profil",
+    icon: IconUser,
+    match: (path: string) => path.startsWith("/profil"),
+  },
+];
+
+/** Onglet actif selon l'adresse ; la coquille statique s'affiche avant (sans onglet actif). */
+export function AppNav() {
+  return <AppNavView pathname={usePathname()} />;
+}
+
+/** Mobile : barre d'onglets fixée en bas. Desktop : barre en haut. */
+export function AppNavView({ pathname }: { pathname: string }) {
+  return (
+    <>
+      <header className="border-line bg-bg/95 sticky top-0 z-30 hidden border-b backdrop-blur lg:block">
+        <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-8 px-6">
+          <Link href="/" className="text-lg font-semibold tracking-tight">
+            VBA
+          </Link>
+          <nav className="flex gap-1" aria-label="Navigation principale">
+            {TABS.map((tab) => {
+              const active = tab.match(pathname);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cx(
+                    "flex min-h-11 items-center gap-2 rounded-md px-3 text-[15px]",
+                    active ? "bg-surface text-ink font-medium" : "text-muted hover:text-ink",
+                  )}
+                >
+                  <tab.icon size={18} />
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      <nav
+        aria-label="Navigation principale"
+        className="border-line bg-bg/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-3">
+          {TABS.map((tab) => {
+            const active = tab.match(pathname);
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                aria-current={active ? "page" : undefined}
+                className={cx(
+                  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
+                  active ? "text-ink" : "text-subtle",
+                )}
+              >
+                <tab.icon size={22} />
+                {tab.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </>
+  );
+}

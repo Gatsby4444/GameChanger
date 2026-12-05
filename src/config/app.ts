@@ -1,0 +1,41 @@
+// Réglages de l'application : seul endroit où vivent ces valeurs côté TypeScript.
+// Les règles qui touchent aux droits ou aux points vivent en base (voir
+// supabase/migrations/) ; les valeurs reprises ici n'y servent qu'à l'affichage.
+
+/** Fuseau de référence pour « aujourd'hui ». Même valeur que private.app_tz() en SQL. */
+export const APP_TIME_ZONE = "Europe/Paris";
+
+export const APP_NAME = "VBA";
+
+export const FOCUS = {
+  /** Intervalle entre deux battements de cœur envoyés au serveur quand la page est visible. */
+  heartbeatMs: 20_000,
+  /** Au-delà de cette absence, la session est terminée à l'instant du départ. */
+  awayLimitMs: 60_000,
+} as const;
+
+export const UPLOAD = {
+  maxPages: 20,
+  /** Taille visée après compression d'une photo. */
+  maxImageMb: 2,
+  maxImageWidthOrHeight: 2400,
+  maxPdfBytes: 10 * 1024 * 1024,
+  bucket: "notes",
+} as const;
+
+/** Barème annoncé dans l'interface. La source de vérité est en base (déclencheurs). */
+export const POINTS_COPY = {
+  noteReady: 15,
+  thanksReceived: 2,
+  focusPer5Min: 1,
+  focusDailyCap: 60,
+} as const;
+
+export const AI = {
+  /** Questions au chat par élève et par jour (modifiable par AI_DAILY_QUESTIONS). */
+  defaultDailyQuestions: 30,
+  /** Taille maximale d'une question. */
+  maxQuestionChars: 2000,
+  /** Messages d'historique renvoyés au modèle avec une nouvelle question. */
+  historyMessages: 12,
+} as const;
