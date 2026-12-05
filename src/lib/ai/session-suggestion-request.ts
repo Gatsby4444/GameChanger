@@ -10,6 +10,7 @@ import type { SessionSuggestion } from "@/lib/ai/session-suggestion";
 const ResponseSchema = z.object({
   match: z.object({ id: z.string(), title: z.string(), date: z.string() }).nullable(),
   suggestedTitle: z.string().nullable(),
+  noteTitle: z.string().nullable(),
 });
 
 export type SuggestionInput = { channelId: string } & (

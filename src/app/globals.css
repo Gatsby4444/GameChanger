@@ -149,3 +149,45 @@ textarea {
   padding-top: 0;
   border-top: 0;
 }
+
+/* Listes à cocher (fiches écrites dans l'éditeur) : sans puce, case alignée. */
+.md ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+.md .task-list-item input[type="checkbox"] {
+  margin: 0 0.5rem 0 0;
+  vertical-align: -2px;
+}
+.md del {
+  color: var(--color-muted);
+}
+
+/* Éditeur de texte (façon Notes) : mêmes styles que l'affichage d'une fiche. */
+.notes-editor .tiptap {
+  outline: none;
+  min-height: 12rem;
+}
+.notes-editor .tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--color-subtle);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.notes-editor ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+.notes-editor ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.notes-editor ul[data-type="taskList"] li > label {
+  margin-top: 0.2rem;
+}
+.notes-editor ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}

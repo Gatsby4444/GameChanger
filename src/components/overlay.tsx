@@ -168,12 +168,15 @@ export function Menu({
   trigger,
   children,
   align = "right",
+  side = "bottom",
   triggerClassName,
 }: {
   label: string;
   trigger: ReactNode;
   children: (close: () => void) => ReactNode;
   align?: "left" | "right";
+  /** « top » : le menu s'ouvre au-dessus du bouton (barre d'outils en bas d'écran). */
+  side?: "bottom" | "top";
   /** Bouton déclencheur en texte (par défaut : bouton rond à icône). */
   triggerClassName?: string;
 }) {
@@ -216,8 +219,9 @@ export function Menu({
         <div
           role="menu"
           className={cx(
-            "border-line bg-bg absolute top-12 z-50 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col rounded-lg border p-1.5 shadow-lg",
+            "border-line bg-bg absolute z-50 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col rounded-lg border p-1.5 shadow-lg",
             align === "right" ? "right-0" : "left-0",
+            side === "top" ? "bottom-12" : "top-12",
           )}
         >
           {children(close)}

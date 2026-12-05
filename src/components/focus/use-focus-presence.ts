@@ -11,6 +11,8 @@ export type PresencePayload = {
   started_at: string;
   group_name: string;
   channel_label: string | null;
+  /** Adresse signée (temporaire) de la photo de profil, ou null. */
+  avatar_url?: string | null;
 };
 
 export type PresentStudent = PresencePayload & { groupIds: string[] };

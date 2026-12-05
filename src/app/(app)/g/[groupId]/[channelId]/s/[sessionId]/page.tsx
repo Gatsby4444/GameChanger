@@ -6,9 +6,9 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { CourseView } from "@/components/course/course-view";
 import { SessionQuestions } from "@/components/course/questions-view";
 import { SessionTabs } from "@/components/course/session-tabs";
-import { NoteCard } from "@/components/notes/note-card";
+import { FicheFeed } from "@/components/notes/fiche-feed";
 import { AddNoteFlow, AddNoteTrigger } from "@/components/notes/add-note-flow";
-import { EmptyState, PageSkeleton } from "@/components/ui";
+import { PageSkeleton } from "@/components/ui";
 import { IconChevronLeft, IconPlus } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
 import { getGroup, listChannels } from "@/lib/data/groups";
@@ -126,13 +126,13 @@ async function Session({ params }: { params: Params }) {
         notes={
           <section className="flex flex-col gap-2">
             <h2 className="font-semibold">Fiches de la séance</h2>
-            {session.notes.length === 0 ? (
-              <EmptyState title="Pas encore de fiche">
-                Sois le premier à déposer tes notes.
-              </EmptyState>
-            ) : (
-              session.notes.map((note) => <NoteCard key={note.id} note={note} groupId={groupId} />)
-            )}
+            <div className="-mx-4 lg:mx-0">
+              <FicheFeed
+                fiches={session.notes}
+                sessionTitle={session.title}
+                now={new Date().toISOString()}
+              />
+            </div>
           </section>
         }
         questionsCount={threads.length}

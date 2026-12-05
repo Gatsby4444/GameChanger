@@ -416,6 +416,70 @@ do $$ begin
   end;
 end $$;
 
+-- ---------------------------------------------------------------- fiches anonymes et photos de profil
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$
+declare v_note uuid := 'cccccccc-0000-4000-8000-000000000001';
+begin
+  insert into public.notes (id, session_id, author_id, source, text_content, title, anonymous)
+  values (v_note, current_setting('verif.session')::uuid, (select auth.uid()), 'text',
+    'Une fiche publiée en anonyme par Bruno, assez longue.', 'Ma fiche secrète', true);
+  -- L'auteur voit que c'est la sienne, sans que son prénom soit renvoyé.
+  if not exists (select 1 from public.list_group_notes(current_setting('verif.group')::uuid) l
+                 where l.id = v_note and l.is_mine and l.can_delete and l.author_name is null and l.title = 'Ma fiche secrète') then
+    raise exception 'ÉCHEC : fiche anonyme vue par son auteur';
+  end if;
+  update public.profiles set avatar_url = (select auth.uid())::text || '/photo.jpg' where id = (select auth.uid());
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+declare v_note uuid := 'cccccccc-0000-4000-8000-000000000001';
+begin
+  -- La colonne de l'auteur n'est plus lisible directement…
+  begin
+    perform n.author_id from public.notes n where n.id = v_note;
+    raise exception 'ÉCHEC : lecture directe de l''auteur d''une fiche';
+  exception when insufficient_privilege then null;
+  end;
+  -- … les autres colonnes le restent.
+  if (select n.title from public.notes n where n.id = v_note) <> 'Ma fiche secrète' then
+    raise exception 'ÉCHEC : lecture des colonnes ordinaires d''une fiche';
+  end if;
+  -- … et la liste ne donne ni prénom ni photo pour une fiche anonyme.
+  if not exists (select 1 from public.list_group_notes(current_setting('verif.group')::uuid) l
+                 where l.id = v_note and not l.is_mine and l.author_name is null and l.author_avatar is null) then
+    raise exception 'ÉCHEC : l''auteur d''une fiche anonyme est visible';
+  end if;
+  -- Une fiche non anonyme montre son auteur.
+  if not exists (select 1 from public.list_group_notes(current_setting('verif.group')::uuid) l
+                 where not l.anonymous and l.author_name is not null) then
+    raise exception 'ÉCHEC : auteur d''une fiche non anonyme';
+  end if;
+  -- A (admin) retire la photo de profil de B.
+  if public.remove_member_avatar(current_setting('verif.group')::uuid, 'aaaaaaaa-0000-4000-8000-000000000002')
+     is distinct from 'aaaaaaaa-0000-4000-8000-000000000002/photo.jpg' then
+    raise exception 'ÉCHEC : un admin retire une photo de profil';
+  end if;
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$ begin
+  begin
+    perform public.remove_member_avatar(current_setting('verif.group')::uuid, 'aaaaaaaa-0000-4000-8000-000000000001');
+    raise exception 'ÉCHEC : un membre retire la photo d''un autre';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$ begin
+  if exists (select 1 from public.list_group_notes(current_setting('verif.group')::uuid)) then
+    raise exception 'ÉCHEC : un non-membre lit les fiches';
+  end if;
+end $$;
+
 -- ---------------------------------------------------------------- rôle admin
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';

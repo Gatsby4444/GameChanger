@@ -591,6 +591,7 @@ export type Database = {
           note_id: string;
           started_at: string | null;
           status: Database["public"]["Enums"]["transcription_status"];
+          title: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -605,6 +606,7 @@ export type Database = {
           note_id: string;
           started_at?: string | null;
           status?: Database["public"]["Enums"]["transcription_status"];
+          title?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -618,6 +620,7 @@ export type Database = {
           note_id?: string;
           started_at?: string | null;
           status?: Database["public"]["Enums"]["transcription_status"];
+          title?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -639,6 +642,7 @@ export type Database = {
       };
       notes: {
         Row: {
+          anonymous: boolean;
           author_id: string;
           created_at: string;
           group_id: string;
@@ -649,9 +653,11 @@ export type Database = {
           storage_paths: string[];
           student_context: string | null;
           text_content: string | null;
+          title: string | null;
         };
         ComputedFields: never;
         Insert: {
+          anonymous?: boolean;
           author_id: string;
           created_at?: string;
           group_id: string;
@@ -662,8 +668,10 @@ export type Database = {
           storage_paths?: string[];
           student_context?: string | null;
           text_content?: string | null;
+          title?: string | null;
         };
         Update: {
+          anonymous?: boolean;
           author_id?: string;
           created_at?: string;
           group_id?: string;
@@ -674,6 +682,7 @@ export type Database = {
           storage_paths?: string[];
           student_context?: string | null;
           text_content?: string | null;
+          title?: string | null;
         };
         Relationships: [
           {
@@ -943,6 +952,31 @@ export type Database = {
           name: string;
         }[];
       };
+      list_group_notes: {
+        Args: { p_group_id: string; p_session_id?: string };
+        Returns: {
+          ai_title: string;
+          anonymous: boolean;
+          author_avatar: string;
+          author_name: string;
+          can_delete: boolean;
+          content_kind: Database["public"]["Enums"]["note_content_kind"];
+          created_at: string;
+          id: string;
+          is_mine: boolean;
+          is_teacher_doc: boolean;
+          page_count: number;
+          session_id: string;
+          source: Database["public"]["Enums"]["note_source"];
+          status: Database["public"]["Enums"]["transcription_status"];
+          storage_paths: string[];
+          student_context: string;
+          text_content: string;
+          thanked_by_me: boolean;
+          thanks_count: number;
+          title: string;
+        }[];
+      };
       list_session_threads: {
         Args: { p_session_id: string; p_words?: string[] };
         Returns: {
@@ -971,6 +1005,10 @@ export type Database = {
       release_course_generation: {
         Args: { p_error?: string; p_session_id: string };
         Returns: undefined;
+      };
+      remove_member_avatar: {
+        Args: { p_group_id: string; p_user_id: string };
+        Returns: string;
       };
       remove_note_page: {
         Args: { p_note_id: string; p_page: number };
@@ -1027,7 +1065,7 @@ export type Database = {
     };
     Enums: {
       ai_role: "user" | "assistant";
-      ai_usage_kind: "session_suggestion";
+      ai_usage_kind: "session_suggestion" | "text_reformat";
       focus_visibility: "class" | "groups" | "nobody" | "contacts";
       member_role: "admin" | "member";
       note_content_kind: "cours" | "exercice" | "brouillon" | "autre";
@@ -1159,7 +1197,7 @@ export const Constants = {
   public: {
     Enums: {
       ai_role: ["user", "assistant"],
-      ai_usage_kind: ["session_suggestion"],
+      ai_usage_kind: ["session_suggestion", "text_reformat"],
       focus_visibility: ["class", "groups", "nobody", "contacts"],
       member_role: ["admin", "member"],
       note_content_kind: ["cours", "exercice", "brouillon", "autre"],

@@ -17,7 +17,8 @@ import { UNREADABLE_MARKER, classifyTranscription } from "./transcription";
 import { safeNextPath } from "./redirect";
 import { formatSources, noteLabel } from "./sources";
 import { pickDefaultSession } from "./session-default";
-import { noteFileBase, noteFileName } from "./files";
+import { noteFileBase, noteFileName, thumbnailPathOf } from "./files";
+import { reformatKeepsContent, unwrapMarkdown } from "./reformat";
 
 describe("séance présélectionnée à l'ajout d'une fiche", () => {
   const sessions = [
@@ -227,8 +228,38 @@ describe("noms des fichiers téléchargés", () => {
       "fiche",
     );
   });
+  it("fiche anonyme : jamais de prénom dans le nom du fichier", () => {
+    expect(noteFileBase({ authorName: null, sessionTitle: "SED", isTeacherDoc: false })).toBe(
+      "fiche-anonyme-sed",
+    );
+  });
+  it("miniature rangée à côté de la page", () => {
+    expect(thumbnailPathOf("g/s/n/2.jpg")).toBe("g/s/n/2.thumb.jpg");
+    expect(thumbnailPathOf("g.1/s/n/10.jpeg")).toBe("g.1/s/n/10.thumb.jpg");
+  });
   it("numéro de page seulement s'il y en a plusieurs", () => {
     expect(noteFileName("fiche-leo-sed", 2, 7, "jpg")).toBe("fiche-leo-sed-page-2.jpg");
     expect(noteFileName("fiche-leo-sed", 1, 1, "pdf")).toBe("fiche-leo-sed.pdf");
+  });
+});
+
+describe("réorganiser un texte avec l'IA", () => {
+  const before =
+    "Grafcet\nune etape est active ou inactive\ntransition franchie si etape active et receptivite vraie";
+  it("accepte une remise en forme qui garde le contenu", () => {
+    const after =
+      "# Grafcet\n\n- Une **étape** est active ou inactive.\n- Une transition est franchie si l'étape est active et la réceptivité vraie.";
+    expect(reformatKeepsContent(before, after)).toBe(true);
+  });
+  it("refuse un texte raccourci ou allongé par l'IA", () => {
+    expect(reformatKeepsContent(before, "# Grafcet\n\nRésumé : étapes et transitions.")).toBe(
+      false,
+    );
+    expect(reformatKeepsContent(before, `${before}\n\n${before}`)).toBe(false);
+    expect(reformatKeepsContent("", "x")).toBe(false);
+  });
+  it("retire l'emballage de code autour du texte", () => {
+    expect(unwrapMarkdown("```markdown\n# Titre\n\ntexte\n```")).toBe("# Titre\n\ntexte");
+    expect(unwrapMarkdown("  # Titre  ")).toBe("# Titre");
   });
 });

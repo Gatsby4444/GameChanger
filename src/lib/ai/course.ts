@@ -19,7 +19,7 @@ export async function loadReadyNotes(sessionId: string): Promise<ReadyNote[]> {
   const { data, error } = await db
     .from("notes")
     .select(
-      "id, student_context, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions!inner(status, content_md, content_kind, is_teacher_doc)",
+      "id, anonymous, student_context, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions!inner(status, content_md, content_kind, is_teacher_doc)",
     )
     .eq("session_id", sessionId)
     .eq("transcription.status", "ready")
@@ -36,7 +36,8 @@ export async function loadReadyNotes(sessionId: string): Promise<ReadyNote[]> {
     return {
       noteId: row.id,
       label: `F${index + 1}`,
-      authorName: row.author?.first_name ?? "un élève",
+      // Fiche anonyme : l'IA ne reçoit pas le prénom (elle pourrait le citer).
+      authorName: row.anonymous ? null : (row.author?.first_name ?? "un élève"),
       isTeacherDoc: row.transcription?.is_teacher_doc ?? false,
       contentKind: row.transcription?.content_kind ?? null,
       studentContext: row.student_context,

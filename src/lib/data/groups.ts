@@ -1,4 +1,5 @@
 import "server-only";
+import { signAvatarPaths } from "./avatars";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
@@ -97,20 +98,26 @@ export type Member = {
   firstName: string;
   role: Enums<"member_role">;
   joinedAt: string;
+  avatarUrl: string | null;
 };
 
 export const listMembers = cache(async (groupId: string): Promise<Member[]> => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("group_members")
-    .select("user_id, role, joined_at, profile:profiles(first_name)")
+    .select("user_id, role, joined_at, profile:profiles(first_name, avatar_url)")
     .eq("group_id", groupId)
     .order("joined_at", { ascending: true });
-  return (data ?? []).map((row) => ({
+  const rows = data ?? [];
+  const avatars = await signAvatarPaths(
+    rows.flatMap((row) => (row.profile?.avatar_url ? [row.profile.avatar_url] : [])),
+  );
+  return rows.map((row) => ({
     userId: row.user_id,
     firstName: row.profile?.first_name ?? "Élève",
     role: row.role,
     joinedAt: row.joined_at,
+    avatarUrl: row.profile?.avatar_url ? (avatars.get(row.profile.avatar_url) ?? null) : null,
   }));
 });
 

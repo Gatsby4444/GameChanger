@@ -7,6 +7,7 @@ import { publicEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/rules/redirect";
 import { fail, ok, type ActionResult, type ErrorCode } from "@/lib/errors";
 import { requireUser } from "@/lib/auth";
+import { AVATAR_BUCKET } from "@/config/app";
 import { invalidateAfterWrite } from "./_shared";
 
 const Credentials = z.object({
@@ -138,6 +139,37 @@ export async function setFocusVisibilityAction(value: string): Promise<ActionRes
     .update({ focus_visibility: parsed.data })
     .eq("id", user.id);
   if (error) return fail("unknown");
+  invalidateAfterWrite();
+  return ok(undefined);
+}
+
+/**
+ * Photo de profil : le navigateur a déjà déposé le fichier dans SON dossier du
+ * stockage (la base refuse tout autre dossier) ; on l'enregistre sur le profil
+ * et on efface l'ancienne. `path` null : retirer la photo.
+ */
+export async function setAvatarAction(path: string | null): Promise<ActionResult> {
+  const user = await requireUser();
+  const pattern = new RegExp(`^${user.id}/[0-9a-f-]{36}\.jpg$`);
+  if (path !== null && !pattern.test(path)) return fail("invalid_input");
+  const supabase = await createClient();
+  if (path !== null) {
+    const { data: listed } = await supabase.storage
+      .from(AVATAR_BUCKET)
+      .list(user.id, { limit: 100 });
+    if (!(listed ?? []).some((file) => `${user.id}/${file.name}` === path)) {
+      return fail("upload_failed");
+    }
+  }
+  const { data: before } = await supabase
+    .from("profiles")
+    .select("avatar_url")
+    .eq("id", user.id)
+    .maybeSingle();
+  const { error } = await supabase.from("profiles").update({ avatar_url: path }).eq("id", user.id);
+  if (error) return fail("unknown");
+  const old = before?.avatar_url;
+  if (old && old !== path) await supabase.storage.from(AVATAR_BUCKET).remove([old]);
   invalidateAfterWrite();
   return ok(undefined);
 }

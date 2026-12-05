@@ -26,6 +26,9 @@ export const ERROR_MESSAGES = {
     "Les précisions doivent décrire ta fiche (par exemple : « la page 2 est l'exercice corrigé au tableau »).",
   quota_exceeded: "Tu as posé toutes tes questions du jour. Reviens demain.",
   ai_unavailable: "L'IA ne répond pas pour le moment. Réessaie dans quelques minutes.",
+  reformat_quota_exceeded: "Tu as utilisé toutes tes remises en forme du jour. Reviens demain.",
+  reformat_changed_content:
+    "L'IA n'a pas su remettre ton texte en forme sans le modifier : on garde ta version.",
   course_not_ready: "Il faut plus de fiches lisibles pour générer le cours.",
   course_too_soon: "Le cours vient d'être généré. Réessaie dans une minute.",
   focus_session_not_found: "Cette session de focus est terminée.",

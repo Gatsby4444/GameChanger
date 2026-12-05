@@ -9,6 +9,7 @@ import { getOpenFocusSession } from "@/lib/data/focus";
 import { IconStar } from "@/components/icons";
 import { FOCUS } from "@/config/app";
 import { InstallCard } from "@/components/pwa/install";
+import { signAvatar } from "@/lib/data/avatars";
 
 export default function HomePage() {
   return (
@@ -25,7 +26,7 @@ async function Home() {
   const groups = await listMyGroups();
   if (groups.length === 0) redirect("/join");
 
-  const [points, openSession, focusGroups] = await Promise.all([
+  const [points, openSession, focusGroups, avatarUrl] = await Promise.all([
     getMyPointsTotal(),
     getOpenFocusSession(),
     Promise.all(
@@ -42,6 +43,7 @@ async function Home() {
         };
       }),
     ),
+    signAvatar(profile.avatarPath),
   ]);
 
   // Une session ouverte se reprend seulement si son dernier heartbeat est récent
@@ -68,6 +70,7 @@ async function Home() {
           id: profile.id,
           firstName: profile.firstName ?? "",
           visibility: profile.focusVisibility,
+          avatarUrl,
         }}
         groups={focusGroups}
         openSession={openSession}

@@ -1,6 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import remarkBreaks from "remark-breaks";
+import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
 import { prepareMarkdown } from "@/lib/rules/markdown";
 import { cx } from "./ui";
@@ -23,7 +24,8 @@ export function Markdown({ children, className }: { children: string; className?
   return (
     <div className={cx("md", className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkMath, remarkBreaks]}
+        // GFM : listes à cocher, texte barré, tableaux (éditeur de texte des fiches).
+        remarkPlugins={[remarkGfm, remarkMath, remarkBreaks]}
         rehypePlugins={[[rehypeKatex, KATEX_OPTIONS]]}
       >
         {prepareMarkdown(children)}

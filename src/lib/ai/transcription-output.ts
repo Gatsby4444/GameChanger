@@ -4,6 +4,7 @@ import { z } from "zod";
 export const TranscriptionOutputSchema = z.object({
   type: z.enum(["cours", "exercice", "brouillon", "autre"]).describe("Type de la fiche"),
   texte: z.string().describe("Transcription Markdown fidèle"),
+  titre: z.string().describe("Titre court (3 à 8 mots) du sujet de la fiche"),
   polycopie: z
     .boolean()
     .describe(
@@ -36,4 +37,13 @@ export function mainContentKind(
 export function isTeacherDocument(parts: readonly TranscriptionOutput[]): boolean {
   const yes = parts.filter((part) => part.polycopie).length;
   return parts.length > 0 && yes * 2 > parts.length;
+}
+
+/** Titre de la fiche : celui du premier lot (le début de la fiche), nettoyé. */
+export function ficheTitle(parts: readonly TranscriptionOutput[]): string | null {
+  const title = (parts[0]?.titre ?? "")
+    .replace(/^[«"'\s]+|[»"'.\s]+$/g, "")
+    .replace(/\s+/g, " ")
+    .slice(0, 120);
+  return title.length >= 2 ? title : null;
 }

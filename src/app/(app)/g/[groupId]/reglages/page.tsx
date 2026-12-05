@@ -60,15 +60,7 @@ async function Settings({ params }: { params: Params }) {
               Membres <span className="text-muted font-normal">({members.length})</span>
             </h2>
             <p className="text-muted text-sm">La classe garde toujours au moins un admin.</p>
-            <MembersManager
-              groupId={groupId}
-              meId={profile.id}
-              members={members.map((member) => ({
-                userId: member.userId,
-                firstName: member.firstName,
-                role: member.role,
-              }))}
-            />
+            <MembersManager groupId={groupId} meId={profile.id} members={members} />
           </section>
 
           <section className="flex flex-col gap-2">

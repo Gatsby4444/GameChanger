@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { signOutAction } from "@/app/actions/auth";
 import { FirstNameForm } from "@/components/profile/first-name-form";
 import { InstallSection } from "@/components/pwa/install";
+import { AvatarEditor } from "@/components/profile/avatar-editor";
+import { signAvatar } from "@/lib/data/avatars";
 import { Badge, Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
 import { IconLogout, IconStar } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
@@ -24,7 +26,11 @@ export default function ProfilePage() {
 
 async function Profile() {
   const profile = await requireReadyProfile("/profil");
-  const [points, groups] = await Promise.all([getMyPointsTotal(), listMyGroups()]);
+  const [points, groups, avatarUrl] = await Promise.all([
+    getMyPointsTotal(),
+    listMyGroups(),
+    signAvatar(profile.avatarPath),
+  ]);
   const badges = await Promise.all(
     groups.map(async (group) => {
       const top = await getTopContributors(group.id);
@@ -36,6 +42,7 @@ async function Profile() {
   return (
     <div className="flex flex-col gap-6">
       <PageTitle title={profile.firstName ?? "Profil"} subtitle={profile.email ?? undefined} />
+      <AvatarEditor userId={profile.id} name={profile.firstName ?? "?"} avatarUrl={avatarUrl} />
 
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-2">

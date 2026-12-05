@@ -19,13 +19,16 @@ Tu indiques aussi le type de la fiche :
 - « brouillon » : calculs en vrac, essais, ratures, sans rédaction ;
 - « autre » : tout le reste.
 
-Tu indiques enfin si c'est un polycopié du prof : un document imprimé ou tapé à l'ordinateur, distribué par l'enseignant (cours polycopié, énoncé de TD ou de devoir imprimé). Des notes manuscrites d'élève, même très soignées, ne sont pas un polycopié.`;
+Tu indiques enfin si c'est un polycopié du prof : un document imprimé ou tapé à l'ordinateur, distribué par l'enseignant (cours polycopié, énoncé de TD ou de devoir imprimé). Des notes manuscrites d'élève, même très soignées, ne sont pas un polycopié.
+
+Tu donnes aussi un titre court à la fiche (3 à 8 mots) qui dit son sujet, comme un élève l'écrirait : « Grafcet : divergences en OU », « Intégrales généralisées ». Pas de guillemets ni de point final.`;
 
 export type NoteContentKind = "cours" | "exercice" | "brouillon" | "autre";
 
 export type CourseNoteInput = {
   label: string;
-  authorName: string;
+  /** null : fiche publiée en anonyme (l'IA ne doit pas connaître l'auteur). */
+  authorName: string | null;
   isTeacherDoc: boolean;
   /** Type déterminé par l'IA à la lecture ; null si inconnu. */
   contentKind: NoteContentKind | null;
@@ -55,7 +58,11 @@ function body(note: CourseNoteInput): string {
 }
 
 function describe(note: CourseNoteInput): string {
-  const who = note.isTeacherDoc ? "POLYCOPIÉ DU PROF" : `fiche de ${note.authorName}`;
+  const who = note.isTeacherDoc
+    ? "POLYCOPIÉ DU PROF"
+    : note.authorName === null
+      ? "fiche anonyme"
+      : `fiche de ${note.authorName}`;
   return note.contentKind ? `${who} — ${KIND_LABELS[note.contentKind]}` : who;
 }
 

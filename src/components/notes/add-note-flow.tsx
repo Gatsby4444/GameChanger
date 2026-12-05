@@ -15,11 +15,13 @@ import type { SessionSuggestion } from "@/lib/ai/session-suggestion";
 import { formatSessionDate } from "@/lib/rules/time";
 import {
   FullScreen,
+  MenuSwitch,
   ScreenBar,
   forgetOverlay,
   iconButtonClass,
   useOverlay,
 } from "@/components/overlay";
+import { NotesEditor } from "./notes-editor";
 import { Badge, Button, Field, Notice, Spinner, TextArea, TextInput, cx } from "@/components/ui";
 import { IconCamera, IconChevronLeft, IconClose, IconFile, IconText } from "@/components/icons";
 
@@ -62,6 +64,21 @@ async function prepareImage(file: File): Promise<Blob> {
   } catch {
     // Format que le navigateur ne sait pas décoder (HEIC sur ordinateur, par exemple).
     throw new UploadError("unsupported_file");
+  }
+}
+
+/** Petite version d'une photo pour les éventails du salon ; null si impossible. */
+async function prepareThumbnail(file: File): Promise<Blob | null> {
+  try {
+    return await imageCompression(file, {
+      maxSizeMB: UPLOAD.thumbnailMaxMb,
+      maxWidthOrHeight: UPLOAD.thumbnailMaxSide,
+      useWebWorker: true,
+      fileType: "image/jpeg",
+      initialQuality: 0.75,
+    });
+  } catch {
+    return null;
   }
 }
 
@@ -122,6 +139,8 @@ function AddNoteScreen({
   const [pdf, setPdf] = useState<File | null>(null);
   const [text, setText] = useState("");
   const [context, setContext] = useState("");
+  const [noteTitle, setNoteTitle] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
   const [showContext, setShowContext] = useState(false);
   const [sessionChoice, setSessionChoice] = useState<string>(defaultSessionId ?? "new");
   const [newDate, setNewDate] = useState(today);
@@ -131,7 +150,7 @@ function AddNoteScreen({
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // L'élève a lui-même choisi la séance ou tapé un titre : la suggestion ne l'écrase plus.
-  const touched = useRef({ session: false, title: false });
+  const touched = useRef({ session: false, title: false, noteTitle: false });
   const asked = useRef(!suggestSession);
 
   const previews = useMemo(
@@ -148,6 +167,7 @@ function AddNoteScreen({
     setSuggesting(false);
     if (!result) return;
     if (!touched.current.title && result.suggestedTitle) setNewTitle(result.suggestedTitle);
+    if (!touched.current.noteTitle && result.noteTitle) setNoteTitle(result.noteTitle);
     if (touched.current.session) return;
     if (result.match) setSessionChoice(result.match.id);
     else if (result.suggestedTitle) setSessionChoice("new");
@@ -219,11 +239,16 @@ function AddNoteScreen({
           noteId,
           sessionId,
           context: precisions,
+          title: noteTitle.trim() || undefined,
+          anonymous,
           text,
         });
         if (!result.ok) throw new UploadError(result.code);
       } else {
         const files: { name: string; blob: Blob; type: string }[] = [];
+        // Miniatures des photos (éventails du salon) : envoyées à côté, hors de la liste
+        // des pages ; une miniature ratée n'empêche pas la publication.
+        const thumbnails: { name: string; blob: Blob }[] = [];
         if (mode === "pdf" && pdf) {
           if (pdf.type !== "application/pdf") throw new UploadError("unsupported_file");
           if (pdf.size > UPLOAD.maxPdfBytes) throw new UploadError("file_too_large");
@@ -236,6 +261,8 @@ function AddNoteScreen({
               blob: await prepareImage(photo),
               type: "image/jpeg",
             });
+            const thumbnail = await prepareThumbnail(photo);
+            if (thumbnail) thumbnails.push({ name: `${index + 1}.thumb.jpg`, blob: thumbnail });
           }
         }
         for (const [index, file] of files.entries()) {
@@ -247,12 +274,21 @@ function AddNoteScreen({
           if (uploadError) throw new UploadError("upload_failed");
           uploaded.push(path);
         }
+        for (const thumbnail of thumbnails) {
+          const path = `${folder}/${thumbnail.name}`;
+          const { error: thumbError } = await supabase.storage
+            .from(UPLOAD.bucket)
+            .upload(path, thumbnail.blob, { contentType: "image/jpeg", upsert: false });
+          if (!thumbError) uploaded.push(path);
+        }
         setProgress("Publication…");
         const result = await createNoteAction({
           source: mode,
           noteId,
           sessionId,
           context: precisions,
+          title: noteTitle.trim() || undefined,
+          anonymous,
           fileNames: files.map((file) => file.name),
         });
         if (!result.ok) throw new UploadError(result.code);
@@ -310,7 +346,13 @@ function AddNoteScreen({
         </div>
       </ScreenBar>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+      {/* Texte : l'éditeur défile lui-même, sa barre d'outils reste au-dessus du clavier. */}
+      <div
+        className={cx(
+          "flex min-h-0 flex-1 flex-col gap-4 px-4 py-4",
+          step === 1 && mode === "text" ? "" : "overflow-y-auto",
+        )}
+      >
         {step === 1 ? (
           <>
             <div
@@ -409,22 +451,24 @@ function AddNoteScreen({
                   type="file"
                   accept="application/pdf"
                   className="sr-only"
-                  onChange={(event) => setPdf(event.target.files?.[0] ?? null)}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null;
+                    setPdf(file);
+                    // Titre proposé : le nom du fichier, sans extension ni tirets.
+                    if (file && !touched.current.noteTitle) {
+                      setNoteTitle(
+                        file.name
+                          .replace(/\.pdf$/i, "")
+                          .replace(/[_-]+/g, " ")
+                          .trim()
+                          .slice(0, 120),
+                      );
+                    }
+                  }}
                 />
               </label>
             ) : (
-              <Field
-                label="Tes notes"
-                htmlFor="note-text"
-                hint="Formules possibles en LaTeX : $x^2$. 20 caractères minimum."
-              >
-                <TextArea
-                  id="note-text"
-                  value={text}
-                  onChange={(event) => changeText(event.target.value)}
-                  maxLength={50_000}
-                />
-              </Field>
+              <NotesEditor initialMarkdown={text} onChange={changeText} />
             )}
 
             {showContext || context ? (
@@ -513,6 +557,33 @@ function AddNoteScreen({
                 </Field>
               </div>
             ) : null}
+            <div className="border-line mt-3 flex flex-col gap-3 border-t pt-4">
+              <Field
+                label="Titre de ta fiche (facultatif)"
+                htmlFor="note-title"
+                hint={
+                  suggestion?.noteTitle ? "Proposé par l'IA : modifie-le si besoin." : undefined
+                }
+              >
+                <TextInput
+                  id="note-title"
+                  value={noteTitle}
+                  onChange={(event) => {
+                    touched.current.noteTitle = true;
+                    setNoteTitle(event.target.value);
+                  }}
+                  placeholder={mode === "pdf" ? "Cours SED — Séance 1" : "TD 3 corrigé"}
+                  maxLength={120}
+                />
+              </Field>
+              <MenuSwitch
+                checked={anonymous}
+                onChange={setAnonymous}
+                hint="Ta classe ne verra pas ton prénom. Tu gardes les points."
+              >
+                Publier en anonyme
+              </MenuSwitch>
+            </div>
           </div>
         )}
         {error ? <Notice>{error}</Notice> : null}

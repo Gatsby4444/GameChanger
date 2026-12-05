@@ -1,172 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { prefetchFile, saveFiles, type DownloadItem } from "@/lib/files/save";
-import { noteFileName } from "@/lib/rules/files";
-import { FullScreen, useOverlay } from "@/components/overlay";
-import { Button, Notice, Spinner, cx } from "@/components/ui";
+import { saveFiles, type DownloadItem } from "@/lib/files/save";
+import { FullScreen } from "@/components/overlay";
+import { Spinner, cx } from "@/components/ui";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconClose,
   IconDownload,
-  IconFile,
   IconSearch,
+  IconTrash,
 } from "@/components/icons";
-import { RemovePageButton } from "./remove-page-button";
 
-// Les pages d'une fiche : vignettes, visionneuse plein écran (glisser d'une page
-// à l'autre), enregistrement d'une page ou de toute la fiche d'un coup.
-
-const VIEWER = "photos";
+// Visionneuse plein écran des pages photo d'une fiche (fond noir).
 
 /** Bouton rond sur fond noir (classes propres, sans surcharger celles du thème clair : ERREURS I6). */
 const darkIconButton =
   "flex size-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10 disabled:opacity-60";
-
-type GalleryFile = { url: string; isPdf: boolean };
-
-export function NoteGallery({
-  noteId,
-  files,
-  baseName,
-  canEdit,
-}: {
-  noteId: string;
-  files: GalleryFile[];
-  /** Début du nom des fichiers téléchargés (« fiche-charles-sed »). */
-  baseName: string;
-  canEdit: boolean;
-}) {
-  const { open, show, hide, params } = useOverlay(VIEWER);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const items: DownloadItem[] = files.map((file, index) => ({
-    url: file.url,
-    name: noteFileName(baseName, index + 1, files.length, file.isPdf ? "pdf" : "jpg"),
-  }));
-  const images = files.filter((file) => !file.isPdf);
-  const imageItems = items.filter((_, index) => !files[index]?.isPdf);
-
-  const saveAll = async () => {
-    setSaving(true);
-    setError(null);
-    const result = await saveFiles(items, `${baseName}.zip`);
-    setSaving(false);
-    if (result === "failed")
-      setError("Le téléchargement a échoué. Vérifie ta connexion et réessaie.");
-  };
-
-  if (files.length === 0) return null;
-  const requested = Number(params.get("page") ?? 1);
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="-mx-4 flex [scrollbar-width:thin] gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
-        {files.map((file, index) =>
-          file.isPdf ? (
-            <a
-              key={file.url}
-              href={file.url}
-              target="_blank"
-              rel="noreferrer"
-              className="border-line flex min-h-12 shrink-0 items-center gap-2 self-start rounded-md border px-4 text-[15px]"
-            >
-              <IconFile size={18} />
-              Ouvrir le PDF
-            </a>
-          ) : (
-            <div key={file.url} className="flex shrink-0 flex-col gap-1">
-              <Thumbnail
-                item={items[index] ?? { url: file.url, name: "" }}
-                label={`Page ${index + 1}`}
-                onOpen={() => show({ page: String(index + 1) })}
-              />
-              {canEdit && files.length > 1 ? (
-                <RemovePageButton noteId={noteId} page={index + 1} />
-              ) : null}
-            </div>
-          ),
-        )}
-      </div>
-      <Button
-        variant="secondary"
-        className="self-start"
-        pending={saving}
-        onClick={() => void saveAll()}
-      >
-        <IconDownload size={18} />
-        {files.length > 1 ? `Tout télécharger (${files.length})` : "Télécharger"}
-      </Button>
-      {error ? <Notice>{error}</Notice> : null}
-
-      {open && images.length > 0 ? (
-        <Viewer
-          images={imageItems}
-          zipName={`${baseName}.zip`}
-          start={Math.min(Math.max(1, requested), imageItems.length) - 1}
-          onClose={() => hide(["page"])}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-/**
- * Vignette d'une page, de taille fixe (une feuille A4 en portrait) : rien ne
- * bouge pendant le chargement, et un chargeur montre que la photo arrive.
- */
-function Thumbnail({
-  item,
-  label,
-  onOpen,
-}: {
-  item: DownloadItem;
-  label: string;
-  onOpen: () => void;
-}) {
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={`Agrandir la ${label.toLowerCase()}`}
-      aria-busy={state === "loading"}
-      className={cx(
-        "border-line relative h-72 w-54 shrink-0 overflow-hidden rounded-md border sm:h-96 sm:w-72",
-        state === "ready" ? "bg-bg" : "bg-surface-2",
-      )}
-    >
-      {state === "loading" ? (
-        <span className="text-subtle absolute inset-0 flex animate-pulse items-center justify-center">
-          <Spinner />
-        </span>
-      ) : null}
-      {state === "failed" ? (
-        <span className="text-muted absolute inset-0 flex items-center justify-center p-3 text-center text-sm">
-          Image indisponible. Recharge la page.
-        </span>
-      ) : null}
-      {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé */}
-      <img
-        src={item.url}
-        alt={label}
-        loading="lazy"
-        onLoad={() => {
-          setState("ready");
-          // Prête à être enregistrée d'un geste (voir src/lib/files/save.ts).
-          void prefetchFile(item).catch(() => undefined);
-        }}
-        onError={() => setState("failed")}
-        className={cx(
-          "absolute inset-0 size-full object-contain transition-opacity duration-300",
-          state === "ready" ? "opacity-100" : "opacity-0",
-        )}
-      />
-    </button>
-  );
-}
 
 /** Agrandissement d'une page zoomée (largeur de la photo par rapport à l'écran). */
 const ZOOM = 2.5;
@@ -182,16 +33,22 @@ const DOUBLE_TAP_MS = 300;
  * - un changement de taille d'écran (téléphone tourné) qui laissait le défilement
  *   entre deux pages : la visionneuse se recale sur la page affichée.
  */
-function Viewer({
+export function PhotoViewer({
   images,
   zipName,
   start,
   onClose,
+  caption,
+  onRemovePage,
 }: {
   images: DownloadItem[];
   zipName: string;
   start: number;
   onClose: () => void;
+  /** Sous les photos : « Fiche de Charles », « Fiche anonyme ». */
+  caption?: string;
+  /** Auteur ou admin : retirer la page affichée (fiche de plusieurs pages). */
+  onRemovePage?: (index: number) => Promise<boolean>;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const indexRef = useRef(start);
@@ -201,6 +58,8 @@ function Viewer({
   const [index, setIndex] = useState(start);
   const [zoomed, setZoomed] = useState(false);
   const [saving, setSaving] = useState<"one" | "all" | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
     const element = track.current;
@@ -269,7 +128,44 @@ function Viewer({
         >
           {saving === "one" ? <Spinner /> : <IconDownload size={22} />}
         </button>
+        {onRemovePage && images.length > 1 ? (
+          <button
+            type="button"
+            aria-label="Retirer cette page de la fiche"
+            onClick={() => setConfirmRemove(true)}
+            className={darkIconButton}
+          >
+            <IconTrash size={20} />
+          </button>
+        ) : null}
       </div>
+      {confirmRemove && onRemovePage ? (
+        <div className="mx-3 mb-2 flex items-center gap-2 rounded-xl bg-white/10 p-2 pl-3 text-sm">
+          <span className="flex-1">Retirer la page {index + 1} de la fiche ?</span>
+          <button
+            type="button"
+            onClick={() => setConfirmRemove(false)}
+            className="min-h-11 rounded-lg px-3 text-white hover:bg-white/10"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            disabled={removing}
+            onClick={async () => {
+              setRemoving(true);
+              const done = await onRemovePage(index);
+              setRemoving(false);
+              setConfirmRemove(false);
+              if (done) onClose();
+            }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 font-medium text-black disabled:opacity-60"
+          >
+            {removing ? <Spinner /> : null}
+            Retirer
+          </button>
+        </div>
+      ) : null}
 
       <div className="relative min-h-0 flex-1">
         <div
@@ -354,6 +250,9 @@ function Viewer({
         ) : null}
       </div>
 
+      {caption ? (
+        <p className="shrink-0 pt-2 text-center text-[13px] text-white/75">{caption}</p>
+      ) : null}
       {images.length > 1 ? (
         <div className="flex shrink-0 justify-center px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <button

@@ -26,6 +26,7 @@ On te donne le début de la fiche (photo ou texte), la matière et la liste des 
 - Si la fiche correspond clairement au sujet d'une séance existante, choisis « existante » et donne son étiquette.
 - Sinon choisis « nouvelle ».
 - Dans tous les cas, propose un titre de séance court (3 à 8 mots) qui décrit le sujet de la fiche, comme un élève l'écrirait (ex. « Intégrales généralisées », « Grafcet : divergences en ET »).
+- Propose aussi un titre court pour la fiche elle-même (ce qu'elle contient : « TD 3 corrigé », « Cours : définition du Grafcet »).
 Ne recopie pas le contenu de la fiche.`;
 
 /**

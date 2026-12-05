@@ -21,7 +21,14 @@ export const UPLOAD = {
   maxImageWidthOrHeight: 2400,
   maxPdfBytes: 10 * 1024 * 1024,
   bucket: "notes",
+  /** Miniature fabriquée à l'envoi de chaque photo (éventails du salon). */
+  thumbnailMaxSide: 480,
+  thumbnailMaxMb: 0.08,
 } as const;
+
+/** Photos de profil : bucket privé, carré recadré dans le navigateur. */
+export const AVATAR_BUCKET = "avatars";
+export const AVATAR = { side: 256, maxMb: 0.12 } as const;
 
 /** Barème annoncé dans l'interface. La source de vérité est en base (déclencheurs). */
 export const POINTS_COPY = {
@@ -38,6 +45,10 @@ export const AI = {
   maxQuestionChars: 2000,
   /** Suggestions de séance par élève et par jour (lecture express de la 1re photo). */
   dailySessionSuggestions: 40,
+  /** « Réorganiser avec l'IA » (éditeur de texte) par élève et par jour. */
+  dailyTextReformats: 20,
+  /** Texte le plus long que l'IA accepte de réorganiser. */
+  maxReformatChars: 20_000,
   /** Messages d'historique renvoyés au modèle avec une nouvelle question. */
   historyMessages: 12,
 } as const;

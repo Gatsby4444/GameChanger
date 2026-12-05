@@ -1,13 +1,15 @@
 // Libellé des sources d'une section du cours IA : « fiche de Léo p. 2 · fiche d'Inès ».
 
-export type NoteLabelInfo = { authorName: string; isTeacherDoc: boolean };
+/** authorName null : fiche anonyme. */
+export type NoteLabelInfo = { authorName: string | null; isTeacherDoc: boolean };
 
 function elide(name: string): string {
   return /^[aeiouéèêàâîïôûhAEIOUÉÈÊÀÂÎÏÔÛH]/.test(name) ? `d'${name}` : `de ${name}`;
 }
 
 export function noteLabel(info: NoteLabelInfo): string {
-  return info.isTeacherDoc ? "polycopié du prof" : `fiche ${elide(info.authorName)}`;
+  if (info.isTeacherDoc) return "polycopié du prof";
+  return info.authorName === null ? "fiche anonyme" : `fiche ${elide(info.authorName)}`;
 }
 
 export function formatSources(

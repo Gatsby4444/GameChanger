@@ -36,6 +36,7 @@ async function Channel({ params }: { params: Params }) {
       sessions={sessions}
       initialChannelId={channelId}
       today={dayInTimeZone(new Date(), APP_TIME_ZONE)}
+      now={new Date().toISOString()}
     />
   );
 }

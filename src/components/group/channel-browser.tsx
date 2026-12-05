@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionWithNotes } from "@/lib/data/notes";
-import { NoteCard } from "@/components/notes/note-card";
+import { FicheFeed } from "@/components/notes/fiche-feed";
 import { AddNoteFlow, AddNoteTrigger } from "@/components/notes/add-note-flow";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { NewChannel } from "./channel-nav";
@@ -28,6 +28,7 @@ export function ChannelBrowser({
   sessions,
   initialChannelId,
   today,
+  now,
 }: {
   groupId: string;
   groupName: string;
@@ -35,6 +36,8 @@ export function ChannelBrowser({
   sessions: SessionWithNotes[];
   initialChannelId: string;
   today: string;
+  /** Instant de référence pour « il y a 2 h » (fourni par le serveur). */
+  now: string;
 }) {
   // Le salon affiché vient de l'adresse (qui change sans recharger la page).
   const pathname = usePathname();
@@ -156,15 +159,9 @@ export function ChannelBrowser({
                   <IconChevronRight size={16} />
                 </span>
               </Link>
-              {session.notes.length === 0 ? (
-                <p className="text-muted text-sm">Pas encore de fiche.</p>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {session.notes.map((note) => (
-                    <NoteCard key={note.id} note={note} groupId={groupId} />
-                  ))}
-                </div>
-              )}
+              <div className="-mx-4 lg:mx-0">
+                <FicheFeed fiches={session.notes} sessionTitle={session.title} now={now} />
+              </div>
             </section>
           ))}
         </div>

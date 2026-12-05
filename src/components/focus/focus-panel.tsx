@@ -38,7 +38,7 @@ export function FocusPanel({
   openSession,
   resumable,
 }: {
-  me: { id: string; firstName: string; visibility: FocusVisibility };
+  me: { id: string; firstName: string; visibility: FocusVisibility; avatarUrl: string | null };
   groups: FocusGroup[];
   openSession: {
     id: string;
@@ -231,6 +231,7 @@ export function FocusPanel({
       ? {
           user_id: me.id,
           name: me.firstName,
+          avatar_url: me.avatarUrl,
           status: "focus",
           started_at: new Date(running.startedAtMs).toISOString(),
           group_name: group.name,
@@ -405,7 +406,7 @@ export function FocusPanel({
           <ul className="flex flex-col gap-3">
             {people.map((person) => (
               <li key={person.user_id} className="flex items-center gap-3">
-                <Avatar name={person.name} online />
+                <Avatar name={person.name} src={person.avatar_url ?? null} online />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-medium">
                     {person.user_id === me.id ? `${person.name} (toi)` : person.name}

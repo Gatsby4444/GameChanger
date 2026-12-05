@@ -1,5 +1,5 @@
 import type { Course, CourseProgress } from "@/lib/data/course";
-import type { NoteCard } from "@/lib/data/notes";
+import type { Fiche } from "@/lib/data/notes";
 import { Markdown } from "@/components/markdown";
 import { formatSessionDate } from "@/lib/rules/time";
 import { formatSources, noteLabel } from "@/lib/rules/sources";
@@ -19,7 +19,7 @@ export function CourseView({
 }: {
   course: Course | null;
   progress: CourseProgress;
-  notes: NoteCard[];
+  notes: Fiche[];
   sessionDate: string;
   sessionId: string;
   isAdmin: boolean;

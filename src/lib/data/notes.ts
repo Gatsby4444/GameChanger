@@ -3,23 +3,37 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { UPLOAD } from "@/config/app";
+import { signAvatarPaths } from "./avatars";
+import { thumbnailPathOf } from "@/lib/rules/files";
 import type { Enums } from "@/lib/supabase/types";
 
-export type NoteCard = {
+/** Une page photo : miniature (salon, éventail) et grande photo (plein écran). */
+export type FichePage = { thumbUrl: string; fullUrl: string };
+
+/** Une fiche telle que l'élève la voit dans le salon (auteur caché si anonyme). */
+export type Fiche = {
   id: string;
   sessionId: string;
-  authorId: string;
-  authorName: string;
   source: Enums<"note_source">;
-  isTeacherDoc: boolean;
+  /** Titre de l'élève, sinon celui de l'IA, sinon null. */
+  title: string | null;
+  anonymous: boolean;
+  isMine: boolean;
+  /** Auteur ou admin : peut supprimer la fiche, retirer une page, relancer la lecture. */
+  canDelete: boolean;
+  /** Toujours null pour une fiche anonyme (la base ne le donne pas). */
+  authorName: string | null;
+  authorAvatarUrl: string | null;
   pageCount: number;
+  pages: FichePage[];
+  pdfUrl: string | null;
+  text: string | null;
   createdAt: string;
   status: Enums<"transcription_status">;
-  /** Type déterminé par l'IA (cours, exercice, brouillon, autre), null si inconnu. */
   contentKind: Enums<"note_content_kind"> | null;
+  isTeacherDoc: boolean;
   thanksCount: number;
   thankedByMe: boolean;
-  isMine: boolean;
 };
 
 export type SessionWithNotes = {
@@ -27,45 +41,94 @@ export type SessionWithNotes = {
   channelId: string;
   title: string;
   date: string;
-  notes: NoteCard[];
+  notes: Fiche[];
 };
 
-const NOTE_FIELDS =
-  "id, session_id, author_id, source, page_count, created_at, author:profiles!notes_author_id_fkey(first_name), transcription:note_transcriptions(status, content_kind, is_teacher_doc), note_thanks(user_id)" as const;
+const SIGNED_URL_SECONDS = 60 * 60;
 
-type NoteRow = {
-  id: string;
-  session_id: string;
-  author_id: string;
-  source: Enums<"note_source">;
-  page_count: number;
-  created_at: string;
-  author: { first_name: string | null } | null;
-  transcription: {
-    status: Enums<"transcription_status">;
-    content_kind: Enums<"note_content_kind"> | null;
-    is_teacher_doc: boolean;
-  } | null;
-  note_thanks: { user_id: string }[];
-};
+/**
+ * Fiches d'une classe (ou d'une séance) : lues par la fonction SQL qui cache
+ * l'auteur des fiches anonymes, puis les adresses signées des photos et des
+ * avatars, en UNE demande chacune. Polycopié du prof en premier dans chaque séance.
+ */
+export async function loadGroupFiches(groupId: string, sessionId?: string): Promise<Fiche[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_group_notes", {
+    p_group_id: groupId,
+    p_session_id: sessionId,
+  });
+  if (error) {
+    console.error("[notes] liste", error.code, error.message);
+    return [];
+  }
+  const rows = data ?? [];
 
-function toCard(row: NoteRow, userId: string): NoteCard {
-  return {
-    id: row.id,
-    sessionId: row.session_id,
-    authorId: row.author_id,
-    authorName: row.author?.first_name ?? "Élève",
-    source: row.source,
-    // Reconnu par l'IA à la lecture (provenance IA, rangé avec la transcription).
-    isTeacherDoc: row.transcription?.is_teacher_doc ?? false,
-    pageCount: row.page_count,
-    createdAt: row.created_at,
-    status: row.transcription?.status ?? "pending",
-    contentKind: row.transcription?.content_kind ?? null,
-    thanksCount: row.note_thanks.length,
-    thankedByMe: row.note_thanks.some((thanks) => thanks.user_id === userId),
-    isMine: row.author_id === userId,
-  };
+  const filePaths = rows.flatMap((row) =>
+    row.source === "photo"
+      ? row.storage_paths.flatMap((path) => [path, thumbnailPathOf(path)])
+      : row.storage_paths,
+  );
+  const avatarPaths = rows.flatMap((row) => (row.author_avatar ? [row.author_avatar] : []));
+  const [files, avatars] = await Promise.all([
+    signPaths(supabase, UPLOAD.bucket, filePaths),
+    signAvatarPaths(avatarPaths),
+  ]);
+
+  const fiches = rows.map((row): Fiche => {
+    const pages =
+      row.source === "photo"
+        ? row.storage_paths.flatMap((path) => {
+            const full = files.get(path);
+            if (!full) return [];
+            // Fiche déposée avant les miniatures : la grande photo sert de miniature.
+            return [{ fullUrl: full, thumbUrl: files.get(thumbnailPathOf(path)) ?? full }];
+          })
+        : [];
+    const pdfPath = row.source === "pdf" ? row.storage_paths[0] : undefined;
+    return {
+      id: row.id,
+      sessionId: row.session_id,
+      source: row.source,
+      title: row.title?.trim() || row.ai_title?.trim() || null,
+      anonymous: row.anonymous,
+      isMine: row.is_mine,
+      canDelete: row.can_delete,
+      authorName: row.author_name,
+      authorAvatarUrl: row.author_avatar ? (avatars.get(row.author_avatar) ?? null) : null,
+      pageCount: row.page_count,
+      pages,
+      pdfUrl: pdfPath ? (files.get(pdfPath) ?? null) : null,
+      text: row.text_content,
+      createdAt: row.created_at,
+      status: row.status,
+      contentKind: row.content_kind,
+      isTeacherDoc: row.is_teacher_doc,
+      thanksCount: row.thanks_count,
+      thankedByMe: row.thanked_by_me,
+    };
+  });
+  return [
+    ...fiches.filter((fiche) => fiche.isTeacherDoc),
+    ...fiches.filter((f) => !f.isTeacherDoc),
+  ];
+}
+
+async function signPaths(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  bucket: string,
+  paths: string[],
+): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  for (let start = 0; start < paths.length; start += 500) {
+    const { data } = await supabase.storage
+      .from(bucket)
+      .createSignedUrls(paths.slice(start, start + 500), SIGNED_URL_SECONDS);
+    for (const item of data ?? []) {
+      if (item.path && item.signedUrl && !item.error) urls.set(item.path, item.signedUrl);
+    }
+  }
+  return urls;
 }
 
 /**
@@ -74,31 +137,25 @@ function toCard(row: NoteRow, userId: string): NoteCard {
  * l'autre sans nouveau chargement.
  */
 export const listGroupSessions = cache(async (groupId: string): Promise<SessionWithNotes[]> => {
-  const user = await requireUser();
+  await requireUser();
   const supabase = await createClient();
-  const { data: sessions } = await supabase
-    .from("sessions")
-    .select("id, title, session_date, channel_id")
-    .eq("group_id", groupId)
-    .order("session_date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(300);
-  if (!sessions || sessions.length === 0) return [];
-  const { data: notes } = await supabase
-    .from("notes")
-    .select(NOTE_FIELDS)
-    .in(
-      "session_id",
-      sessions.map((session) => session.id),
-    )
-    .order("created_at", { ascending: true });
-  const bySession = new Map<string, NoteCard[]>();
-  for (const row of (notes ?? []) as NoteRow[]) {
-    const list = bySession.get(row.session_id) ?? [];
-    list.push(toCard(row, user.id));
-    bySession.set(row.session_id, list);
+  const [{ data: sessions }, fiches] = await Promise.all([
+    supabase
+      .from("sessions")
+      .select("id, title, session_date, channel_id")
+      .eq("group_id", groupId)
+      .order("session_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(300),
+    loadGroupFiches(groupId),
+  ]);
+  const bySession = new Map<string, Fiche[]>();
+  for (const fiche of fiches) {
+    const list = bySession.get(fiche.sessionId) ?? [];
+    list.push(fiche);
+    bySession.set(fiche.sessionId, list);
   }
-  return sessions.map((session) => ({
+  return (sessions ?? []).map((session) => ({
     id: session.id,
     channelId: session.channel_id,
     title: session.title,
@@ -115,7 +172,7 @@ export type SessionDetail = {
   date: string;
   channelId: string;
   groupId: string;
-  notes: NoteCard[];
+  notes: Fiche[];
 };
 
 export const getSessionDetail = cache(async (sessionId: string): Promise<SessionDetail | null> => {
@@ -127,12 +184,6 @@ export const getSessionDetail = cache(async (sessionId: string): Promise<Session
     .eq("id", sessionId)
     .maybeSingle();
   if (!session) return null;
-  const { data: notes } = await supabase
-    .from("notes")
-    .select(NOTE_FIELDS)
-    .eq("session_id", sessionId)
-    .order("created_at", { ascending: true });
-  const cards = ((notes ?? []) as NoteRow[]).map((row) => toCard(row, user.id));
   return {
     isMine: session.created_by === user.id,
     id: session.id,
@@ -140,56 +191,7 @@ export const getSessionDetail = cache(async (sessionId: string): Promise<Session
     date: session.session_date,
     channelId: session.channel_id,
     groupId: session.group_id,
-    // Polycopié du prof en premier, puis par ordre de dépôt.
-    notes: [
-      ...cards.filter((note) => note.isTeacherDoc),
-      ...cards.filter((note) => !note.isTeacherDoc),
-    ],
-  };
-});
-
-export type NoteDetail = NoteCard & {
-  groupId: string;
-  sessionTitle: string;
-  sessionDate: string;
-  channelId: string;
-  textContent: string | null;
-  /** Précisions de l'auteur pour l'IA. */
-  studentContext: string | null;
-  transcription: string | null;
-  files: { url: string; isPdf: boolean }[];
-};
-
-export const getNoteDetail = cache(async (noteId: string): Promise<NoteDetail | null> => {
-  const user = await requireUser();
-  const supabase = await createClient();
-  const { data: row } = await supabase
-    .from("notes")
-    .select(
-      `${NOTE_FIELDS}, group_id, text_content, student_context, storage_paths, session:sessions(title, session_date, channel_id)`,
-    )
-    .eq("id", noteId)
-    .maybeSingle();
-  if (!row || !row.session) return null;
-  const [{ data: transcription }, signed] = await Promise.all([
-    supabase.from("note_transcriptions").select("content_md").eq("note_id", noteId).maybeSingle(),
-    row.storage_paths.length > 0
-      ? supabase.storage.from(UPLOAD.bucket).createSignedUrls(row.storage_paths, 60 * 60)
-      : Promise.resolve({ data: [] as { signedUrl: string; path: string | null }[] }),
-  ]);
-  const files = (signed.data ?? []).flatMap((file) =>
-    file.signedUrl ? [{ url: file.signedUrl, isPdf: (file.path ?? "").endsWith(".pdf") }] : [],
-  );
-  return {
-    ...toCard(row as unknown as NoteRow, user.id),
-    groupId: row.group_id,
-    sessionTitle: row.session.title,
-    sessionDate: row.session.session_date,
-    channelId: row.session.channel_id,
-    textContent: row.text_content,
-    studentContext: row.student_context,
-    transcription: transcription?.content_md ?? null,
-    files,
+    notes: await loadGroupFiches(session.group_id, session.id),
   };
 });
 

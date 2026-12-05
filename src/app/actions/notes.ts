@@ -49,6 +49,8 @@ const NewNote = z.discriminatedUnion("source", [
     noteId: RowId,
     sessionId: RowId,
     context: z.string().trim().max(300).optional(),
+    title: z.string().trim().max(120).optional(),
+    anonymous: z.boolean().default(false),
     text: z.string().trim().min(20).max(50_000),
   }),
   z.object({
@@ -56,6 +58,8 @@ const NewNote = z.discriminatedUnion("source", [
     noteId: RowId,
     sessionId: RowId,
     context: z.string().trim().max(300).optional(),
+    title: z.string().trim().max(120).optional(),
+    anonymous: z.boolean().default(false),
     fileNames: z
       .array(z.string().regex(/^\d{1,2}\.(jpg|png|webp|pdf)$/))
       .min(1)
@@ -109,6 +113,8 @@ export async function createNoteAction(
     storage_paths: storagePaths,
     text_content: note.source === "text" ? note.text : null,
     student_context: context,
+    title: note.title || null,
+    anonymous: note.anonymous,
   });
   if (error) return fail(fromDatabaseError(error, "create_note"));
 

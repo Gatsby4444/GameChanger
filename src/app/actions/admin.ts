@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { fail, fromDatabaseError, ok, type ActionResult } from "@/lib/errors";
 import { removeNoteFiles } from "@/lib/storage";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { AVATAR_BUCKET } from "@/config/app";
 import { maybeGenerateCourse } from "@/lib/ai/course";
 import { transcribeNote } from "@/lib/ai/transcribe";
 import { invalidateAfterWrite } from "./_shared";
@@ -211,6 +213,26 @@ export async function removeNotePageAction(noteId: string, page: number): Promis
     await transcribeNote(noteId);
     if (note) await maybeGenerateCourse(note.session_id, { force: false });
   });
+  invalidateAfterWrite();
+  return ok(undefined);
+}
+
+/** Un admin retire la photo de profil d'un membre de sa classe (la base vérifie). */
+export async function removeMemberAvatarAction(
+  groupId: string,
+  userId: string,
+): Promise<ActionResult> {
+  await requireUser();
+  const parsed = z.object({ groupId: RowId, userId: RowId }).safeParse({ groupId, userId });
+  if (!parsed.success) return fail("invalid_input");
+  const supabase = await createClient();
+  const { data: path, error } = await supabase.rpc("remove_member_avatar", {
+    p_group_id: parsed.data.groupId,
+    p_user_id: parsed.data.userId,
+  });
+  if (error) return fail(fromDatabaseError(error, "remove_avatar"));
+  // Le fichier appartient au membre : seule la clé de service peut l'effacer.
+  if (path) await createAdminClient().storage.from(AVATAR_BUCKET).remove([path]);
   invalidateAfterWrite();
   return ok(undefined);
 }

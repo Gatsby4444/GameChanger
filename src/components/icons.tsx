@@ -192,3 +192,31 @@ export const IconDownload = (p: IconProps) => (
     <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
   </Icon>
 );
+export const IconChecklist = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="5" height="5" rx="1" />
+    <path d="M4.5 7.5l1 1 1.5-2" />
+    <rect x="3" y="14" width="5" height="5" rx="1" />
+    <path d="M11 7.5h10M11 16.5h10" />
+  </Icon>
+);
+export const IconListBullet = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="5" cy="7" r="1" fill="currentColor" />
+    <circle cx="5" cy="12" r="1" fill="currentColor" />
+    <circle cx="5" cy="17" r="1" fill="currentColor" />
+    <path d="M9 7h11M9 12h11M9 17h11" />
+  </Icon>
+);
+export const IconSparkle = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+    <path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" />
+  </Icon>
+);
+export const IconUndo = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 14L4 9l5-5" />
+    <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+  </Icon>
+);

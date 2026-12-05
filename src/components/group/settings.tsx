@@ -8,9 +8,11 @@ import {
   renameChannelAction,
   renameGroupAction,
   setMemberRoleAction,
+  removeMemberAvatarAction,
 } from "@/app/actions/admin";
 import { removeMemberAction } from "@/app/actions/groups";
 import type { ActionResult } from "@/lib/errors";
+import type { Member } from "@/lib/data/groups";
 import { Avatar, Badge, Button, Notice, TextInput } from "@/components/ui";
 import { IconChevronLeft, IconChevronRight, IconTrash } from "@/components/icons";
 
@@ -72,8 +74,6 @@ export function GroupNameForm({ groupId, name }: { groupId: string; name: string
   );
 }
 
-type Member = { userId: string; firstName: string; role: "admin" | "member" };
-
 export function MembersManager({
   groupId,
   members,
@@ -91,7 +91,7 @@ export function MembersManager({
       <ul className="divide-line border-line flex flex-col divide-y rounded-lg border">
         {members.map((member) => (
           <li key={member.userId} className="flex min-h-14 flex-wrap items-center gap-3 px-3 py-2">
-            <Avatar name={member.firstName} size={34} />
+            <Avatar name={member.firstName} src={member.avatarUrl} size={34} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">
                 {member.firstName}
@@ -122,6 +122,23 @@ export function MembersManager({
               >
                 {member.role === "admin" ? "Retirer admin" : "Nommer admin"}
               </Button>
+              {member.avatarUrl && member.userId !== meId ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={pending}
+                  pending={busy(`avatar:${member.userId}`)}
+                  onClick={() =>
+                    run(
+                      () => removeMemberAvatarAction(groupId, member.userId),
+                      undefined,
+                      `avatar:${member.userId}`,
+                    )
+                  }
+                >
+                  Retirer sa photo
+                </Button>
+              ) : null}
               {member.userId !== meId ? (
                 confirmRemove === member.userId ? (
                   <>

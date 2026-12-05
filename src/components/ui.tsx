@@ -266,22 +266,38 @@ export function PageSkeleton() {
   );
 }
 
-/** Initiale colorée d'un élève (pas de photo en V1). */
+/** Photo de profil d'un élève, ou son initiale s'il n'en a pas mis. */
 export function Avatar({
   name,
+  src = null,
   size = 36,
   online = false,
 }: {
   name: string;
+  /** Adresse signée de la photo de profil ; null = initiale. */
+  src?: string | null;
   size?: number;
   online?: boolean;
 }) {
   const initial = (name.trim()[0] ?? "?").toUpperCase();
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
-      <span className="bg-surface-2 text-ink flex size-full items-center justify-center rounded-full text-sm font-semibold">
-        {initial}
-      </span>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire du stockage privé
+        <img
+          src={src}
+          alt=""
+          className="bg-surface-2 size-full rounded-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <span
+          className="bg-surface-2 text-ink flex size-full items-center justify-center rounded-full font-semibold"
+          style={{ fontSize: Math.max(11, Math.round(size * 0.4)) }}
+        >
+          {initial}
+        </span>
+      )}
       {online ? (
         <span
           className="border-bg bg-focus absolute right-0 bottom-0 size-3 rounded-full border-2"

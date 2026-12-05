@@ -9,6 +9,8 @@ export type MyProfile = {
   email: string | null;
   firstName: string | null;
   focusVisibility: Enums<"focus_visibility">;
+  /** Chemin de la photo dans le stockage (null = pas de photo). */
+  avatarPath: string | null;
 };
 
 export const getMyProfile = cache(async (): Promise<MyProfile> => {
@@ -16,7 +18,7 @@ export const getMyProfile = cache(async (): Promise<MyProfile> => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("first_name, focus_visibility")
+    .select("first_name, focus_visibility, avatar_url")
     .eq("id", user.id)
     .maybeSingle();
   return {
@@ -24,6 +26,7 @@ export const getMyProfile = cache(async (): Promise<MyProfile> => {
     email: user.email,
     firstName: data?.first_name ?? null,
     focusVisibility: data?.focus_visibility ?? "class",
+    avatarPath: data?.avatar_url ?? null,
   };
 });
 

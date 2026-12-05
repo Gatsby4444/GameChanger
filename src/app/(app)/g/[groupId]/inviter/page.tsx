@@ -108,7 +108,7 @@ async function Invite({ params, searchParams }: { params: Params; searchParams: 
         <ul className="divide-line border-line flex flex-col divide-y rounded-lg border">
           {members.map((member) => (
             <li key={member.userId} className="flex min-h-14 items-center gap-3 px-3 py-2">
-              <Avatar name={member.firstName} size={34} />
+              <Avatar name={member.firstName} src={member.avatarUrl} size={34} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">
                   {member.firstName}
