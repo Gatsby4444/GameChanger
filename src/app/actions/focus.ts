@@ -23,7 +23,7 @@ export async function focusStartAction(
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("focus_start", {
     p_group_id: groupId,
-    p_channel_id: channelId,
+    p_channel_id: channelId ?? undefined,
   });
   const row = data?.[0];
   if (error || !row) return fail(fromDatabaseError(error, "focus_start"));
@@ -56,7 +56,7 @@ export async function focusStopAction(
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("focus_stop", {
     p_session_id: sessionId,
-    p_ended_at: endedAt,
+    p_ended_at: endedAt ?? undefined,
   });
   const row = data?.[0];
   if (error || !row) return fail(fromDatabaseError(error, "focus_stop"));

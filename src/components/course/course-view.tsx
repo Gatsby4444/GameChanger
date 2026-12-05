@@ -65,6 +65,20 @@ export function CourseView({
         </div>
       );
     }
+    if (progress.generationFailed) {
+      return (
+        <Card className="flex items-start gap-3 p-5">
+          <IconAlert className="text-warn-ink mt-0.5 shrink-0" />
+          <div>
+            <p className="font-medium">La génération du cours a échoué</p>
+            <p className="text-muted text-sm">
+              Un nouvel essai se lance tout seul dans quelques minutes, à la prochaine visite de la
+              séance. Les fiches restent consultables dans l&apos;onglet « Fiches ».
+            </p>
+          </div>
+        </Card>
+      );
+    }
     return (
       <Card className="flex items-center gap-3 p-5">
         <Spinner className="text-accent" />

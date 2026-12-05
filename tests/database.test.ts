@@ -71,7 +71,19 @@ describe("base de données (migrations rejouées dans PGlite)", () => {
     expect(await claim(s2)).toBe(false); // sous le seuil
     expect(await claim(s1)).toBe(true);
     expect(await claim(s1)).toBe(false); // génération en cours (bail)
-    await db.query("select public.release_course_generation($1)", [s1]);
+    // Échec de la génération : un membre de la classe le voit (et seulement lui).
+    await db.query("select public.release_course_generation($1, 'test_failure')", [s1]);
+    const failedFor = async (userId: string) => {
+      await db.exec(`set role authenticated; set request.jwt.claims = '{"sub":"${userId}"}';`);
+      const { rows } = await db.query<{ failed: boolean }>(
+        "select generation_failed as failed from public.session_course_progress($1)",
+        [s1],
+      );
+      await db.exec("reset role; reset request.jwt.claims;");
+      return rows[0]?.failed;
+    };
+    expect(await failedFor("00000000-0000-4000-a000-000000000001")).toBe(true);
+    expect(await failedFor("00000000-0000-4000-a000-0000000000ff")).toBe(false);
     expect(await claim(s1)).toBe(false); // moins de 10 min
     await db.query(
       "select public.insert_ai_course($1, '{}'::jsonb, array(select id from public.notes where session_id = $1), 'test')",

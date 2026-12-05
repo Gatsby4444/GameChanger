@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { publicEnv, supabaseServiceKey } from "@/lib/env";
-import type { Database } from "./database.types";
+import type { Database } from "./types";
 
 /**
  * Client « clé de service » : contourne la RLS. Réservé aux écritures que seul le

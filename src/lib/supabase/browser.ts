@@ -1,5 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
-import type { Database } from "./database.types";
+import type { Database } from "./types";
 
 let client: ReturnType<typeof createBrowserClient<Database>> | null = null;
 

@@ -1,90 +1,307 @@
-// Types de la base, au format produit par `supabase gen types typescript`.
-// ÉCRIT À LA MAIN le 2026-12-05 d'après supabase/migrations/ (la base n'existait
-// pas encore) : à régénérer avec `npm run db:types` dès que le projet Supabase
-// est lié, puis comparer le diff.
+// Types de la base, générés par `npm run db:types` depuis le projet Supabase lié.
+// Ne pas modifier à la main : régénérer après chaque migration.
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-type Rel = {
-  foreignKeyName: string;
-  columns: string[];
-  isOneToOne: boolean;
-  referencedRelation: string;
-  referencedColumns: string[];
-};
-
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "13.0.5";
+    PostgrestVersion: "17.1";
+  };
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
   public: {
     Tables: {
-      profiles: {
+      ai_courses: {
         Row: {
+          generated_at: string;
+          group_id: string;
           id: string;
-          first_name: string | null;
-          avatar_url: string | null;
-          focus_visibility: Database["public"]["Enums"]["focus_visibility"];
-          created_at: string;
+          model: string;
+          note_ids: string[];
+          notes_count: number;
+          payload: NonNullable<Json>;
+          session_id: string;
+          version: number;
         };
+        ComputedFields: never;
         Insert: {
-          id: string;
-          first_name?: string | null;
-          avatar_url?: string | null;
-          focus_visibility?: Database["public"]["Enums"]["focus_visibility"];
-          created_at?: string;
+          generated_at?: string;
+          group_id: string;
+          id?: string;
+          model: string;
+          note_ids: string[];
+          notes_count: number;
+          payload: NonNullable<Json>;
+          session_id: string;
+          version: number;
         };
         Update: {
-          first_name?: string | null;
-          avatar_url?: string | null;
-          focus_visibility?: Database["public"]["Enums"]["focus_visibility"];
+          generated_at?: string;
+          group_id?: string;
+          id?: string;
+          model?: string;
+          note_ids?: string[];
+          notes_count?: number;
+          payload?: NonNullable<Json>;
+          session_id?: string;
+          version?: number;
         };
-        Relationships: Rel[];
+        Relationships: [
+          {
+            foreignKeyName: "ai_courses_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_courses_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ai_messages: {
+        Row: {
+          content: string;
+          created_at: string;
+          group_id: string;
+          id: string;
+          role: Database["public"]["Enums"]["ai_role"];
+          session_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          created_at?: string;
+          group_id: string;
+          id?: string;
+          role: Database["public"]["Enums"]["ai_role"];
+          session_id: string;
+          user_id: string;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          group_id?: string;
+          id?: string;
+          role?: Database["public"]["Enums"]["ai_role"];
+          session_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_messages_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_messages_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "sessions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_messages_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      channels: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          group_id: string;
+          id: string;
+          name: string;
+          position: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          group_id: string;
+          id?: string;
+          name: string;
+          position?: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          group_id?: string;
+          id?: string;
+          name?: string;
+          position?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "channels_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "channels_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      course_generation_state: {
+        Row: {
+          last_error: string | null;
+          last_started_at: string | null;
+          lease_until: string | null;
+          session_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_error?: string | null;
+          last_started_at?: string | null;
+          lease_until?: string | null;
+          session_id: string;
+        };
+        Update: {
+          last_error?: string | null;
+          last_started_at?: string | null;
+          lease_until?: string | null;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "course_generation_state_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: true;
+            referencedRelation: "sessions";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       establishments: {
         Row: {
+          city: string;
+          created_at: string;
+          created_by: string | null;
           id: string;
           name: string;
-          city: string;
-          created_by: string | null;
-          created_at: string;
         };
+        ComputedFields: never;
         Insert: {
+          city: string;
+          created_at?: string;
+          created_by?: string | null;
           id?: string;
           name: string;
-          city: string;
-          created_by?: string | null;
+        };
+        Update: {
+          city?: string;
           created_at?: string;
-        };
-        Update: { name?: string; city?: string };
-        Relationships: Rel[];
-      };
-      groups: {
-        Row: {
-          id: string;
-          establishment_id: string;
-          name: string;
-          invite_code: string;
-          invite_token: string;
-          created_by: string | null;
-          created_at: string;
-        };
-        Insert: {
+          created_by?: string | null;
           id?: string;
-          establishment_id: string;
-          name: string;
-          invite_code: string;
-          invite_token: string;
-          created_by?: string | null;
-          created_at?: string;
+          name?: string;
         };
-        Update: { name?: string; invite_code?: string; invite_token?: string };
         Relationships: [
           {
-            foreignKeyName: "groups_establishment_id_fkey";
-            columns: ["establishment_id"];
+            foreignKeyName: "establishments_created_by_fkey";
+            columns: ["created_by"];
             isOneToOne: false;
-            referencedRelation: "establishments";
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      focus_sessions: {
+        Row: {
+          channel_id: string | null;
+          ended_at: string | null;
+          group_id: string;
+          id: string;
+          last_heartbeat_at: string;
+          points_awarded: number;
+          started_at: string;
+          user_id: string;
+          validated_seconds: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_id?: string | null;
+          ended_at?: string | null;
+          group_id: string;
+          id?: string;
+          last_heartbeat_at?: string;
+          points_awarded?: number;
+          started_at?: string;
+          user_id: string;
+          validated_seconds?: number;
+        };
+        Update: {
+          channel_id?: string | null;
+          ended_at?: string | null;
+          group_id?: string;
+          id?: string;
+          last_heartbeat_at?: string;
+          points_awarded?: number;
+          started_at?: string;
+          user_id?: string;
+          validated_seconds?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "focus_sessions_channel_id_fkey";
+            columns: ["channel_id"];
+            isOneToOne: false;
+            referencedRelation: "channels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "focus_sessions_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "focus_sessions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -92,17 +309,23 @@ export type Database = {
       group_members: {
         Row: {
           group_id: string;
-          user_id: string;
-          role: Database["public"]["Enums"]["member_role"];
           joined_at: string;
+          role: Database["public"]["Enums"]["member_role"];
+          user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           group_id: string;
-          user_id: string;
-          role?: Database["public"]["Enums"]["member_role"];
           joined_at?: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          user_id: string;
         };
-        Update: { role?: Database["public"]["Enums"]["member_role"] };
+        Update: {
+          group_id?: string;
+          joined_at?: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          user_id?: string;
+        };
         Relationships: [
           {
             foreignKeyName: "group_members_group_id_fkey";
@@ -120,88 +343,202 @@ export type Database = {
           },
         ];
       };
-      channels: {
+      groups: {
         Row: {
-          id: string;
-          group_id: string;
-          name: string;
-          position: number;
-          created_by: string | null;
           created_at: string;
-        };
-        Insert: {
-          id?: string;
-          group_id: string;
-          name: string;
-          position?: number;
-          created_by?: string | null;
-          created_at?: string;
-        };
-        Update: { name?: string; position?: number };
-        Relationships: Rel[];
-      };
-      sessions: {
-        Row: {
-          id: string;
-          group_id: string;
-          channel_id: string;
-          session_date: string;
-          title: string;
           created_by: string | null;
-          created_at: string;
+          establishment_id: string;
+          id: string;
+          invite_code: string;
+          invite_token: string;
+          name: string;
         };
+        ComputedFields: never;
         Insert: {
-          id?: string;
-          group_id?: string;
-          channel_id: string;
-          session_date: string;
-          title: string;
-          created_by?: string | null;
           created_at?: string;
+          created_by?: string | null;
+          establishment_id: string;
+          id?: string;
+          invite_code: string;
+          invite_token: string;
+          name: string;
         };
-        Update: { session_date?: string; title?: string };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          establishment_id?: string;
+          id?: string;
+          invite_code?: string;
+          invite_token?: string;
+          name?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "sessions_channel_id_fkey";
-            columns: ["channel_id"];
+            foreignKeyName: "groups_created_by_fkey";
+            columns: ["created_by"];
             isOneToOne: false;
-            referencedRelation: "channels";
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "groups_establishment_id_fkey";
+            columns: ["establishment_id"];
+            isOneToOne: false;
+            referencedRelation: "establishments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      note_thanks: {
+        Row: {
+          created_at: string;
+          group_id: string;
+          id: string;
+          note_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          group_id: string;
+          id?: string;
+          note_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          group_id?: string;
+          id?: string;
+          note_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "note_thanks_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "note_thanks_note_id_fkey";
+            columns: ["note_id"];
+            isOneToOne: false;
+            referencedRelation: "notes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "note_thanks_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      note_transcriptions: {
+        Row: {
+          attempts: number;
+          content_md: string | null;
+          error_code: string | null;
+          group_id: string;
+          model: string | null;
+          note_id: string;
+          started_at: string | null;
+          status: Database["public"]["Enums"]["transcription_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          content_md?: string | null;
+          error_code?: string | null;
+          group_id: string;
+          model?: string | null;
+          note_id: string;
+          started_at?: string | null;
+          status?: Database["public"]["Enums"]["transcription_status"];
+          updated_at?: string;
+        };
+        Update: {
+          attempts?: number;
+          content_md?: string | null;
+          error_code?: string | null;
+          group_id?: string;
+          model?: string | null;
+          note_id?: string;
+          started_at?: string | null;
+          status?: Database["public"]["Enums"]["transcription_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "note_transcriptions_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "note_transcriptions_note_id_fkey";
+            columns: ["note_id"];
+            isOneToOne: true;
+            referencedRelation: "notes";
             referencedColumns: ["id"];
           },
         ];
       };
       notes: {
         Row: {
-          id: string;
-          group_id: string;
-          session_id: string;
           author_id: string;
-          source: Database["public"]["Enums"]["note_source"];
-          is_teacher_doc: boolean;
-          storage_paths: string[];
-          page_count: number;
-          text_content: string | null;
           created_at: string;
-        };
-        Insert: {
-          id?: string;
-          group_id?: string;
+          group_id: string;
+          id: string;
+          is_teacher_doc: boolean;
+          page_count: number;
           session_id: string;
-          author_id: string;
           source: Database["public"]["Enums"]["note_source"];
-          is_teacher_doc?: boolean;
-          storage_paths?: string[];
-          page_count?: number;
-          text_content?: string | null;
-          created_at?: string;
+          storage_paths: string[];
+          text_content: string | null;
         };
-        Update: Record<string, never>;
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          created_at?: string;
+          group_id: string;
+          id?: string;
+          is_teacher_doc?: boolean;
+          page_count?: number;
+          session_id: string;
+          source: Database["public"]["Enums"]["note_source"];
+          storage_paths?: string[];
+          text_content?: string | null;
+        };
+        Update: {
+          author_id?: string;
+          created_at?: string;
+          group_id?: string;
+          id?: string;
+          is_teacher_doc?: boolean;
+          page_count?: number;
+          session_id?: string;
+          source?: Database["public"]["Enums"]["note_source"];
+          storage_paths?: string[];
+          text_content?: string | null;
+        };
         Relationships: [
           {
             foreignKeyName: "notes_author_id_fkey";
             columns: ["author_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notes_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
             referencedColumns: ["id"];
           },
           {
@@ -213,268 +550,401 @@ export type Database = {
           },
         ];
       };
-      note_transcriptions: {
+      points_ledger: {
         Row: {
-          note_id: string;
+          created_at: string;
+          focus_session_id: string | null;
           group_id: string;
-          status: Database["public"]["Enums"]["transcription_status"];
-          content_md: string | null;
-          model: string | null;
-          attempts: number;
-          error_code: string | null;
-          started_at: string | null;
-          updated_at: string;
+          id: number;
+          note_id: string | null;
+          points: number;
+          reason: Database["public"]["Enums"]["points_reason"];
+          thanks_id: string | null;
+          user_id: string;
         };
+        ComputedFields: never;
         Insert: {
-          note_id: string;
-          group_id?: string;
-          status?: Database["public"]["Enums"]["transcription_status"];
-          content_md?: string | null;
-          model?: string | null;
-          attempts?: number;
-          error_code?: string | null;
-          started_at?: string | null;
-          updated_at?: string;
+          created_at?: string;
+          focus_session_id?: string | null;
+          group_id: string;
+          id?: never;
+          note_id?: string | null;
+          points: number;
+          reason: Database["public"]["Enums"]["points_reason"];
+          thanks_id?: string | null;
+          user_id: string;
         };
         Update: {
-          status?: Database["public"]["Enums"]["transcription_status"];
-          content_md?: string | null;
-          model?: string | null;
-          error_code?: string | null;
-          updated_at?: string;
+          created_at?: string;
+          focus_session_id?: string | null;
+          group_id?: string;
+          id?: never;
+          note_id?: string | null;
+          points?: number;
+          reason?: Database["public"]["Enums"]["points_reason"];
+          thanks_id?: string | null;
+          user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "note_transcriptions_note_id_fkey";
-            columns: ["note_id"];
-            isOneToOne: true;
-            referencedRelation: "notes";
+            foreignKeyName: "points_ledger_focus_session_id_fkey";
+            columns: ["focus_session_id"];
+            isOneToOne: false;
+            referencedRelation: "focus_sessions";
             referencedColumns: ["id"];
           },
-        ];
-      };
-      note_thanks: {
-        Row: { id: string; note_id: string; group_id: string; user_id: string; created_at: string };
-        Insert: {
-          id?: string;
-          note_id: string;
-          group_id?: string;
-          user_id: string;
-          created_at?: string;
-        };
-        Update: Record<string, never>;
-        Relationships: [
           {
-            foreignKeyName: "note_thanks_note_id_fkey";
+            foreignKeyName: "points_ledger_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "points_ledger_note_id_fkey";
             columns: ["note_id"];
             isOneToOne: false;
             referencedRelation: "notes";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "points_ledger_thanks_id_fkey";
+            columns: ["thanks_id"];
+            isOneToOne: false;
+            referencedRelation: "note_thanks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "points_ledger_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
         ];
       };
-      ai_courses: {
+      profiles: {
         Row: {
+          avatar_url: string | null;
+          created_at: string;
+          first_name: string | null;
+          focus_visibility: Database["public"]["Enums"]["focus_visibility"];
           id: string;
-          group_id: string;
-          session_id: string;
-          version: number;
-          payload: Json;
-          notes_count: number;
-          note_ids: string[];
-          model: string;
-          generated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          id?: string;
-          group_id?: string;
-          session_id: string;
-          version: number;
-          payload: Json;
-          notes_count: number;
-          note_ids: string[];
-          model: string;
-          generated_at?: string;
-        };
-        Update: Record<string, never>;
-        Relationships: Rel[];
-      };
-      course_generation_state: {
-        Row: {
-          session_id: string;
-          last_started_at: string | null;
-          lease_until: string | null;
-          last_error: string | null;
-        };
-        Insert: {
-          session_id: string;
-          last_started_at?: string | null;
-          lease_until?: string | null;
-          last_error?: string | null;
+          avatar_url?: string | null;
+          created_at?: string;
+          first_name?: string | null;
+          focus_visibility?: Database["public"]["Enums"]["focus_visibility"];
+          id: string;
         };
         Update: {
-          last_started_at?: string | null;
-          lease_until?: string | null;
-          last_error?: string | null;
-        };
-        Relationships: Rel[];
-      };
-      ai_messages: {
-        Row: {
-          id: string;
-          group_id: string;
-          session_id: string;
-          user_id: string;
-          role: Database["public"]["Enums"]["ai_role"];
-          content: string;
-          created_at: string;
-        };
-        Insert: {
+          avatar_url?: string | null;
+          created_at?: string;
+          first_name?: string | null;
+          focus_visibility?: Database["public"]["Enums"]["focus_visibility"];
           id?: string;
+        };
+        Relationships: [];
+      };
+      sessions: {
+        Row: {
+          channel_id: string;
+          created_at: string;
+          created_by: string | null;
+          group_id: string;
+          id: string;
+          session_date: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          group_id: string;
+          id?: string;
+          session_date: string;
+          title: string;
+        };
+        Update: {
+          channel_id?: string;
+          created_at?: string;
+          created_by?: string | null;
           group_id?: string;
-          session_id: string;
-          user_id: string;
-          role: Database["public"]["Enums"]["ai_role"];
-          content: string;
-          created_at?: string;
-        };
-        Update: Record<string, never>;
-        Relationships: Rel[];
-      };
-      focus_sessions: {
-        Row: {
-          id: string;
-          user_id: string;
-          group_id: string;
-          channel_id: string | null;
-          started_at: string;
-          last_heartbeat_at: string;
-          ended_at: string | null;
-          validated_seconds: number;
-          points_awarded: number;
-        };
-        Insert: {
           id?: string;
-          user_id: string;
-          group_id: string;
-          channel_id?: string | null;
-          started_at?: string;
-          last_heartbeat_at?: string;
-          ended_at?: string | null;
-          validated_seconds?: number;
-          points_awarded?: number;
+          session_date?: string;
+          title?: string;
         };
-        Update: Record<string, never>;
-        Relationships: Rel[];
-      };
-      points_ledger: {
-        Row: {
-          id: number;
-          user_id: string;
-          group_id: string;
-          reason: Database["public"]["Enums"]["points_reason"];
-          points: number;
-          note_id: string | null;
-          thanks_id: string | null;
-          focus_session_id: string | null;
-          created_at: string;
-        };
-        Insert: {
-          user_id: string;
-          group_id: string;
-          reason: Database["public"]["Enums"]["points_reason"];
-          points: number;
-          note_id?: string | null;
-          thanks_id?: string | null;
-          focus_session_id?: string | null;
-          created_at?: string;
-        };
-        Update: Record<string, never>;
-        Relationships: Rel[];
+        Relationships: [
+          {
+            foreignKeyName: "sessions_channel_id_fkey";
+            columns: ["channel_id"];
+            isOneToOne: false;
+            referencedRelation: "channels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sessions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sessions_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
-    Views: { [_ in never]: never };
+    Views: {
+      [_ in never]: never;
+    };
     Functions: {
-      create_group: {
+      ai_questions_left: { Args: { p_daily_limit: number }; Returns: number };
+      claim_course_generation: {
+        Args: { p_force?: boolean; p_session_id: string };
+        Returns: boolean;
+      };
+      claim_transcription: { Args: { p_note_id: string }; Returns: boolean };
+      consume_ai_question: {
         Args: {
-          p_name: string;
-          p_establishment_id?: string | null;
-          p_establishment_name?: string | null;
-          p_establishment_city?: string | null;
+          p_content: string;
+          p_daily_limit: number;
+          p_session_id: string;
+          p_user_id: string;
         };
         Returns: string;
       };
-      join_group: { Args: { p_kind: string; p_value: string }; Returns: string };
-      regenerate_invite: { Args: { p_group_id: string }; Returns: undefined };
-      search_establishments: {
-        Args: { p_query: string };
-        Returns: { id: string; name: string; city: string; groups_count: number }[];
-      };
-      list_establishment_groups: {
-        Args: { p_establishment_id: string };
-        Returns: { id: string; name: string; member_count: number; is_member: boolean }[];
-      };
-      focus_start: {
-        Args: { p_group_id: string; p_channel_id?: string | null };
-        Returns: { id: string; started_at: string }[];
+      create_group: {
+        Args: {
+          p_establishment_city?: string;
+          p_establishment_id?: string;
+          p_establishment_name?: string;
+          p_name: string;
+        };
+        Returns: string;
       };
       focus_heartbeat: {
         Args: { p_session_id: string };
-        Returns: { validated_seconds: number; active: boolean }[];
+        Returns: {
+          active: boolean;
+          validated_seconds: number;
+        }[];
+      };
+      focus_start: {
+        Args: { p_channel_id?: string; p_group_id: string };
+        Returns: {
+          id: string;
+          started_at: string;
+        }[];
       };
       focus_stop: {
-        Args: { p_session_id: string; p_ended_at?: string | null };
-        Returns: { validated_seconds: number }[];
+        Args: { p_ended_at?: string; p_session_id: string };
+        Returns: {
+          validated_seconds: number;
+        }[];
       };
       group_focus_today: { Args: { p_group_id: string }; Returns: number };
-      my_points_total: { Args: never; Returns: number };
-      top_contributors: {
-        Args: { p_group_id: string };
-        Returns: { user_id: string; first_name: string | null; points: number; rank: number }[];
+      insert_ai_course: {
+        Args: {
+          p_model: string;
+          p_note_ids: string[];
+          p_payload: Json;
+          p_session_id: string;
+        };
+        Returns: number;
+      };
+      join_group: { Args: { p_kind: string; p_value: string }; Returns: string };
+      list_establishment_groups: {
+        Args: { p_establishment_id: string };
+        Returns: {
+          id: string;
+          is_member: boolean;
+          member_count: number;
+          name: string;
+        }[];
+      };
+      my_points_total: { Args: Record<PropertyKey, never>; Returns: number };
+      regenerate_invite: { Args: { p_group_id: string }; Returns: undefined };
+      release_course_generation: {
+        Args: { p_error?: string; p_session_id: string };
+        Returns: undefined;
+      };
+      search_establishments: {
+        Args: { p_query: string };
+        Returns: {
+          city: string;
+          groups_count: number;
+          id: string;
+          name: string;
+        }[];
       };
       session_course_progress: {
         Args: { p_session_id: string };
         Returns: {
+          generation_failed: boolean;
+          latest_generated_at: string;
+          latest_ready_at: string;
+          latest_version: number;
+          missing: number;
+          pending_count: number;
           ready_count: number;
           teacher_ready_count: number;
-          pending_count: number;
-          missing: number;
-          latest_version: number | null;
-          latest_generated_at: string | null;
-          latest_ready_at: string | null;
         }[];
       };
-      claim_course_generation: {
-        Args: { p_session_id: string; p_force?: boolean };
-        Returns: boolean;
+      top_contributors: {
+        Args: { p_group_id: string };
+        Returns: {
+          first_name: string;
+          points: number;
+          rank: number;
+          user_id: string;
+        }[];
       };
-      release_course_generation: {
-        Args: { p_session_id: string; p_error?: string | null };
-        Returns: undefined;
-      };
-      insert_ai_course: {
-        Args: { p_session_id: string; p_payload: Json; p_note_ids: string[]; p_model: string };
-        Returns: number;
-      };
-      claim_transcription: { Args: { p_note_id: string }; Returns: boolean };
-      consume_ai_question: {
-        Args: { p_user_id: string; p_session_id: string; p_content: string; p_daily_limit: number };
-        Returns: string | null;
-      };
-      ai_questions_left: { Args: { p_daily_limit: number }; Returns: number };
     };
     Enums: {
+      ai_role: "user" | "assistant";
       focus_visibility: "class" | "groups" | "nobody" | "contacts";
       member_role: "admin" | "member";
       note_source: "photo" | "pdf" | "text";
-      transcription_status: "pending" | "ready" | "unreadable" | "failed";
-      ai_role: "user" | "assistant";
       points_reason: "note_ready" | "thanks_received" | "focus";
+      transcription_status: "pending" | "ready" | "unreadable" | "failed";
     };
-    CompositeTypes: { [_ in never]: never };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
 };
 
-type PublicSchema = Database["public"];
-export type Tables<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Row"];
-export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"][T];
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      ai_role: ["user", "assistant"],
+      focus_visibility: ["class", "groups", "nobody", "contacts"],
+      member_role: ["admin", "member"],
+      note_source: ["photo", "pdf", "text"],
+      points_reason: ["note_ready", "thanks_received", "focus"],
+      transcription_status: ["pending", "ready", "unreadable", "failed"],
+    },
+  },
+} as const;

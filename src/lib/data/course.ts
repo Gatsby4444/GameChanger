@@ -11,6 +11,8 @@ export type CourseProgress = {
   pendingCount: number;
   missing: number;
   latestVersion: number | null;
+  /** La dernière génération du cours a échoué et aucune autre ne tourne. */
+  generationFailed: boolean;
 };
 
 export const getCourseProgress = cache(async (sessionId: string): Promise<CourseProgress> => {
@@ -22,6 +24,7 @@ export const getCourseProgress = cache(async (sessionId: string): Promise<Course
     pendingCount: row?.pending_count ?? 0,
     missing: row?.missing ?? 3,
     latestVersion: row?.latest_version ?? null,
+    generationFailed: row?.generation_failed ?? false,
   };
 });
 

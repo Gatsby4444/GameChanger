@@ -3,7 +3,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { UPLOAD } from "@/config/app";
-import type { Enums } from "@/lib/supabase/database.types";
+import type { Enums } from "@/lib/supabase/types";
 
 export type NoteCard = {
   id: string;

@@ -56,10 +56,12 @@ async function Channel({ params }: { params: Params }) {
           >
             Inviter
           </LinkButton>
-          <LinkButton href={addHref} className="hidden lg:inline-flex">
-            <IconPlus size={18} />
-            Ajouter mes notes
-          </LinkButton>
+          <div className="hidden lg:block">
+            <LinkButton href={addHref}>
+              <IconPlus size={18} />
+              Ajouter mes notes
+            </LinkButton>
+          </div>
         </div>
       </div>
 

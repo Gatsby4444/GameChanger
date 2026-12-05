@@ -5,7 +5,7 @@ import { FALLBACK, aiModel, getAnthropic } from "./client";
 import { COURSE_SYSTEM, buildCourseUserMessage, type CourseNoteInput } from "./prompts";
 import { CourseOutputSchema, toCoursePayload } from "./schemas";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import type { Json } from "@/lib/supabase/database.types";
+import type { Json } from "@/lib/supabase/types";
 
 export type ReadyNote = CourseNoteInput & { noteId: string };
 

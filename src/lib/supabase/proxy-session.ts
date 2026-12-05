@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import type { Database } from "./database.types";
+import type { Database } from "./types";
 
 /** Pages accessibles sans être connecté. */
 const PUBLIC_PATHS = ["/login", "/auth/"];

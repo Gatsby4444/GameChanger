@@ -26,9 +26,9 @@ export async function createGroupAction(
   const data = parsed.data;
   const { data: groupId, error } = await supabase.rpc("create_group", {
     p_name: data.name,
-    p_establishment_id: "establishmentId" in data ? data.establishmentId : null,
-    p_establishment_name: "establishmentName" in data ? data.establishmentName : null,
-    p_establishment_city: "establishmentCity" in data ? data.establishmentCity : null,
+    p_establishment_id: "establishmentId" in data ? data.establishmentId : undefined,
+    p_establishment_name: "establishmentName" in data ? data.establishmentName : undefined,
+    p_establishment_city: "establishmentCity" in data ? data.establishmentCity : undefined,
   });
   if (error || !groupId) return fail(fromDatabaseError(error, "create_group"));
   invalidateAfterWrite();

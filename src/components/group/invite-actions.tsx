@@ -1,14 +1,22 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { regenerateInviteAction, removeMemberAction } from "@/app/actions/groups";
 import { Button, Notice } from "@/components/ui";
 import { IconCheck, IconCopy, IconLink, IconRefresh } from "@/components/icons";
 
+const noSubscription = () => () => undefined;
+
 export function CopyLinkButton({ url, groupName }: { url: string; groupName: string }) {
   const [copied, setCopied] = useState(false);
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  // Le partage natif n'existe que dans certains navigateurs : décidé après
+  // l'affichage, pour que le serveur et le navigateur produisent le même HTML.
+  const canShare = useSyncExternalStore(
+    noSubscription,
+    () => typeof navigator.share === "function",
+    () => false,
+  );
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       <Button

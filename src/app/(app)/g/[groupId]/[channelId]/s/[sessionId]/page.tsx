@@ -57,7 +57,7 @@ async function Session({ params }: { params: Params }) {
     progress.missing === 0;
   if (behind) after(() => catchUpSession(sessionId));
 
-  const generating = progress.missing === 0 && course === null;
+  const generating = progress.missing === 0 && course === null && !progress.generationFailed;
   const addHref = `/g/${groupId}/${channelId}/ajouter?seance=${sessionId}`;
 
   return (

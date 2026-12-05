@@ -108,8 +108,12 @@ nouvelle, avec la date (✏️).*
   parfait à 390 px, puis s'élargit sur desktop (≥ 1024 px : salons à gauche, contenu
   au centre, panneau IA à droite).
 - **2026-12-05** — Hébergement **Vercel** ; backend **Supabase uniquement** (Auth,
-  Postgres, Storage, Realtime) dans un projet et une organisation Supabase dédiés
-  « VBA ». **Aucun autre serveur, rien sur le VPS** (il héberge NeoVibe, qui ne doit
+  Postgres, Storage, Realtime) ~~dans un projet et une organisation Supabase dédiés
+  « VBA »~~ ✏️ **2026-12-05, décision de Jay** : projet Supabase **GameChanger**
+  (`nyghfvwplplgmldvwkbi`, organisation « Horizon », région eu-west-1) ; projet Vercel
+  **workly** (équipe « Hiro's projects », https://workly-nu-one.vercel.app). Le compte
+  Supabase contient aussi **HappyLine** et **Kepler** : ne jamais les toucher.
+  **Aucun autre serveur, rien sur le VPS** (il héberge NeoVibe, qui ne doit
   pas être touché).
 - **2026-12-05** — IA via l'**API Anthropic**, appelée **uniquement côté serveur**
   (Route Handlers / Server Actions). La clé ne va jamais dans le navigateur. Modèle
@@ -166,7 +170,7 @@ nouvelle, avec la date (✏️).*
 | Serveur / API | Route Handlers + Server Actions Next.js ; `@supabase/ssr` (session + middleware) ; `@anthropic-ai/sdk` |
 | Base de données | Supabase : Postgres 17 + RLS, Storage (bucket privé `notes`), Realtime Presence ; migrations dans `supabase/migrations/*.sql` (CLI Supabase, `supabase/config.jsonc`) |
 | Hébergement | Vercel (déploiement depuis GitHub) ; projet Supabase cloud dédié |
-| Dépôt / CI | Git + GitHub **[À CONFIRMER : nom du dépôt, privé]** ; CI : à décider (Vercel build au minimum) |
+| Dépôt / CI | GitHub **Gatsby4444/GameChanger**, **public** (décision de Jay, 2026-12-05 : accès du jury), relié à Vercel (branche `main` = production) ; CI : build Vercel |
 | Appareil de test | Plusieurs téléphones Android et iOS (Chrome, Safari) + ordinateurs ; en dev, navigateur à 390 px puis ≥ 1024 px |
 
 **Environnement de dev** (installé le 2026-12-05) : Node 24 LTS via `nvm`

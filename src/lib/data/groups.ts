@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
-import type { Enums } from "@/lib/supabase/database.types";
+import type { Enums } from "@/lib/supabase/types";
 
 export type MyGroup = {
   id: string;
