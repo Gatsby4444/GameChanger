@@ -91,8 +91,10 @@ export type Database = {
           created_at: string;
           group_id: string;
           id: string;
+          is_copy: boolean;
           role: Database["public"]["Enums"]["ai_role"];
           session_id: string;
+          thread_id: string;
           user_id: string;
         };
         ComputedFields: never;
@@ -101,8 +103,10 @@ export type Database = {
           created_at?: string;
           group_id: string;
           id?: string;
+          is_copy?: boolean;
           role: Database["public"]["Enums"]["ai_role"];
           session_id: string;
+          thread_id: string;
           user_id: string;
         };
         Update: {
@@ -110,8 +114,10 @@ export type Database = {
           created_at?: string;
           group_id?: string;
           id?: string;
+          is_copy?: boolean;
           role?: Database["public"]["Enums"]["ai_role"];
           session_id?: string;
+          thread_id?: string;
           user_id?: string;
         };
         Relationships: [
@@ -130,10 +136,120 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "ai_messages_thread_id_fkey";
+            columns: ["thread_id"];
+            isOneToOne: false;
+            referencedRelation: "ai_threads";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "ai_messages_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ai_thread_useful: {
+        Row: {
+          created_at: string;
+          thread_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          thread_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          thread_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_thread_useful_thread_id_fkey";
+            columns: ["thread_id"];
+            isOneToOne: false;
+            referencedRelation: "ai_threads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_thread_useful_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ai_threads: {
+        Row: {
+          anonymous: boolean;
+          author_id: string;
+          created_at: string;
+          forked_from: string | null;
+          group_id: string;
+          hidden_at: string | null;
+          id: string;
+          session_id: string;
+          shared: boolean;
+          title: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          anonymous?: boolean;
+          author_id: string;
+          created_at?: string;
+          forked_from?: string | null;
+          group_id: string;
+          hidden_at?: string | null;
+          id?: string;
+          session_id: string;
+          shared?: boolean;
+          title?: string | null;
+        };
+        Update: {
+          anonymous?: boolean;
+          author_id?: string;
+          created_at?: string;
+          forked_from?: string | null;
+          group_id?: string;
+          hidden_at?: string | null;
+          id?: string;
+          session_id?: string;
+          shared?: boolean;
+          title?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_threads_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_threads_forked_from_fkey";
+            columns: ["forked_from"];
+            isOneToOne: false;
+            referencedRelation: "ai_threads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_threads_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_threads_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "sessions";
             referencedColumns: ["id"];
           },
         ];
@@ -747,12 +863,18 @@ export type Database = {
       claim_transcription: { Args: { p_note_id: string }; Returns: boolean };
       consume_ai_question: {
         Args: {
+          p_anonymous: boolean;
           p_content: string;
           p_daily_limit: number;
           p_session_id: string;
+          p_shared: boolean;
+          p_thread_id?: string;
           p_user_id: string;
         };
-        Returns: string;
+        Returns: {
+          message_id: string;
+          thread_id: string;
+        }[];
       };
       consume_ai_usage: {
         Args: {
@@ -791,6 +913,16 @@ export type Database = {
           validated_seconds: number;
         }[];
       };
+      fork_thread: { Args: { p_thread_id: string }; Returns: string };
+      get_thread_messages: {
+        Args: { p_thread_id: string };
+        Returns: {
+          content: string;
+          created_at: string;
+          id: string;
+          role: Database["public"]["Enums"]["ai_role"];
+        }[];
+      };
       group_focus_today: { Args: { p_group_id: string }; Returns: number };
       insert_ai_course: {
         Args: {
@@ -809,6 +941,25 @@ export type Database = {
           is_member: boolean;
           member_count: number;
           name: string;
+        }[];
+      };
+      list_session_threads: {
+        Args: { p_session_id: string; p_words?: string[] };
+        Returns: {
+          anonymous: boolean;
+          author_name: string;
+          first_question: string;
+          forked: boolean;
+          hidden: boolean;
+          id: string;
+          is_mine: boolean;
+          last_activity_at: string;
+          matches: number;
+          question_count: number;
+          shared: boolean;
+          title: string;
+          useful_by_me: boolean;
+          useful_count: number;
         }[];
       };
       merge_sessions: {
@@ -855,6 +1006,15 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_thread_hidden: {
+        Args: { p_hidden: boolean; p_thread_id: string };
+        Returns: undefined;
+      };
+      set_thread_visibility: {
+        Args: { p_anonymous: boolean; p_shared: boolean; p_thread_id: string };
+        Returns: undefined;
+      };
+      toggle_thread_useful: { Args: { p_thread_id: string }; Returns: boolean };
       top_contributors: {
         Args: { p_group_id: string };
         Returns: {

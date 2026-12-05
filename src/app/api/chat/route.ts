@@ -1,6 +1,7 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { RowId } from "@/lib/validation";
-import { AI } from "@/config/app";
+import { AI, CHAT } from "@/config/app";
 import { getCurrentUser } from "@/lib/auth";
 import { ERROR_MESSAGES, type ErrorCode } from "@/lib/errors";
 import { aiDailyQuestionLimit } from "@/lib/env";
@@ -12,6 +13,7 @@ import { loadReadyNotes } from "@/lib/ai/course";
 import { guardQuestion } from "@/lib/ai/guard";
 import { OFF_TOPIC_REPLY } from "@/lib/ai/prompts";
 import { CoursePayloadSchema, courseToMarkdown } from "@/lib/ai/schemas";
+import { maybeRetitleThread } from "@/lib/ai/thread-title";
 import { formatSessionDate } from "@/lib/rules/time";
 import type Anthropic from "@anthropic-ai/sdk";
 
@@ -19,7 +21,12 @@ export const maxDuration = 120;
 
 const Body = z.object({
   sessionId: RowId,
+  /** Absent = nouvelle question, donc nouveau module. */
+  threadId: RowId.nullish(),
   question: z.string().trim().min(1).max(AI.maxQuestionChars),
+  /** Réglages d'un NOUVEAU module (ignorés pour un module existant). */
+  shared: z.boolean().default(true),
+  anonymous: z.boolean().default(false),
 });
 
 function errorResponse(code: ErrorCode, status: number) {
@@ -27,9 +34,9 @@ function errorResponse(code: ErrorCode, status: number) {
 }
 
 /**
- * Chat IA sur une séance, en streaming. Ordre des vérifications : élève
- * connecté → séance visible (RLS = membre du groupe) → quota du jour (en base,
- * atomique) → réponse. Seul le serveur écrit dans ai_messages.
+ * Question à l'IA sur une séance, réponse en streaming. Ordre des vérifications :
+ * élève connecté → séance visible (RLS = membre de la classe) → module à lui et
+ * quota du jour (en base, atomique) → réponse. Seul le serveur écrit les messages.
  */
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -37,7 +44,7 @@ export async function POST(request: Request) {
 
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return errorResponse("invalid_input", 400);
-  const { sessionId, question } = parsed.data;
+  const { sessionId, question, shared, anonymous } = parsed.data;
 
   const supabase = await createClient();
   const { data: session } = await supabase
@@ -51,26 +58,46 @@ export async function POST(request: Request) {
   const notes = await loadReadyNotes(sessionId);
   if (notes.length === 0) return errorResponse("course_not_ready", 409);
 
-  const dailyLimit = aiDailyQuestionLimit(AI.defaultDailyQuestions);
-  const { data: history } = await db
-    .from("ai_messages")
-    .select("role, content")
-    .eq("user_id", user.id)
-    .eq("session_id", sessionId)
-    .order("created_at", { ascending: false })
-    .limit(AI.historyMessages);
-
-  const { data: messageId, error: quotaError } = await db.rpc("consume_ai_question", {
+  const { data: consumed, error: quotaError } = await db.rpc("consume_ai_question", {
     p_user_id: user.id,
     p_session_id: sessionId,
     p_content: question,
-    p_daily_limit: dailyLimit,
+    p_daily_limit: aiDailyQuestionLimit(AI.defaultDailyQuestions),
+    p_shared: shared,
+    p_anonymous: anonymous,
+    p_thread_id: parsed.data.threadId ?? undefined,
   });
   if (quotaError) {
+    if (quotaError.message === "not_found") return errorResponse("not_found", 404);
     console.error("[chat] quota", quotaError.code, quotaError.message);
     return errorResponse("unknown", 500);
   }
-  if (!messageId) return errorResponse("quota_exceeded", 429);
+  const granted = consumed?.[0];
+  if (!granted) return errorResponse("quota_exceeded", 429);
+  const threadId = granted.thread_id;
+
+  // Historique du module (copies comprises), sans la question qu'on vient d'enregistrer.
+  const { data: history } = await db
+    .from("ai_messages")
+    .select("id, role, content")
+    .eq("thread_id", threadId)
+    .neq("id", granted.message_id)
+    .order("created_at", { ascending: false })
+    .limit(AI.historyMessages);
+
+  const headers = {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store",
+    [CHAT.threadHeader]: threadId,
+  };
+  const saveAnswer = (content: string) =>
+    db.from("ai_messages").insert({
+      thread_id: threadId,
+      session_id: sessionId,
+      user_id: user.id,
+      role: "assistant",
+      content: content.slice(0, 30_000),
+    });
 
   // Garde-fou : une question sans rapport avec le cours reçoit une réponse fixe,
   // sans envoyer les fiches au grand modèle. Elle compte quand même dans le quota
@@ -84,15 +111,9 @@ export async function POST(request: Request) {
     previousQuestion,
   });
   if (verdict === "refused") {
-    await db.from("ai_messages").insert({
-      session_id: sessionId,
-      user_id: user.id,
-      role: "assistant",
-      content: OFF_TOPIC_REPLY,
-    });
-    return new Response(OFF_TOPIC_REPLY, {
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
-    });
+    await saveAnswer(OFF_TOPIC_REPLY);
+    after(() => maybeRetitleThread(threadId));
+    return new Response(OFF_TOPIC_REPLY, { headers });
   }
 
   const { data: course } = await db
@@ -118,6 +139,16 @@ export async function POST(request: Request) {
     .reverse()
     .map((message) => ({ role: message.role, content: message.content }));
   while (past.length > 0 && past[0]?.role !== "user") past.shift();
+
+  // Le titre se calcule une fois la réponse enregistrée (après la fin du flux).
+  let answerSaved: () => void = () => undefined;
+  const saved = new Promise<void>((resolve) => {
+    answerSaved = resolve;
+  });
+  after(async () => {
+    await saved;
+    await maybeRetitleThread(threadId);
+  });
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
@@ -147,24 +178,16 @@ export async function POST(request: Request) {
           answer = "Je ne peux pas répondre à cette question.";
           controller.enqueue(encoder.encode(answer));
         }
-        if (answer.trim()) {
-          await db.from("ai_messages").insert({
-            session_id: sessionId,
-            user_id: user.id,
-            role: "assistant",
-            content: answer.slice(0, 30_000),
-          });
-        }
+        if (answer.trim()) await saveAnswer(answer);
       } catch (error) {
         console.error("[chat] échec", error instanceof Error ? error.message : "unknown");
         controller.enqueue(encoder.encode(`\n\n${ERROR_MESSAGES.ai_unavailable}`));
       } finally {
+        answerSaved();
         controller.close();
       }
     },
   });
 
-  return new Response(body, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
-  });
+  return new Response(body, { headers });
 }

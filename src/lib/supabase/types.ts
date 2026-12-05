@@ -12,7 +12,13 @@ type GeneratedTables = PublicSchema["Tables"];
 
 /** Tables dont group_id est rempli par déclencheur. */
 type TriggerGroupTables =
-  "sessions" | "notes" | "note_transcriptions" | "note_thanks" | "ai_courses" | "ai_messages";
+  | "sessions"
+  | "notes"
+  | "note_transcriptions"
+  | "note_thanks"
+  | "ai_courses"
+  | "ai_messages"
+  | "ai_threads";
 
 type GroupFromTrigger<K extends TriggerGroupTables> = Omit<GeneratedTables[K], "Insert"> & {
   Insert: Omit<GeneratedTables[K]["Insert"], "group_id"> & { group_id?: never };

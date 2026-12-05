@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CourseView } from "@/components/course/course-view";
-import { ChatPanel } from "@/components/course/chat-panel";
+import { QuestionsPanel } from "@/components/course/questions-panel";
 import { SessionTabs } from "@/components/course/session-tabs";
 import { NoteCard } from "@/components/notes/note-card";
 import { EmptyState, LinkButton, PageSkeleton } from "@/components/ui";
@@ -13,7 +13,8 @@ import { requireReadyProfile } from "@/lib/data/gate";
 import { getGroup, listChannels } from "@/lib/data/groups";
 import { getSessionDetail, listChannelSessionOptions } from "@/lib/data/notes";
 import { SessionAdmin } from "@/components/course/session-admin";
-import { getCourseProgress, getLatestCourse, getMyChat } from "@/lib/data/course";
+import { getCourseProgress, getLatestCourse } from "@/lib/data/course";
+import { getQuestionsLeft, listSessionThreads } from "@/lib/data/threads";
 import { catchUpSession } from "@/lib/ai/jobs";
 import { formatSessionDate } from "@/lib/rules/time";
 
@@ -43,10 +44,11 @@ async function Session({ params }: { params: Params }) {
   const channel = channels.find((item) => item.id === channelId);
   if (!group || !channel || !session || session.channelId !== channelId) notFound();
 
-  const [progress, course, chat, sessionOptions] = await Promise.all([
+  const [progress, course, threads, questionsLeft, sessionOptions] = await Promise.all([
     getCourseProgress(sessionId),
     getLatestCourse(sessionId),
-    getMyChat(sessionId),
+    listSessionThreads(sessionId),
+    getQuestionsLeft(),
     listChannelSessionOptions(channelId),
   ]);
 
@@ -125,11 +127,12 @@ async function Session({ params }: { params: Params }) {
           </section>
         }
         chat={
-          <ChatPanel
+          <QuestionsPanel
             sessionId={sessionId}
-            initialMessages={chat.messages}
-            initialQuestionsLeft={chat.questionsLeft}
+            initialThreads={threads}
+            initialQuestionsLeft={questionsLeft}
             available={progress.readyCount > 0}
+            isAdmin={group.isAdmin}
           />
         }
       />

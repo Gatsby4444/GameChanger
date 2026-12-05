@@ -54,3 +54,11 @@ export const SUGGESTION = {
   imageTargetMb: 1.2,
   imageMaxBytes: 1_500_000,
 } as const;
+
+/** Échange entre le navigateur et la route /api/chat. */
+export const CHAT = {
+  /** En-tête de la réponse : le module dans lequel la question a été rangée. */
+  threadHeader: "X-Thread-Id",
+  /** Les « questions proches » se cherchent à partir de cette longueur de saisie. */
+  similarMinChars: 12,
+} as const;

@@ -205,37 +205,216 @@ begin
   if public.group_focus_today(v_group) < 30 then raise exception 'ÉCHEC : focus cumulé de la classe'; end if;
 end $$;
 
--- ---------------------------------------------------------------- quota de questions (fonction serveur)
+-- ---------------------------------------------------------------- modules de questions : quota et création (fonction serveur)
 reset role;
 do $$
-declare v_session uuid := current_setting('verif.session')::uuid;
+declare
+  v_session uuid := current_setting('verif.session')::uuid;
+  v_a uuid := 'aaaaaaaa-0000-4000-8000-000000000001';
+  v_b uuid := 'aaaaaaaa-0000-4000-8000-000000000002';
+  v_thread uuid;
+  v_private uuid;
+  v_a_thread uuid;
+  v_source uuid;
+  v_merge_thread uuid;
 begin
-  if public.consume_ai_question('aaaaaaaa-0000-4000-8000-000000000002', v_session, 'Q1', 2) is null
-     or public.consume_ai_question('aaaaaaaa-0000-4000-8000-000000000002', v_session, 'Q2', 2) is null then
-    raise exception 'ÉCHEC : quota refusé trop tôt';
+  -- B pose une 1re question : un module partagé et anonyme est créé.
+  select r.thread_id into v_thread
+  from public.consume_ai_question(v_b, v_session, 'Pourquoi le critère de Riemann ?', 2, true, true) r;
+  if v_thread is null then raise exception 'ÉCHEC : quota refusé trop tôt'; end if;
+  if (select r.thread_id from public.consume_ai_question(v_b, v_session, 'Et pour a = 1 ?', 2, true, false, v_thread) r)
+     is distinct from v_thread then
+    raise exception 'ÉCHEC : la 2e question ne rejoint pas son module';
   end if;
-  if public.consume_ai_question('aaaaaaaa-0000-4000-8000-000000000002', v_session, 'Q3', 2) is not null then
+  if exists (select 1 from public.consume_ai_question(v_b, v_session, 'Q3', 2, true, false)) then
     raise exception 'ÉCHEC : quota dépassé accepté';
   end if;
+  -- Personne n'écrit dans le module d'un autre.
+  begin
+    perform public.consume_ai_question(v_a, v_session, 'Intrus', 10, true, false, v_thread);
+    raise exception 'ÉCHEC : écrire dans le module d''un autre';
+  exception when no_data_found then null;
+  end;
+
+  -- Une séance à fusionner plus tard, avec un module.
+  insert into public.sessions (channel_id, session_date, title, created_by)
+  select channel_id, session_date, 'Doublon modules', v_b from public.sessions where id = v_session
+  returning id into v_source;
+  select r.thread_id into v_merge_thread
+  from public.consume_ai_question(v_b, v_source, 'Question à déplacer', 10, true, false) r;
+
+  -- Réponse de l'IA : sa séance est toujours celle du module, même si on en donne une autre.
+  insert into public.ai_messages (thread_id, session_id, user_id, role, content)
+  values (v_thread, v_source, v_b, 'assistant', 'Parce que l''intégrale converge si a > 1.');
+  if exists (select 1 from public.ai_messages where thread_id = v_thread and session_id <> v_session) then
+    raise exception 'ÉCHEC : un message rangé dans une autre séance que son module';
+  end if;
+
+  -- Un module privé de B, et un module partagé (non anonyme) de A.
+  select r.thread_id into v_private
+  from public.consume_ai_question(v_b, v_session, 'Question privée', 10, false, false) r;
+  select r.thread_id into v_a_thread
+  from public.consume_ai_question(v_a, v_session, 'Question d''Alice', 10, true, false) r;
+
+  perform set_config('verif.thread', v_thread::text, true);
+  perform set_config('verif.private_thread', v_private::text, true);
+  perform set_config('verif.a_thread', v_a_thread::text, true);
+  perform set_config('verif.merge_source', v_source::text, true);
+  perform set_config('verif.merge_thread', v_merge_thread::text, true);
 end $$;
 
--- Les fonctions serveur ne sont pas appelables par un élève.
+-- Les élèves n'ont aucun accès direct aux tables des modules : l'auteur d'un
+-- module anonyme n'est lisible par personne.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
-do $$ begin
+do $$
+declare
+  v_session uuid := current_setting('verif.session')::uuid;
+begin
   begin
-    perform public.consume_ai_question((select auth.uid()), current_setting('verif.session')::uuid, 'x', 1000);
+    perform 1 from public.ai_messages limit 1;
+    raise exception 'ÉCHEC : lecture directe des messages IA';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.ai_threads limit 1;
+    raise exception 'ÉCHEC : lecture directe des modules (et de leur auteur)';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.ai_thread_useful limit 1;
+    raise exception 'ÉCHEC : lecture directe des « Utile »';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.consume_ai_question((select auth.uid()), v_session, 'x', 1000, true, false);
     raise exception 'ÉCHEC : un élève appelle une fonction réservée au serveur';
   exception when insufficient_privilege then null;
   end;
-  -- Ses messages IA ne sont visibles que par lui.
-  if (select count(*) from public.ai_messages) <> 2 then raise exception 'ÉCHEC : B ne voit pas ses 2 questions'; end if;
+  -- B voit ses 2 modules de la séance et celui (partagé) de A.
+  if (select count(*) from public.list_session_threads(v_session)) <> 3
+     or (select count(*) from public.list_session_threads(v_session) l where l.is_mine) <> 2 then
+    raise exception 'ÉCHEC : modules visibles par leur auteur';
+  end if;
+  -- 4 questions posées aujourd'hui (la question refusée par le quota ne compte pas).
+  if public.ai_questions_left(30) <> 26 then raise exception 'ÉCHEC : questions restantes'; end if;
+  begin
+    perform public.toggle_thread_useful(current_setting('verif.thread')::uuid);
+    raise exception 'ÉCHEC : « Utile » sur son propre module';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.set_thread_hidden(current_setting('verif.a_thread')::uuid, true);
+    raise exception 'ÉCHEC : un membre masque un module';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.set_thread_visibility(current_setting('verif.a_thread')::uuid, false, true);
+    raise exception 'ÉCHEC : changer la visibilité du module d''un autre';
+  exception when no_data_found then null;
+  end;
+end $$;
+
+-- A (admin) : ne voit pas le module privé de B ; le module anonyme ne dit pas qui l'a écrit.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+declare
+  v_session uuid := current_setting('verif.session')::uuid;
+  v_thread uuid := current_setting('verif.thread')::uuid;
+  v_row record;
+  v_fork uuid;
+begin
+  if (select count(*) from public.list_session_threads(v_session)) <> 2 then
+    raise exception 'ÉCHEC : un module privé est visible par la classe';
+  end if;
+  select * into v_row from public.list_session_threads(v_session) l where l.id = v_thread;
+  if v_row.author_name is not null or v_row.is_mine or not v_row.anonymous or v_row.question_count <> 2
+     or v_row.first_question <> 'Pourquoi le critère de Riemann ?' then
+    raise exception 'ÉCHEC : module anonyme (auteur visible ou résumé faux)';
+  end if;
+  if exists (select 1 from public.get_thread_messages(current_setting('verif.private_thread')::uuid)) then
+    raise exception 'ÉCHEC : lire les messages d''un module privé';
+  end if;
+  if (select count(*) from public.get_thread_messages(v_thread)) <> 3 then
+    raise exception 'ÉCHEC : messages d''un module partagé';
+  end if;
+
+  -- Recherche par mots, sans accents ni majuscules.
+  if not exists (select 1 from public.list_session_threads(v_session, array['CRITERE', 'zzz']) l where l.id = v_thread) then
+    raise exception 'ÉCHEC : recherche sans accents';
+  end if;
+  if exists (select 1 from public.list_session_threads(v_session, array['zzzz'])) then
+    raise exception 'ÉCHEC : recherche trop large';
+  end if;
+
+  -- « Utile » : une fois, compté.
+  if not public.toggle_thread_useful(v_thread) then raise exception 'ÉCHEC : « Utile »'; end if;
+  select * into v_row from public.list_session_threads(v_session) l where l.id = v_thread;
+  if v_row.useful_count <> 1 or not v_row.useful_by_me then raise exception 'ÉCHEC : compte des « Utile »'; end if;
+
+  -- Continuer de mon côté : copie privée, hors quota (A a posé 1 question aujourd'hui).
+  v_fork := public.fork_thread(v_thread);
+  if (select count(*) from public.get_thread_messages(v_fork)) <> 3 or public.ai_questions_left(30) <> 29 then
+    raise exception 'ÉCHEC : continuer de mon côté (copie ou quota)';
+  end if;
+  select * into v_row from public.list_session_threads(v_session) l where l.id = v_fork;
+  if not v_row.is_mine or v_row.shared or not v_row.forked or v_row.question_count <> 2 then
+    raise exception 'ÉCHEC : le module copié doit être à moi et privé';
+  end if;
+  begin
+    perform public.fork_thread(v_fork);
+    raise exception 'ÉCHEC : continuer son propre module';
+  exception when invalid_parameter_value then null;
+  end;
+
+  -- Masquer (admin) : B ne verra plus le module de A ; l'admin le voit encore.
+  perform public.set_thread_hidden(current_setting('verif.a_thread')::uuid, true);
+  perform public.set_thread_hidden(v_thread, true);
+  if not (select l.hidden from public.list_session_threads(v_session) l where l.id = v_thread) then
+    raise exception 'ÉCHEC : un admin ne voit plus le module masqué';
+  end if;
+  if public.toggle_thread_useful(v_thread) then raise exception 'ÉCHEC : retirer « Utile »'; end if;
+end $$;
+
+-- B : son module masqué reste visible pour lui ; celui de A ne l'est plus.
+-- Il lève l'anonymat : son prénom apparaît pour la classe.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$
+declare
+  v_session uuid := current_setting('verif.session')::uuid;
+begin
+  if (select count(*) from public.list_session_threads(v_session)) <> 2
+     or not (select l.hidden from public.list_session_threads(v_session) l where l.id = current_setting('verif.thread')::uuid) then
+    raise exception 'ÉCHEC : module masqué (auteur ou autre membre)';
+  end if;
+  perform public.set_thread_visibility(current_setting('verif.thread')::uuid, true, false);
 end $$;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 do $$ begin
-  if exists (select 1 from public.ai_messages) then raise exception 'ÉCHEC : un élève lit les questions d''un autre'; end if;
+  if (select l.author_name from public.list_session_threads(current_setting('verif.session')::uuid) l
+      where l.id = current_setting('verif.thread')::uuid) is distinct from 'Bruno' then
+    raise exception 'ÉCHEC : prénom de l''auteur d''un module non anonyme';
+  end if;
 end $$;
 
+-- C (hors de la classe) : rien.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$ begin
+  if exists (select 1 from public.list_session_threads(current_setting('verif.session')::uuid))
+     or exists (select 1 from public.get_thread_messages(current_setting('verif.thread')::uuid)) then
+    raise exception 'ÉCHEC : un non-membre lit les modules';
+  end if;
+  begin
+    perform public.fork_thread(current_setting('verif.thread')::uuid);
+    raise exception 'ÉCHEC : un non-membre recopie un module';
+  exception when no_data_found then null;
+  end;
+  begin
+    perform public.toggle_thread_useful(current_setting('verif.thread')::uuid);
+    raise exception 'ÉCHEC : un non-membre dit « Utile »';
+  exception when no_data_found then null;
+  end;
+end $$;
 
 -- ---------------------------------------------------------------- rôle admin
 set local role authenticated;
@@ -321,6 +500,22 @@ do $$ begin
     raise exception 'ÉCHEC : un non-membre retire une page';
   exception when no_data_found then null;
   end;
+end $$;
+
+-- Fusion de séances : les modules suivent (B est désormais admin).
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$ begin
+  perform public.merge_sessions(current_setting('verif.merge_source')::uuid, current_setting('verif.session')::uuid);
+end $$;
+reset role;
+do $$ begin
+  if (select session_id from public.ai_threads where id = current_setting('verif.merge_thread')::uuid)
+       <> current_setting('verif.session')::uuid
+     or exists (select 1 from public.ai_messages m join public.ai_threads t on t.id = m.thread_id
+                where m.session_id <> t.session_id) then
+    raise exception 'ÉCHEC : les modules ne suivent pas la fusion de séances';
+  end if;
 end $$;
 
 reset role;

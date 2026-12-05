@@ -29,6 +29,8 @@ export const ERROR_MESSAGES = {
   course_not_ready: "Il faut plus de fiches lisibles pour générer le cours.",
   course_too_soon: "Le cours vient d'être généré. Réessaie dans une minute.",
   focus_session_not_found: "Cette session de focus est terminée.",
+  cannot_mark_own_thread: "Tu ne peux pas marquer « Utile » ta propre question.",
+  cannot_fork_own_thread: "C'est déjà ta question : continue-la directement.",
   not_found: "Introuvable : la page a peut-être été supprimée.",
   unknown: "Une erreur est survenue. Réessaie.",
 } as const;
@@ -58,6 +60,9 @@ const DATABASE_CODES = new Set<ErrorCode>([
   "focus_session_not_found",
   "last_admin",
   "invalid_page",
+  "cannot_mark_own_thread",
+  "cannot_fork_own_thread",
+  "not_found",
 ]);
 
 /**
