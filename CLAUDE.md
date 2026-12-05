@@ -73,6 +73,10 @@
   vides à organiser ; ≠ Kartable : contenu générique ; ≠ Forest : pas de contenu).
 - **Modèle économique** : hors sujet pour l'instant (consigne de Jay, 2026-12-05) ;
   la V1 est gratuite. Ne pas en tenir compte dans les choix.
+- **Objectif actuel (Jay, 2026-12-05)** : un MVP pour une **démo fiable à un concours**, pas
+  une mise en production. Ne pas freiner une fonctionnalité pour des raisons juridiques
+  (RGPD, mineurs…) et **ne plus en parler** à Jay. La sécurité technique (RLS, règles au
+  serveur) reste, parce qu'elle garantit que la démo est juste.
 - **Équipe** : Jay tranche les décisions produit ; Claude développe.
 
 ## Grille de décision

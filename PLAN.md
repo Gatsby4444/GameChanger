@@ -190,3 +190,14 @@ pas de défilement pour régler quelque chose, retour immédiat à chaque touche
 Simplifié : la fiche détaillée reste une page à part (elle charge des photos signées) ;
 Focus, Groupes et Profil restent trois pages (barre du bas).
 
+# Fiches visibles, éditeur, photos de profil (maquette validée par Jay, 2026-12-05)
+
+| Chantier | État |
+|---|---|
+| Salon : fiches en éventail, PDF titrés, texte « Lire la suite », plein écran, menu « ⋯ » ; page fiche supprimée | ✅ en ligne |
+| Fiches anonymes (auteur caché en base) et titre de fiche | ✅ en ligne (migration `20261205214540`) |
+| Miniatures à l'envoi + rattrapage | ✅ |
+| Éditeur façon Notes + « Réorganiser avec l'IA » | ✅ en ligne |
+| Photos de profil (fiches, membres, focus) | ✅ en ligne |
+| Accueil + amis | ⏳ en cours (propositions acceptées par Jay : identifiant @, statut focus seul visible, fil fiches / cours / questions) |
+
