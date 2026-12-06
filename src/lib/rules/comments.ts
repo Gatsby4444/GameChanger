@@ -3,6 +3,7 @@
 // par la base ; ici on ne fait que présenter ce qu'elle a renvoyé.
 
 import type { Enums } from "@/lib/supabase/types";
+import type { ReactionSummary } from "./reactions";
 
 /** Un commentaire tel que la base le renvoie (prénom absent pour l'auteur anonyme). */
 export type CommentData = {
@@ -20,6 +21,7 @@ export type CommentData = {
   replyToAnonymous: boolean;
   /** J'ai dit « Ça m'a aidé » (visible seulement par moi). */
   helpedMe: boolean;
+  reactions: ReactionSummary;
 };
 
 /** Un fil : un commentaire de tête et ses réponses (un seul niveau, comme Instagram). */

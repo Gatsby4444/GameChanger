@@ -28,6 +28,7 @@ function comment(
     replyToName: null,
     replyToAnonymous: false,
     helpedMe: false,
+    reactions: { counts: {}, mine: null },
     ...extra,
   };
 }

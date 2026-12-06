@@ -244,3 +244,9 @@ export const IconEyeOff = (p: IconProps) => (
     <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
   </Icon>
 );
+export const IconSmilePlus = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20.6 10.2A9 9 0 1 1 13.8 3.2" />
+    <path d="M8.5 14.5a4.2 4.2 0 0 0 7 0M9 9.5v.01M15 9.5v.01M19 2.5v5M16.5 5h5" />
+  </Icon>
+);

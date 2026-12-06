@@ -2,6 +2,8 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { signAvatarPaths } from "./avatars";
+import { loadReactions } from "./reactions";
+import { NO_REACTIONS, type ReactionSummary } from "@/lib/rules/reactions";
 
 // Chat des matières et état des pastilles : lus par les fonctions SQL (qui
 // tiennent les droits : toute la classe lit, seuls ceux qui ont rejoint
@@ -44,6 +46,7 @@ export type ChatMessage = {
   authorAvatarUrl: string | null;
   isMine: boolean;
   canDelete: boolean;
+  reactions: ReactionSummary;
 };
 
 /** Messages d'un chat, du plus ANCIEN au plus récent (les `limit` derniers avant `before`). */
@@ -64,9 +67,13 @@ export async function loadChatMessages(
     return null;
   }
   const rows = data ?? [];
-  const avatars = await signAvatarPaths(
-    rows.flatMap((row) => (row.author_avatar ? [row.author_avatar] : [])),
-  );
+  const [avatars, reactions] = await Promise.all([
+    signAvatarPaths(rows.flatMap((row) => (row.author_avatar ? [row.author_avatar] : []))),
+    loadReactions(
+      "message",
+      rows.map((row) => row.id),
+    ),
+  ]);
   return rows
     .map((row) => ({
       id: row.id,
@@ -76,6 +83,7 @@ export async function loadChatMessages(
       authorAvatarUrl: row.author_avatar ? (avatars.get(row.author_avatar) ?? null) : null,
       isMine: row.is_mine,
       canDelete: row.can_delete,
+      reactions: reactions.get(row.id) ?? NO_REACTIONS,
     }))
     .reverse();
 }

@@ -19,6 +19,7 @@ import { Menu, MenuItem, ScreenBar, iconButtonClass } from "@/components/overlay
 import { useAutoGrow } from "@/components/use-auto-grow";
 import { Avatar, Button, Notice, Spinner, cx, inputClass } from "@/components/ui";
 import { IconArrowUp, IconChevronLeft, IconMore } from "@/components/icons";
+import { ReactionPicker, ReactionPills, useReaction } from "@/components/reactions/reactions";
 
 // Chat d'une matière : toute la classe le lit ; il faut le rejoindre pour écrire
 // et avoir les pastilles. Menu « ⋯ » : membres, couper les pastilles, quitter.
@@ -306,11 +307,8 @@ export function ChannelChat({
                 now={loadedAt}
                 selected={selected === message.id}
                 deleting={busy === message.id}
-                onSelect={() =>
-                  message.canDelete
-                    ? setSelected((value) => (value === message.id ? null : message.id))
-                    : undefined
-                }
+                onSelect={() => setSelected((value) => (value === message.id ? null : message.id))}
+                onPicked={() => setSelected(null)}
                 onDelete={() => void remove(message)}
               />
             ))
@@ -385,6 +383,7 @@ function ChatBubble({
   selected,
   deleting,
   onSelect,
+  onPicked,
   onDelete,
 }: {
   message: ChatMessage;
@@ -392,39 +391,56 @@ function ChatBubble({
   selected: boolean;
   deleting: boolean;
   onSelect: () => void;
+  onPicked: () => void;
   onDelete: () => void;
 }) {
   const when = formatRelative(new Date(message.createdAt), new Date(now));
+  const { summary, touch, burst } = useReaction("message", message.id, message.reactions);
+  const align = message.isMine ? "end" : "start";
+  // Toucher une bulle (comme un appui long sur Messenger) ouvre la rangée d'emojis.
+  const picker = selected ? (
+    <ReactionPicker
+      mine={summary.mine}
+      onPick={(emoji) => {
+        touch(emoji);
+        onPicked();
+      }}
+      className={message.isMine ? "origin-bottom-right" : "origin-bottom-left"}
+    />
+  ) : null;
+  const pills = <ReactionPills summary={summary} onTouch={touch} burst={burst} align={align} />;
   const bubble = (
     <button
       type="button"
       onClick={onSelect}
       className={cx(
-        "rounded-2xl px-3 py-2 text-left text-[15px] leading-snug break-words whitespace-pre-wrap",
+        "cursor-pointer rounded-2xl px-3 py-2 text-left text-[15px] leading-snug break-words whitespace-pre-wrap transition-transform active:scale-[0.97]",
         message.isMine ? "bg-accent text-on-accent" : "bg-surface",
-        message.canDelete ? "cursor-pointer" : "cursor-default",
       )}
     >
       {message.body}
     </button>
   );
-  const deleteButton = selected ? (
-    <button
-      type="button"
-      onClick={onDelete}
-      disabled={deleting}
-      className="inline-flex min-h-9 items-center gap-1.5 text-[13px] font-semibold text-red-700"
-    >
-      {deleting ? <Spinner /> : null}
-      Supprimer le message
-    </button>
-  ) : null;
+  const deleteButton =
+    selected && message.canDelete ? (
+      <button
+        type="button"
+        onClick={onDelete}
+        disabled={deleting}
+        className="inline-flex min-h-9 items-center gap-1.5 text-[13px] font-semibold text-red-700"
+      >
+        {deleting ? <Spinner /> : null}
+        Supprimer le message
+      </button>
+    ) : null;
 
   if (message.isMine) {
     return (
       <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
         <p className="text-muted px-1 text-[12px]">Toi · {when}</p>
+        {picker}
         {bubble}
+        {pills}
         {deleteButton}
       </div>
     );
@@ -436,7 +452,9 @@ function ChatBubble({
         <p className="text-muted px-1 text-[12px]">
           {message.authorName ?? "Un élève"} · {when}
         </p>
+        {picker}
         {bubble}
+        {pills}
         {deleteButton}
       </div>
     </div>

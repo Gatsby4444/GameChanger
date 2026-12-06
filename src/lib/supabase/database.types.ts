@@ -1306,6 +1306,76 @@ export type Database = {
           },
         ];
       };
+      reactions: {
+        Row: {
+          comment_id: string | null;
+          created_at: string;
+          emoji: string;
+          group_id: string;
+          id: string;
+          message_id: string | null;
+          note_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment_id?: string | null;
+          created_at?: string;
+          emoji: string;
+          group_id: string;
+          id?: string;
+          message_id?: string | null;
+          note_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          comment_id?: string | null;
+          created_at?: string;
+          emoji?: string;
+          group_id?: string;
+          id?: string;
+          message_id?: string | null;
+          note_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reactions_comment_id_fkey";
+            columns: ["comment_id"];
+            isOneToOne: false;
+            referencedRelation: "note_comments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reactions_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reactions_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "channel_messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reactions_note_id_fkey";
+            columns: ["note_id"];
+            isOneToOne: false;
+            referencedRelation: "notes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reactions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       reward_items: {
         Row: {
           class_level: number | null;
@@ -1825,6 +1895,15 @@ export type Database = {
           user_id: string;
         }[];
       };
+      list_reactions: {
+        Args: { p_ids: string[]; p_kind: string };
+        Returns: {
+          emoji: string;
+          mine: boolean;
+          target_id: string;
+          total: number;
+        }[];
+      };
       list_session_threads: {
         Args: { p_session_id: string; p_words?: string[] };
         Returns: {
@@ -1977,6 +2056,10 @@ export type Database = {
           p_role: Database["public"]["Enums"]["member_role"];
           p_user_id: string;
         };
+        Returns: undefined;
+      };
+      set_reaction: {
+        Args: { p_emoji: string; p_id: string; p_kind: string };
         Returns: undefined;
       };
       set_thread_hidden: {

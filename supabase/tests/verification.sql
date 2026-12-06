@@ -1311,6 +1311,59 @@ begin
   if v_rows <> 0 then raise exception 'ÉCHEC : un élève change le thème d''un autre'; end if;
 end $$;
 
+-- Réactions (emojis de la mascotte) : une par élève et par élément, modifiable ;
+-- un non-membre ne lit ni n'écrit rien ; aucune écriture directe dans la table.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated"}';
+do $$
+declare
+  v_note uuid := 'cccccccc-0000-4000-8000-000000000001';
+  v_msg uuid;
+  v_n integer;
+begin
+  select id into v_msg from public.list_channel_messages(current_setting('verif.chat')::uuid) limit 1;
+  perform public.set_reaction('note', v_note, 'wow');
+  perform public.set_reaction('note', v_note, 'top');
+  select count(*) into v_n from public.list_reactions('note', array[v_note]);
+  if v_n <> 1 or not exists (
+    select 1 from public.list_reactions('note', array[v_note]) where emoji = 'top' and total = 1 and mine
+  ) then
+    raise exception 'ÉCHEC : changer de réaction ne remplace pas l''ancienne';
+  end if;
+  perform public.set_reaction('note', v_note, null);
+  if exists (select 1 from public.list_reactions('note', array[v_note])) then
+    raise exception 'ÉCHEC : retirer sa réaction ne la retire pas';
+  end if;
+  perform public.set_reaction('comment', current_setting('verif.h1')::uuid, 'adore');
+  perform public.set_reaction('message', v_msg, 'merci');
+  if not exists (select 1 from public.list_reactions('message', array[v_msg]) where emoji = 'merci') then
+    raise exception 'ÉCHEC : réaction sur un message du chat';
+  end if;
+  begin
+    perform public.set_reaction('note', v_note, 'licorne');
+    raise exception 'ÉCHEC : emoji inconnu accepté';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.reactions (group_id, user_id, note_id, emoji)
+    values (current_setting('verif.group')::uuid, (select auth.uid()), v_note, 'cool');
+    raise exception 'ÉCHEC : écriture directe dans reactions';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('verif.msg', v_msg::text, true);
+end $$;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$ begin
+  if exists (select 1 from public.list_reactions('comment', array[current_setting('verif.h1')::uuid]))
+    or exists (select 1 from public.list_reactions('message', array[current_setting('verif.msg')::uuid])) then
+    raise exception 'ÉCHEC : un non-membre lit les réactions';
+  end if;
+  begin
+    perform public.set_reaction('note', 'cccccccc-0000-4000-8000-000000000001', 'wow');
+    raise exception 'ÉCHEC : un non-membre réagit';
+  exception when no_data_found then null;
+  end;
+end $$;
+
 reset role;
 select 'TOUTES LES VÉRIFICATIONS PASSENT' as resultat;
 rollback;

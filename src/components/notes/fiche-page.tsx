@@ -19,6 +19,7 @@ import { useAutoGrow } from "@/components/use-auto-grow";
 import { Avatar, Button, Notice, Spinner, cx, inputClass } from "@/components/ui";
 import { IconArrowUp, IconCheck, IconChevronLeft, IconClose } from "@/components/icons";
 import { FicheBody, FicheHeader } from "./fiche-parts";
+import { Reactions } from "@/components/reactions/reactions";
 
 // Page d'une fiche (maquette validée par Jay) : la fiche en haut, telle qu'au
 // salon, et ses commentaires dessous, comme sous un post Instagram. Réponses sur
@@ -152,6 +153,9 @@ export function FichePage({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto pt-2 pb-4">
         <FicheHeader fiche={fiche} now={now} />
         <FicheBody fiche={fiche} sessionTitle={sessionTitle} onOpenPage={onOpenPage} />
+        <div className="mx-4 mt-1 lg:mx-0">
+          <Reactions kind="note" id={fiche.id} initial={fiche.reactions} />
+        </div>
 
         <section
           aria-label="Commentaires"
@@ -347,6 +351,9 @@ function CommentItem({
           {mention ? <span className="text-accent">{mention} </span> : null}
           {comment.body}
         </p>
+        <div className="mt-1">
+          <Reactions kind="comment" id={comment.id} initial={comment.reactions} size="sm" />
+        </div>
         <div className="flex flex-wrap items-center gap-x-3">
           <button
             type="button"

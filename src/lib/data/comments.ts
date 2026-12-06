@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth";
 import type { CommentData } from "@/lib/rules/comments";
 import type { Enums } from "@/lib/supabase/types";
 import { signAvatarPaths } from "./avatars";
+import { loadReactions } from "./reactions";
+import { NO_REACTIONS } from "@/lib/rules/reactions";
 
 // Commentaires d'une fiche et Activité de l'élève : lus par les fonctions SQL
 // (qui tiennent les droits et l'anonymat), puis photos de profil signées en UNE
@@ -18,9 +20,13 @@ export async function loadNoteComments(noteId: string): Promise<CommentData[] | 
     return null;
   }
   const rows = data ?? [];
-  const avatars = await signAvatarPaths(
-    rows.flatMap((row) => (row.author_avatar ? [row.author_avatar] : [])),
-  );
+  const [avatars, reactions] = await Promise.all([
+    signAvatarPaths(rows.flatMap((row) => (row.author_avatar ? [row.author_avatar] : []))),
+    loadReactions(
+      "comment",
+      rows.map((row) => row.id),
+    ),
+  ]);
   return rows.map((row) => ({
     id: row.id,
     parentId: row.parent_id,
@@ -35,6 +41,7 @@ export async function loadNoteComments(noteId: string): Promise<CommentData[] | 
     replyToName: row.reply_to_name,
     replyToAnonymous: row.reply_to_anonymous,
     helpedMe: row.helped_me,
+    reactions: reactions.get(row.id) ?? NO_REACTIONS,
   }));
 }
 

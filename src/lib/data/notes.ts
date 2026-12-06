@@ -6,6 +6,8 @@ import { UPLOAD } from "@/config/app";
 import { signAvatarPaths } from "./avatars";
 import { thumbnailPathOf } from "@/lib/rules/files";
 import type { Enums } from "@/lib/supabase/types";
+import { NO_REACTIONS, type ReactionSummary } from "@/lib/rules/reactions";
+import { loadReactions } from "./reactions";
 
 /** Une page photo : miniature (salon, éventail) et grande photo (plein écran). */
 export type FichePage = { thumbUrl: string; fullUrl: string };
@@ -35,6 +37,7 @@ export type Fiche = {
   thanksCount: number;
   thankedByMe: boolean;
   commentCount: number;
+  reactions: ReactionSummary;
 };
 
 export type SessionWithNotes = {
@@ -71,9 +74,13 @@ export async function loadGroupFiches(groupId: string, sessionId?: string): Prom
       : row.storage_paths,
   );
   const avatarPaths = rows.flatMap((row) => (row.author_avatar ? [row.author_avatar] : []));
-  const [files, avatars] = await Promise.all([
+  const [files, avatars, reactions] = await Promise.all([
     signPaths(supabase, UPLOAD.bucket, filePaths),
     signAvatarPaths(avatarPaths),
+    loadReactions(
+      "note",
+      rows.map((row) => row.id),
+    ),
   ]);
 
   const fiches = rows.map((row): Fiche => {
@@ -108,6 +115,7 @@ export async function loadGroupFiches(groupId: string, sessionId?: string): Prom
       thanksCount: row.thanks_count,
       thankedByMe: row.thanked_by_me,
       commentCount: row.comment_count,
+      reactions: reactions.get(row.id) ?? NO_REACTIONS,
     };
   });
   return [

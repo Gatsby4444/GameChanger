@@ -5,6 +5,7 @@ import type { Fiche } from "@/lib/data/notes";
 import { removeNotePageAction } from "@/app/actions/admin";
 import { noteFileBase } from "@/lib/rules/files";
 import { commentCountLabel } from "@/lib/rules/comments";
+import { Reactions } from "@/components/reactions/reactions";
 import { useOverlay } from "@/components/overlay";
 import { IconChat } from "@/components/icons";
 import { FicheBody, FicheHeader, downloadItems } from "./fiche-parts";
@@ -94,14 +95,17 @@ function FicheItem({
     <article className="border-surface-2 border-t py-3 first:border-t-0">
       <FicheHeader fiche={fiche} now={now} onOpen={onOpenFiche} />
       <FicheBody fiche={fiche} sessionTitle={sessionTitle} onOpenPage={onOpenPage} />
-      <button
-        type="button"
-        onClick={onOpenFiche}
-        className="text-muted hover:text-ink mx-4 mt-1 inline-flex min-h-11 items-center gap-1.5 text-[14px] lg:mx-0"
-      >
-        <IconChat size={18} />
-        {commentCountLabel(fiche.commentCount)}
-      </button>
+      <div className="mx-4 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 lg:mx-0">
+        <Reactions kind="note" id={fiche.id} initial={fiche.reactions} />
+        <button
+          type="button"
+          onClick={onOpenFiche}
+          className="text-muted hover:text-ink inline-flex min-h-11 items-center gap-1.5 text-[14px]"
+        >
+          <IconChat size={18} />
+          {commentCountLabel(fiche.commentCount)}
+        </button>
+      </div>
     </article>
   );
 }
