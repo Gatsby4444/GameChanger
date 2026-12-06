@@ -71,19 +71,19 @@ export function ClassLevelAndQuest({
         </p>
       </section>
 
-      <section className="rounded-[14px] bg-[#fff7ed] p-3">
+      <section className="bg-streak-soft-from rounded-[14px] p-3">
         <div className="flex justify-between gap-2 text-[13px]">
           <span className="font-bold">
             Quête de la semaine : {Math.floor(progress.questTarget / 3600)} h de focus ensemble
           </span>
-          <span className="shrink-0 font-bold text-[#9a3412] tabular-nums">
+          <span className="text-streak-strong shrink-0 font-bold tabular-nums">
             {Math.floor(progress.questProgress / 3600)} h{" "}
             {String(Math.floor((progress.questProgress % 3600) / 60)).padStart(2, "0")}
           </span>
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#fde2c8]">
+        <div className="bg-streak-track mt-2 h-2 overflow-hidden rounded-full">
           <div
-            className="h-full rounded-full bg-[#ff6b1a]"
+            className="bg-streak h-full rounded-full"
             style={{ width: `${Math.round(Math.min(1, questFraction) * 100)}%` }}
           />
         </div>
@@ -93,7 +93,7 @@ export function ClassLevelAndQuest({
           </div>
         ) : null}
         {progress.questClaimed ? (
-          <p className="mt-2 text-[13px] font-bold text-[#0b6b35]">Ton mot plié est ouvert.</p>
+          <p className="text-focus-ink mt-2 text-[13px] font-bold">Ton mot plié est ouvert.</p>
         ) : done ? (
           <button
             type="button"
@@ -105,7 +105,7 @@ export function ClassLevelAndQuest({
             Ouvrir mon mot plié
           </button>
         ) : (
-          <p className="mt-2 text-[12px] text-[#7c2d12]">
+          <p className="text-streak-ink mt-2 text-[12px]">
             Réussie : un mot plié pour chaque élève de la classe.
           </p>
         )}
@@ -134,9 +134,9 @@ export function ClassRewards({ rewards }: { rewards: ClassReward[] }) {
               className={cx(
                 "flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold",
                 reward.unlocked
-                  ? "bg-[#12a150] text-white"
+                  ? "bg-focus text-bg"
                   : isNext
-                    ? "bg-accent text-white"
+                    ? "bg-accent text-on-accent"
                     : "bg-surface-2",
               )}
             >
@@ -151,7 +151,7 @@ export function ClassRewards({ rewards }: { rewards: ClassReward[] }) {
             <span
               className={cx(
                 "shrink-0 text-[12px] font-bold",
-                reward.unlocked ? "text-[#0b6b35]" : isNext ? "text-accent" : "",
+                reward.unlocked ? "text-focus-ink" : isNext ? "text-accent" : "",
               )}
             >
               {reward.unlocked ? "Débloqué" : isNext ? "Prochaine" : null}

@@ -21,7 +21,7 @@ import { IconChecklist, IconListBullet, IconSparkle, IconUndo } from "@/componen
 // Le texte est gardé en Markdown : c'est ce que le salon affiche et ce que l'IA lit.
 
 const toolButton =
-  "flex size-11 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-surface aria-pressed:bg-ink aria-pressed:text-white disabled:opacity-40";
+  "flex size-11 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-surface aria-pressed:bg-accent aria-pressed:text-on-accent disabled:opacity-40";
 
 export function NotesEditor({
   initialMarkdown,
@@ -208,7 +208,7 @@ function Toolbar({
                   aria-pressed={editor.isActive(mark)}
                   onClick={() => run()}
                   className={cx(
-                    "border-line aria-pressed:bg-ink flex min-h-11 items-center justify-center rounded-md border text-[15px] aria-pressed:text-white",
+                    "border-line aria-pressed:bg-accent aria-pressed:text-on-accent flex min-h-11 items-center justify-center rounded-md border text-[15px]",
                     style,
                   )}
                 >

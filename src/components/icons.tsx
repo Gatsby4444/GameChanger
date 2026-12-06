@@ -250,3 +250,10 @@ export const IconSmilePlus = (p: IconProps) => (
     <path d="M8.5 14.5a4.2 4.2 0 0 0 7 0M9 9.5v.01M15 9.5v.01M19 2.5v5M16.5 5h5" />
   </Icon>
 );
+/** Mode « Auto » : un disque moitié plein, moitié vide (suit le téléphone). */
+export const IconAutoMode = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" />
+  </Icon>
+);

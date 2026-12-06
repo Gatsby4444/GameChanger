@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { AppNav, AppNavView } from "@/components/app-nav";
 import { PresenceBeat } from "@/components/presence/presence-beat";
 import { ThemeSync } from "@/components/theme/theme-sync";
-import { getMyColorTheme } from "@/lib/data/profile";
+import { getMyAppearance } from "@/lib/data/profile";
 
 // Coquille des pages connectées : statique (aucune lecture de session ici),
 // donc affichée instantanément ; chaque page lit l'élève dans un <Suspense>.
@@ -21,8 +21,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Aligne l'appareil sur le thème du compte (lu à part : la coquille reste statique). */
+/** Aligne l'appareil sur le thème et le mode du compte (lus à part : la coquille reste statique). */
 async function AccountTheme() {
-  const theme = await getMyColorTheme();
-  return theme ? <ThemeSync theme={theme} /> : null;
+  const appearance = await getMyAppearance();
+  return appearance ? <ThemeSync theme={appearance.theme} mode={appearance.mode} /> : null;
 }

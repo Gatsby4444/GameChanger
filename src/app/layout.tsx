@@ -4,7 +4,7 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 import { ServiceWorker } from "@/components/pwa/install";
 import { APP_NAME } from "@/config/app";
-import { DEFAULT_THEME, THEME_STATUS_COLORS, themeBootScript } from "@/lib/rules/themes";
+import { themeBootScript } from "@/lib/rules/themes";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -22,8 +22,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // Remplacée au démarrage par la couleur du thème de l'élève (themeBootScript).
-  themeColor: THEME_STATUS_COLORS[DEFAULT_THEME],
+  // Pas de themeColor ici : la balise est créée et tenue par themeBootScript seul.
+  // Rendue par Next, elle était redessinée après chaque action serveur et
+  // reprenait la couleur du Lagon clair (barre d'état fausse jusqu'au rechargement).
   viewportFit: "cover",
 };
 
@@ -33,8 +34,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // data-theme est posé par le script avant le premier dessin : le serveur ne le
-    // connaît pas (la coquille reste statique), d'où suppressHydrationWarning.
+    // data-theme, data-mode et data-scheme sont posés par le script avant le premier
+    // dessin : le serveur ne les connaît pas (la coquille reste statique), d'où
+    // suppressHydrationWarning.
     <html lang="fr" className={inter.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript() }} />

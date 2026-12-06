@@ -124,11 +124,14 @@ export function FlowsHome({ flows, classes }: { flows: MyFlows; classes: ClassCa
       {/* La série. */}
       <section
         className="flex items-center gap-4 rounded-[18px] p-4"
-        style={{ background: "linear-gradient(135deg, #fff1e8, #ffe2cc)" }}
+        style={{
+          background:
+            "linear-gradient(135deg, var(--color-streak-soft-from), var(--color-streak-soft-to))",
+        }}
       >
         <FlameArt item={progress.flameItem} size={64} animated dim={!progress.todayActive} />
         <div className="min-w-0 flex-1">
-          <p className="text-[22px] leading-tight font-extrabold text-[#7c2d12]">
+          <p className="text-streak-ink text-[22px] leading-tight font-extrabold">
             {progress.streak > 0 ? `${daysLabel(progress.streak)} de suite` : "Lance ta série"}
           </p>
           <ol className="mt-2 flex gap-1.5" aria-label="Cette semaine">
@@ -144,18 +147,19 @@ export function FlowsHome({ flows, classes }: { flows: MyFlows; classes: ClassCa
                 }
                 className={cx(
                   "flex size-7 items-center justify-center rounded-full text-[11px] font-bold",
-                  day.state === "active" && "bg-[#ff6b1a] text-white",
+                  day.state === "active" && "bg-streak text-white",
                   day.state === "frozen" && "bg-[#9ad0ff] text-[#0b3d91]",
-                  day.state === "today" && "border-2 border-dashed border-[#ff9a5c] text-[#c2410c]",
-                  day.state === "missed" && "bg-white/70 text-[#9a6a4a]",
-                  day.state === "future" && "bg-white/50 text-[#c8a48a]",
+                  day.state === "today" &&
+                    "border-streak text-streak-strong border-2 border-dashed",
+                  day.state === "missed" && "bg-bg/70 text-streak-muted",
+                  day.state === "future" && "bg-bg/50 text-streak-faint",
                 )}
               >
                 {weekdayLetter(index + 1)}
               </li>
             ))}
           </ol>
-          <p className="mt-2 text-[12px] text-[#7c2d12]">
+          <p className="text-streak-ink mt-2 text-[12px]">
             {progress.todayActive
               ? "Journée validée. "
               : "10 min de focus ou une fiche pour valider aujourd'hui. "}
@@ -205,9 +209,9 @@ export function FlowsHome({ flows, classes }: { flows: MyFlows; classes: ClassCa
                 className={cx(
                   "flex items-center gap-3 rounded-[14px] border px-3 py-2.5",
                   quest.claimed
-                    ? "border-[#b7e4c7] bg-[#effaf2]"
+                    ? "border-focus/40 bg-focus-soft"
                     : done
-                      ? "border-[#fcd34d] bg-[#fffbeb]"
+                      ? "border-warn-line bg-warn-soft"
                       : "border-line",
                 )}
               >
@@ -224,7 +228,7 @@ export function FlowsHome({ flows, classes }: { flows: MyFlows; classes: ClassCa
                   </div>
                 </div>
                 {quest.claimed ? (
-                  <span className="text-[13px] font-bold text-[#0b6b35]">Ouvert</span>
+                  <span className="text-focus-ink text-[13px] font-bold">Ouvert</span>
                 ) : done ? (
                   <button
                     type="button"
@@ -259,7 +263,7 @@ export function FlowsHome({ flows, classes }: { flows: MyFlows; classes: ClassCa
                 <Avatar name={duo.firstName ?? "?"} src={duo.avatarUrl} size={30} />
                 <span className="text-[14px] font-semibold">{duo.firstName}</span>
                 <FlameArt item={progress.flameItem} size={16} />
-                <span className="text-[13px] font-bold text-[#c2410c]">{duo.streak}</span>
+                <span className="text-streak-strong text-[13px] font-bold">{duo.streak}</span>
               </li>
             ))}
           </ul>

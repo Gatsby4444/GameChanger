@@ -76,7 +76,7 @@ export function Collection({
                     "mx-auto flex size-14 items-center justify-center rounded-[16px] text-[16px] font-black",
                     done
                       ? "text-white shadow-[0_4px_12px_rgba(0,0,0,0.15)]"
-                      : "bg-surface-2 text-subtle border-2 border-dashed border-[#d4d4cf]",
+                      : "bg-surface-2 text-subtle border-line border-2 border-dashed",
                   )}
                   style={
                     done ? { background: "linear-gradient(135deg, #ffb21a, #ff6b1a)" } : undefined

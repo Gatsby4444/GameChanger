@@ -141,7 +141,7 @@ export function RemoveMemberButton({
           {label}
         </Button>
       )}
-      {error ? <p className="text-xs text-red-700">{error}</p> : null}
+      {error ? <p className="text-danger-ink text-xs">{error}</p> : null}
     </div>
   );
 }

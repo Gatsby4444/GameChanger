@@ -224,9 +224,10 @@ export function classDecorStyle(decor: {
         ? "linear-gradient(135deg, #4f46e5, #db2777)"
         : decor.banner === "banner_ardoise"
           ? "linear-gradient(135deg, #1e3a8a, #475569)"
-          : // Aucun bandeau gagné : la couleur d'action du thème de l'élève (texte
-            // blanc dessus, contraste vérifié par themes.test.ts : on-accent / accent).
-            "linear-gradient(var(--color-accent), var(--color-accent))";
+          : // Aucun bandeau gagné : la couleur de bandeau du thème de l'élève, foncée
+            // en clair comme en sombre (texte blanc dessus, contraste vérifié par
+            // themes.test.ts : on-banner / banner).
+            "linear-gradient(var(--color-banner), var(--color-banner))";
   const layers: string[] = [];
   const sizes: string[] = [];
   if (decor.theme === "theme_nuit") {

@@ -312,7 +312,7 @@ export function MenuItem({
       onClick={onSelect}
       className={cx(
         "hover:bg-surface flex min-h-11 w-full flex-col justify-center rounded-md px-3 py-2 text-left text-[15px] disabled:opacity-50",
-        tone === "danger" ? "text-red-700" : "text-ink",
+        tone === "danger" ? "text-danger-ink" : "text-ink",
       )}
     >
       {children}

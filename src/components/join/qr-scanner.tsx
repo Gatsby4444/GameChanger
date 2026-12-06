@@ -70,7 +70,7 @@ export function QrScanner({ onUrl }: { onUrl: (url: string) => void }) {
   return (
     <div className="flex flex-col gap-3">
       {open ? (
-        <div className="bg-ink relative overflow-hidden rounded-lg">
+        <div className="relative overflow-hidden rounded-lg bg-black">
           <video ref={videoRef} className="aspect-square w-full object-cover" playsInline muted />
           <Button
             variant="secondary"

@@ -1,7 +1,7 @@
 // Service worker de l'app : volontairement minimal.
 // Il ne met RIEN en cache des pages de l'élève (contenu privé, toujours frais) :
 // il sert seulement une page « Pas de connexion » quand le réseau manque.
-const CACHE = "vba-hors-ligne-v1";
+const CACHE = "vba-hors-ligne-v2";
 const OFFLINE_URL = "/hors-ligne.html";
 
 self.addEventListener("install", (event) => {

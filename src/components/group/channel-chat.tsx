@@ -427,7 +427,7 @@ function ChatBubble({
         type="button"
         onClick={onDelete}
         disabled={deleting}
-        className="inline-flex min-h-9 items-center gap-1.5 text-[13px] font-semibold text-red-700"
+        className="text-danger-ink inline-flex min-h-9 items-center gap-1.5 text-[13px] font-semibold"
       >
         {deleting ? <Spinner /> : null}
         Supprimer le message

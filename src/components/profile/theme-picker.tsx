@@ -1,38 +1,20 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { setColorThemeAction } from "@/app/actions/auth";
 import { Notice, cx } from "@/components/ui";
 import { IconCheck } from "@/components/icons";
+import { useAppearance, useChangeAppearance } from "@/components/theme/use-appearance";
 import { COLOR_THEMES, THEME_LABELS, type ColorTheme } from "@/lib/rules/themes";
-import { applyThemeToPage as applyToPage } from "@/lib/theme-client";
-import { settle } from "@/lib/settle";
+import { waveOriginOf } from "@/lib/theme-client";
 
 /**
  * Choix du thème de couleurs. Chaque case est un aperçu dessiné DANS son thème
- * (data-theme sur la case). Le changement s'applique tout de suite ; si le serveur
- * refuse, la page revient au thème d'avant.
+ * (data-theme sur la case), et dans le mode affiché (clair ou sombre). Le
+ * changement s'applique tout de suite, avec la vague ; si le serveur refuse, la
+ * page revient au thème d'avant.
  */
 export function ThemePicker({ current }: { current: ColorTheme }) {
-  const [selected, setSelected] = useState<ColorTheme>(current);
-  const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
-
-  const choose = (theme: ColorTheme) => {
-    if (theme === selected) return;
-    const previous = selected;
-    setSelected(theme);
-    setError(null);
-    applyToPage(theme);
-    startTransition(async () => {
-      const result = await settle(setColorThemeAction(theme));
-      if (!result.ok) {
-        setSelected(previous);
-        applyToPage(previous);
-        setError(result.message);
-      }
-    });
-  };
+  const selected = useAppearance()?.theme ?? current;
+  const { change, error } = useChangeAppearance();
 
   return (
     <div className="flex flex-col gap-3">
@@ -46,7 +28,7 @@ export function ThemePicker({ current }: { current: ColorTheme }) {
               role="radio"
               aria-checked={active}
               data-theme={theme}
-              onClick={() => choose(theme)}
+              onClick={(event) => change({ theme }, waveOriginOf(event.currentTarget))}
               className={cx(
                 "bg-bg flex flex-col overflow-hidden rounded-[18px] border-2 text-left",
                 active ? "border-accent" : "border-line",

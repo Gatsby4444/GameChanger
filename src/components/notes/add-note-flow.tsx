@@ -420,7 +420,7 @@ function AddNoteScreen({
             {mode === "photo" ? (
               <div className="flex flex-col gap-3">
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="bg-ink flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-[15px] font-medium text-white">
+                  <label className="bg-accent text-on-accent flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-[15px] font-medium">
                     <IconCamera size={18} />
                     Prendre une photo
                     <input
@@ -461,7 +461,7 @@ function AddNoteScreen({
                           alt={`Page ${index + 1}`}
                           className="size-full object-cover"
                         />
-                        <span className="bg-ink/80 absolute bottom-1 left-1 rounded px-1.5 text-xs text-white">
+                        <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 text-xs text-white">
                           p. {index + 1}
                         </span>
                         <button

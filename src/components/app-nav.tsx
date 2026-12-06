@@ -8,6 +8,7 @@ import { LinkPendingDot } from "./link-pending";
 import { useUnreadActivity } from "@/lib/activity/unread";
 import { useKeyboardOpen } from "./overlay";
 import { SquircleShape } from "./shape/squircle";
+import { ModeToggle } from "./theme/mode-toggle";
 import { APP_NAME, MASCOT_SRC } from "@/config/app";
 
 const TABS = [
@@ -103,6 +104,7 @@ export function AppNavView({
               );
             })}
           </nav>
+          <ModeToggle className="ml-auto" />
         </div>
       </header>
 

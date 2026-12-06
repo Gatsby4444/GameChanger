@@ -72,7 +72,7 @@ export function AiTextInput({
         ) : null}
       </div>
       {suggested ? (
-        <p className="flex items-center gap-1 text-[13px] font-medium whitespace-nowrap text-[#6b3fe0]">
+        <p className="text-ai-ink flex items-center gap-1 text-[13px] font-medium whitespace-nowrap">
           <IconSparkle size={14} />
           Suggéré par l&apos;IA
         </p>

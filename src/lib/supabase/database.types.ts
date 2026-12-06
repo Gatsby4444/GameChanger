@@ -1224,6 +1224,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null;
+          color_mode: string;
           color_theme: string;
           created_at: string;
           first_name: string | null;
@@ -1236,6 +1237,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
+          color_mode?: string;
           color_theme?: string;
           created_at?: string;
           first_name?: string | null;
@@ -1247,6 +1249,7 @@ export type Database = {
         };
         Update: {
           avatar_url?: string | null;
+          color_mode?: string;
           color_theme?: string;
           created_at?: string;
           first_name?: string | null;

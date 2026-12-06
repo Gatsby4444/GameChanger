@@ -1311,6 +1311,28 @@ begin
   if v_rows <> 0 then raise exception 'ÉCHEC : un élève change le thème d''un autre'; end if;
 end $$;
 
+-- Mode d'affichage (Auto / Clair / Sombre) : même règle que le thème.
+do $$
+declare v_rows integer;
+begin
+  if (select color_mode from public.profiles where id = (select auth.uid())) <> 'auto' then
+    raise exception 'ÉCHEC : le mode par défaut n''est pas « auto »';
+  end if;
+  update public.profiles set color_mode = 'dark' where id = (select auth.uid());
+  if (select color_mode from public.profiles where id = (select auth.uid())) <> 'dark' then
+    raise exception 'ÉCHEC : un élève ne peut pas changer son mode';
+  end if;
+  begin
+    update public.profiles set color_mode = 'nuit' where id = (select auth.uid());
+    raise exception 'ÉCHEC : mode inconnu accepté';
+  exception when check_violation then null;
+  end;
+  update public.profiles set color_mode = 'light'
+  where id = 'aaaaaaaa-0000-4000-8000-000000000002';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then raise exception 'ÉCHEC : un élève change le mode d''un autre'; end if;
+end $$;
+
 -- Réactions (emojis de la mascotte) : une par élève et par élément, modifiable ;
 -- un non-membre ne lit ni n'écrit rien ; aucune écriture directe dans la table.
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated"}';

@@ -115,7 +115,7 @@ async function ClassFlows({ params }: { params: Params }) {
                   <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
                     {person.firstName ?? "Un élève"}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[15px] font-extrabold text-[#c2410c]">
+                  <span className="text-streak-strong inline-flex items-center gap-1 text-[15px] font-extrabold">
                     <FlameArt item={person.flameItem} size={20} />
                     {person.streak}
                   </span>

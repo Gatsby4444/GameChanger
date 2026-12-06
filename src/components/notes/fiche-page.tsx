@@ -277,7 +277,7 @@ function HelpfulButton({ comment }: { comment: CommentData }) {
     return (
       <span
         className={cx(
-          "inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-[#0b6b35]",
+          "text-focus-ink inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold",
           popped && "flows-pop",
         )}
       >
@@ -370,7 +370,7 @@ function CommentItem({
                   type="button"
                   onClick={() => onDelete(comment)}
                   disabled={deleting === comment.id}
-                  className="inline-flex min-h-9 items-center gap-1.5 text-[13px] font-semibold text-red-700"
+                  className="text-danger-ink inline-flex min-h-9 items-center gap-1.5 text-[13px] font-semibold"
                 >
                   {deleting === comment.id ? <Spinner /> : null}
                   Supprimer{comment.parentId === null ? " (et ses réponses)" : ""}

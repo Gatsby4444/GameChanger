@@ -19,7 +19,7 @@ const VARIANTS: Record<Variant, string> = {
   secondary: "border border-line bg-bg text-ink hover:bg-surface disabled:text-subtle",
   accent: "bg-vivid text-on-vivid font-semibold hover:brightness-95 disabled:opacity-50",
   ghost: "text-ink hover:bg-surface disabled:text-subtle",
-  danger: "border border-line bg-bg text-red-700 hover:bg-red-50 disabled:text-subtle",
+  danger: "border border-line bg-bg text-danger-ink hover:bg-danger-soft disabled:text-subtle",
 };
 
 const SIZES: Record<Size, string> = {
@@ -164,7 +164,7 @@ export function segmentClass(active: boolean, size: "md" | "sm" = "md"): string 
   return cx(
     "flex items-center justify-center gap-1.5 transition-colors",
     size === "md" ? "min-h-11 rounded-[10px] text-[15px]" : "min-h-10 rounded-[8px] text-[13px]",
-    active ? "bg-bg text-ink font-semibold shadow-sm" : "text-on-vivid font-medium",
+    active ? "bg-bg text-ink font-semibold shadow-sm" : "text-on-vivid-soft font-medium",
   );
 }
 
@@ -240,7 +240,7 @@ export function Notice({
   children: ReactNode;
 }) {
   const tones = {
-    error: "border-red-200 bg-red-50 text-red-800",
+    error: "border-danger-line bg-danger-soft text-danger-ink",
     info: "border-line bg-surface text-muted",
     success: "border-focus/30 bg-focus-soft text-focus-ink",
   };

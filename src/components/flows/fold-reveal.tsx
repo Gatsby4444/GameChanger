@@ -363,11 +363,11 @@ export function LevelUp({
     <FullScreen label={`Niveau ${level} atteint`} onClose={onClose} tone="dark">
       <div
         className="flows-motion relative flex min-h-0 flex-1 flex-col items-center overflow-hidden"
-        // Fond de la fête : la couleur d'action du thème, qui fonce vers le bas
-        // (texte blanc dessus : contraste on-accent / accent vérifié par les tests).
+        // Fond de la fête : la couleur de bandeau du thème (foncée en clair comme en
+        // sombre), qui fonce vers le bas (texte blanc : on-banner / banner, testé).
         style={{
           background:
-            "linear-gradient(180deg, var(--color-accent), color-mix(in oklab, var(--color-accent) 70%, black))",
+            "linear-gradient(180deg, var(--color-banner), color-mix(in oklab, var(--color-banner) 70%, black))",
         }}
       >
         <Rain />

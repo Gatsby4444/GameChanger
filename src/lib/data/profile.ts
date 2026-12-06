@@ -3,7 +3,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import type { Enums } from "@/lib/supabase/types";
-import { parseTheme, type ColorTheme } from "@/lib/rules/themes";
+import { parseMode, parseTheme, type ColorMode, type ColorTheme } from "@/lib/rules/themes";
 
 export type MyProfile = {
   id: string;
@@ -16,6 +16,8 @@ export type MyProfile = {
   handle: string | null;
   /** Thème de couleurs du compte. */
   colorTheme: ColorTheme;
+  /** Mode d'affichage du compte : Auto, Clair ou Sombre. */
+  colorMode: ColorMode;
 };
 
 export const getMyProfile = cache(async (): Promise<MyProfile> => {
@@ -23,7 +25,7 @@ export const getMyProfile = cache(async (): Promise<MyProfile> => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("first_name, focus_visibility, avatar_url, handle, color_theme")
+    .select("first_name, focus_visibility, avatar_url, handle, color_theme, color_mode")
     .eq("id", user.id)
     .maybeSingle();
   return {
@@ -34,6 +36,7 @@ export const getMyProfile = cache(async (): Promise<MyProfile> => {
     avatarPath: data?.avatar_url ?? null,
     handle: data?.handle ?? null,
     colorTheme: parseTheme(data?.color_theme),
+    colorMode: parseMode(data?.color_mode),
   };
 });
 
@@ -44,11 +47,13 @@ export const getMyPointsTotal = cache(async (): Promise<number> => {
   return data ?? 0;
 });
 
+export type Appearance = { theme: ColorTheme; mode: ColorMode };
+
 /**
- * Thème de couleurs du compte, sans rediriger : null si personne n'est connecté
- * (lu par la coquille des pages connectées pour aligner l'appareil sur le compte).
+ * Thème de couleurs et mode du compte, sans rediriger : null si personne n'est
+ * connecté (lu par la coquille des pages connectées pour aligner l'appareil sur le compte).
  */
-export const getMyColorTheme = cache(async (): Promise<ColorTheme | null> => {
+export const getMyAppearance = cache(async (): Promise<Appearance | null> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -56,9 +61,9 @@ export const getMyColorTheme = cache(async (): Promise<ColorTheme | null> => {
   if (!user) return null;
   const { data, error } = await supabase
     .from("profiles")
-    .select("color_theme")
+    .select("color_theme, color_mode")
     .eq("id", user.id)
     .maybeSingle();
   if (error || !data) return null;
-  return parseTheme(data.color_theme);
+  return { theme: parseTheme(data.color_theme), mode: parseMode(data.color_mode) };
 });

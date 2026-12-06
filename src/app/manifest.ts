@@ -15,8 +15,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     orientation: "portrait",
     // Écran de lancement : le thème par défaut (le manifeste est le même pour tous).
-    background_color: THEME_STATUS_COLORS[DEFAULT_THEME],
-    theme_color: THEME_STATUS_COLORS[DEFAULT_THEME],
+    background_color: THEME_STATUS_COLORS.light[DEFAULT_THEME],
+    theme_color: THEME_STATUS_COLORS.light[DEFAULT_THEME],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

@@ -341,7 +341,7 @@ function QuestionsView({
           >
             <IconMenu size={22} />
             {threads.length > 0 ? (
-              <span className="bg-ink absolute top-1.5 right-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold text-white">
+              <span className="bg-accent text-on-accent absolute top-1.5 right-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold">
                 {threads.length}
               </span>
             ) : null}

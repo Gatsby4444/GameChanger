@@ -6,6 +6,7 @@ import { InstallSection } from "@/components/pwa/install";
 import { AvatarEditor } from "@/components/profile/avatar-editor";
 import { HandleForm } from "@/components/profile/handle-form";
 import { ThemePicker } from "@/components/profile/theme-picker";
+import { ModePicker } from "@/components/profile/mode-picker";
 import { signAvatar } from "@/lib/data/avatars";
 import { Badge, Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
 import { IconLogout } from "@/components/icons";
@@ -107,7 +108,8 @@ async function Profile() {
       />
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Couleurs</h2>
+        <h2 className="font-semibold">Apparence</h2>
+        <ModePicker current={profile.colorMode} />
         <ThemePicker current={profile.colorTheme} />
       </section>
 

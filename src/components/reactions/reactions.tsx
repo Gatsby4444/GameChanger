@@ -95,7 +95,9 @@ export function ReactionPills({
               aria-label={`${REACTION_LABELS[id]} : ${count}${mine ? ", ta réaction" : ""}`}
               className={cx(
                 "relative inline-flex h-8 items-center gap-1 rounded-full border pr-2.5 pl-1 text-[13px] font-bold tabular-nums transition-transform active:scale-90",
-                mine ? "border-vivid bg-vivid-soft text-ink" : "border-line bg-bg text-muted",
+                mine
+                  ? "border-vivid bg-vivid-soft text-on-vivid-soft"
+                  : "border-line bg-bg text-muted",
               )}
             >
               <Emoji id={id} size={24} />

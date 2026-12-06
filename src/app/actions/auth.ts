@@ -10,8 +10,8 @@ import { requireUser } from "@/lib/auth";
 import { FocusVisibilityInput } from "@/lib/validation";
 import { AVATAR_BUCKET } from "@/config/app";
 import { invalidateAfterWrite } from "./_shared";
-import { rememberTheme, rememberThemeOfCurrentUser } from "@/lib/theme-cookie";
-import { isColorTheme } from "@/lib/rules/themes";
+import { rememberMode, rememberTheme, rememberThemeOfCurrentUser } from "@/lib/theme-cookie";
+import { isColorMode, isColorTheme } from "@/lib/rules/themes";
 
 const Credentials = z.object({
   email: z.email().max(200),
@@ -159,6 +159,17 @@ export async function setColorThemeAction(value: string): Promise<ActionResult> 
     .eq("id", user.id);
   if (error) return fail("unknown");
   await rememberTheme(value);
+  return ok(undefined);
+}
+
+/** Mode d'affichage (Auto, Clair, Sombre) : enregistré sur le compte, puis recopié ici. */
+export async function setColorModeAction(value: string): Promise<ActionResult> {
+  const user = await requireUser();
+  if (!isColorMode(value)) return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase.from("profiles").update({ color_mode: value }).eq("id", user.id);
+  if (error) return fail("unknown");
+  await rememberMode(value);
   return ok(undefined);
 }
 

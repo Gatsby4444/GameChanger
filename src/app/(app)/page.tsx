@@ -213,7 +213,7 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
       {item.actorName ? (
         <Avatar name={item.actorName} src={item.actorAvatarUrl} size={40} />
       ) : (
-        <span className="bg-vivid-soft text-accent flex size-10 shrink-0 items-center justify-center rounded-[12px]">
+        <span className="bg-vivid-soft text-on-vivid-soft flex size-10 shrink-0 items-center justify-center rounded-[12px]">
           <Icon size={18} />
         </span>
       )}

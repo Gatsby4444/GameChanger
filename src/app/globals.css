@@ -40,10 +40,15 @@
   --color-vivid: #14b8a6;
   --color-on-vivid: #0b3d3b;
   --color-vivid-soft: #99f6e4;
+  --color-on-vivid-soft: #0b3d3b;
 
   /* Récompenses */
   --color-reward: #14b8a6;
   --color-on-reward: #0b3d3b;
+
+  /* Bandeau d'une classe sans bandeau gagné : toujours foncé, texte blanc */
+  --color-banner: #0b3d3b;
+  --color-on-banner: #ffffff;
 
   /* Statut « en focus » : vert */
   --color-focus: #12a150;
@@ -54,6 +59,24 @@
   --color-warn-soft: #fff6e5;
   --color-warn-line: #f2d9a6;
   --color-warn-ink: #7a4a00;
+
+  /* Suppressions, erreurs : rouge */
+  --color-danger-ink: #b91c1c;
+  --color-danger-soft: #fef2f2;
+  --color-danger-line: #fecaca;
+
+  /* Série (flamme) : carte orangée, texte brun, orange vif */
+  --color-streak: #ff6b1a;
+  --color-streak-soft-from: #fff1e8;
+  --color-streak-soft-to: #ffe2cc;
+  --color-streak-track: #fde2c8;
+  --color-streak-ink: #7c2d12;
+  --color-streak-strong: #c2410c;
+  --color-streak-muted: #85543a;
+  --color-streak-faint: #c8a48a;
+
+  /* Ce que l'IA propose : violet */
+  --color-ai-ink: #6b3fe0;
 
   /* Rayons (10–14 px) */
   --radius-sm: 10px;
@@ -83,8 +106,10 @@
   --color-vivid: #14b8a6;
   --color-on-vivid: #0b3d3b;
   --color-vivid-soft: #99f6e4;
+  --color-on-vivid-soft: #0b3d3b;
   --color-reward: #14b8a6;
   --color-on-reward: #0b3d3b;
+  --color-banner: #0b3d3b;
 }
 
 /* Lagon et rose : le lagon pour le travail, le rose pour les récompenses. */
@@ -108,8 +133,10 @@
   --color-vivid: #ec4899;
   --color-on-vivid: #2a0a1a;
   --color-vivid-soft: #f9a8d4;
+  --color-on-vivid-soft: #2a0a1a;
   --color-reward: #ec4899;
   --color-on-reward: #2a0a1a;
+  --color-banner: #6d0d3f;
 }
 
 [data-theme="graphite"] {
@@ -127,8 +154,113 @@
   --color-vivid: #f6c84b;
   --color-on-vivid: #1a1a1a;
   --color-vivid-soft: #e3e3e3;
+  --color-on-vivid-soft: #1a1a1a;
   --color-reward: #f6c84b;
   --color-on-reward: #1a1a1a;
+  --color-banner: #1a1a1a;
+}
+
+/*
+ * Mode sombre (décision de Jay, 2026-12-06) : chaque thème a sa version nuit.
+ * data-scheme="dark" est posé sur <html> par themeBootScript (mode « Sombre », ou
+ * « Auto » avec un téléphone réglé en sombre). Les sélecteurs à deux formes
+ * ([a][b] et [a] [b]) couvrent <html> lui-même ET les aperçus du choix du thème,
+ * qui s'affichent ainsi dans le mode en cours. Mêmes rôles que les thèmes clairs ;
+ * en sombre, l'action (accent) devient claire sur fond foncé.
+ */
+[data-scheme="dark"] {
+  color-scheme: dark;
+  --color-focus: #22c55e;
+  --color-focus-soft: #0b2a18;
+  --color-focus-ink: #86efac;
+  --color-warn-soft: #2a1f08;
+  --color-warn-line: #5c4512;
+  --color-warn-ink: #fcd34d;
+  --color-danger-ink: #fca5a5;
+  --color-danger-soft: #2c1012;
+  --color-danger-line: #5c1f22;
+  --color-streak-soft-from: #2a1408;
+  --color-streak-soft-to: #3a1a0a;
+  --color-streak-track: #4a2410;
+  --color-streak-ink: #fed7aa;
+  --color-streak-strong: #fdba74;
+  --color-streak-muted: #d6a283;
+  --color-streak-faint: #8a6450;
+  --color-ai-ink: #c4b5fd;
+}
+
+[data-scheme="dark"][data-theme="lagon"],
+[data-scheme="dark"] [data-theme="lagon"],
+[data-scheme="dark"][data-theme="mix"],
+[data-scheme="dark"] [data-theme="mix"] {
+  --color-bg: #061615;
+  --color-ink: #e6fffb;
+  --color-muted: #a7cfc9;
+  --color-subtle: #86aea8;
+  --color-surface: #0c2422;
+  --color-surface-2: #12302d;
+  --color-line: #1f4542;
+  --color-accent: #5eead4;
+  --color-accent-hover: #99f6e4;
+  --color-accent-soft: #0c2422;
+  --color-on-accent: #042f2c;
+  --color-vivid: #14b8a6;
+  --color-on-vivid: #042f2c;
+  --color-vivid-soft: #134e4a;
+  --color-on-vivid-soft: #ccfbf1;
+  --color-reward: #2dd4bf;
+  --color-on-reward: #042f2c;
+  --color-banner: #0f4c48;
+}
+
+[data-scheme="dark"][data-theme="mix"],
+[data-scheme="dark"] [data-theme="mix"] {
+  --color-reward: #f472b6;
+  --color-on-reward: #2a0a1a;
+}
+
+[data-scheme="dark"][data-theme="rose"],
+[data-scheme="dark"] [data-theme="rose"] {
+  --color-bg: #1a0a12;
+  --color-ink: #fff0f6;
+  --color-muted: #e3b5cb;
+  --color-subtle: #c995ae;
+  --color-surface: #261019;
+  --color-surface-2: #331522;
+  --color-line: #4a2236;
+  --color-accent: #f9a8d4;
+  --color-accent-hover: #fbcfe8;
+  --color-accent-soft: #261019;
+  --color-on-accent: #3b0a24;
+  --color-vivid: #ec4899;
+  --color-on-vivid: #1f0612;
+  --color-vivid-soft: #5a1d3c;
+  --color-on-vivid-soft: #fce7f3;
+  --color-reward: #f472b6;
+  --color-on-reward: #2a0a1a;
+  --color-banner: #7a1748;
+}
+
+[data-scheme="dark"][data-theme="graphite"],
+[data-scheme="dark"] [data-theme="graphite"] {
+  --color-bg: #0f0f0f;
+  --color-ink: #f2f2f2;
+  --color-muted: #b3b3b3;
+  --color-subtle: #949494;
+  --color-surface: #1a1a1a;
+  --color-surface-2: #262626;
+  --color-line: #333333;
+  --color-accent: #f2f2f2;
+  --color-accent-hover: #ffffff;
+  --color-accent-soft: #1a1a1a;
+  --color-on-accent: #111111;
+  --color-vivid: #f6c84b;
+  --color-on-vivid: #1a1a1a;
+  --color-vivid-soft: #3d3418;
+  --color-on-vivid-soft: #fde68a;
+  --color-reward: #f6c84b;
+  --color-on-reward: #1a1a1a;
+  --color-banner: #2e2e2e;
 }
 
 html {
@@ -694,5 +826,56 @@ textarea {
   }
   .focus-cta::after {
     display: none;
+  }
+}
+
+/*
+ * Vague du changement d'apparence (src/lib/theme-client.ts, changeWithWave) : la
+ * nouvelle page est dévoilée par un cercle animé en JavaScript ; on retire donc
+ * le fondu enchaîné que le navigateur fait par défaut entre les deux images.
+ */
+.appearance-wave::view-transition-old(root),
+.appearance-wave::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/*
+ * Icône soleil → lune (src/components/theme/mode-icon.tsx). Elle suit le mode
+ * affiché par la page ; data-scheme-icon fige un aperçu (choix du mode dans Profil).
+ */
+.mode-icon .mode-icon-core,
+.mode-icon .mode-icon-bite,
+.mode-icon .mode-icon-rays {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transition:
+    transform 500ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity 300ms ease;
+}
+[data-scheme="dark"] .mode-icon .mode-icon-core,
+[data-scheme-icon="dark"] .mode-icon .mode-icon-core {
+  transform: scale(1.55);
+}
+[data-scheme="dark"] .mode-icon .mode-icon-bite,
+[data-scheme-icon="dark"] .mode-icon .mode-icon-bite {
+  transform: translate(-6.5px, 4px);
+}
+[data-scheme="dark"] .mode-icon .mode-icon-rays,
+[data-scheme-icon="dark"] .mode-icon .mode-icon-rays {
+  transform: rotate(90deg) scale(0.4);
+  opacity: 0;
+}
+[data-scheme="dark"] [data-scheme-icon="light"] .mode-icon .mode-icon-core,
+[data-scheme="dark"] [data-scheme-icon="light"] .mode-icon .mode-icon-bite,
+[data-scheme="dark"] [data-scheme-icon="light"] .mode-icon .mode-icon-rays {
+  transform: none;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode-icon .mode-icon-core,
+  .mode-icon .mode-icon-bite,
+  .mode-icon .mode-icon-rays {
+    transition: none;
   }
 }

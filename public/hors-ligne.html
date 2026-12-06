@@ -42,6 +42,20 @@
         font-size: 16px;
         font-weight: 600;
       }
+      /* Page sans le code de l'app : elle suit seulement le réglage du téléphone. */
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #f2f2f2;
+          background: #0f0f0f;
+        }
+        p {
+          color: #b3b3b3;
+        }
+        button {
+          background: #f2f2f2;
+          color: #111111;
+        }
+      }
     </style>
   </head>
   <body>
