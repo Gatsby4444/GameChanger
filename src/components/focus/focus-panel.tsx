@@ -357,7 +357,8 @@ export function FocusPanel({
         ) : (
           <Button
             size="lg"
-            className="w-full max-w-sm"
+            squircle
+            className="focus-cta w-full max-w-sm"
             disabled={!groupId}
             pending={pending}
             onClick={start}

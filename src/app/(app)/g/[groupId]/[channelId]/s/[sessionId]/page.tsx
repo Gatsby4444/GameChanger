@@ -27,7 +27,7 @@ type Params = Promise<{ groupId: string; channelId: string; sessionId: string }>
 
 export default function SessionPage({ params }: { params: Params }) {
   return (
-    <main className="px-4 pt-5 pb-10 lg:px-0 lg:pt-8">
+    <main className="page-enter px-4 pt-5 pb-10 lg:px-0 lg:pt-8">
       <Suspense fallback={<PageSkeleton />}>
         <Session params={params} />
       </Suspense>

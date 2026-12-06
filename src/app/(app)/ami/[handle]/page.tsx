@@ -13,7 +13,7 @@ type Params = Promise<{ handle: string }>;
 /** Lien partagé par un élève (« /ami/chloe4821 ») : on peut l'ajouter en ami d'un geste. */
 export default function FriendLinkPage({ params }: { params: Params }) {
   return (
-    <main className="mx-auto w-full max-w-md px-4 pt-10 pb-8">
+    <main className="page-enter mx-auto w-full max-w-md px-4 pt-10 pb-8">
       <Suspense fallback={<PageSkeleton />}>
         <FriendLink params={params} />
       </Suspense>

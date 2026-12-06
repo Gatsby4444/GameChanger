@@ -22,7 +22,7 @@ type Params = Promise<{ groupId: string }>;
 
 export default function ClassFlowsPage({ params }: { params: Params }) {
   return (
-    <main className="pb-24 lg:pt-8 lg:pb-10">
+    <main className="page-enter pb-24 lg:pt-8 lg:pb-10">
       <Suspense fallback={<PageSkeleton />}>
         <ClassFlows params={params} />
       </Suspense>

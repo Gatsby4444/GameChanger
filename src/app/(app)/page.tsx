@@ -34,7 +34,7 @@ const REFRESH_MS = 30_000;
 
 export default function HomePage() {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-8 lg:pt-10">
+    <main className="page-enter mx-auto w-full max-w-xl px-4 pt-5 pb-8 lg:pt-10">
       <Suspense fallback={<PageSkeleton />}>
         <Home />
       </Suspense>
@@ -131,7 +131,7 @@ async function Home() {
             <section className="bg-accent text-on-accent flex flex-col gap-3 rounded-[22px] p-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-lg font-extrabold">Focus</h2>
-                <LinkButton href="/focus" size="sm" variant="accent">
+                <LinkButton href="/focus" size="sm" variant="accent" squircle className="focus-cta">
                   <IconFocus size={18} />
                   Lancer mon focus
                 </LinkButton>

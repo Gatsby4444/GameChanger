@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Rejoindre ma classe" };
 
 export default function JoinPage({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-8 lg:pt-10">
+    <main className="page-enter mx-auto w-full max-w-xl px-4 pt-5 pb-8 lg:pt-10">
       <Suspense fallback={<PageSkeleton />}>
         <Join searchParams={searchParams} />
       </Suspense>

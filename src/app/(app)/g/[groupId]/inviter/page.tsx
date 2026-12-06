@@ -24,7 +24,7 @@ export default function InvitePage({
   searchParams: Search;
 }) {
   return (
-    <main className="max-w-2xl px-4 pt-5 pb-10 lg:px-0 lg:pt-8">
+    <main className="page-enter max-w-2xl px-4 pt-5 pb-10 lg:px-0 lg:pt-8">
       <Suspense fallback={<PageSkeleton />}>
         <Invite params={params} searchParams={searchParams} />
       </Suspense>

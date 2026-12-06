@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Profil" };
 
 export default function ProfilePage() {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-8 lg:pt-10">
+    <main className="page-enter stagger mx-auto w-full max-w-xl px-4 pt-5 pb-8 lg:pt-10">
       <Suspense fallback={<PageSkeleton />}>
         <Profile />
       </Suspense>

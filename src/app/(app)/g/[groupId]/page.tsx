@@ -7,7 +7,7 @@ import { getGroup, listChannels } from "@/lib/data/groups";
 
 export default function GroupIndexPage({ params }: { params: Promise<{ groupId: string }> }) {
   return (
-    <main className="px-4 pt-5 lg:pt-8">
+    <main className="page-enter px-4 pt-5 lg:pt-8">
       <Suspense fallback={<PageSkeleton />}>
         <GroupIndex params={params} />
       </Suspense>

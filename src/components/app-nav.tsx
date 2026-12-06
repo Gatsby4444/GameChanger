@@ -7,6 +7,7 @@ import { cx } from "./ui";
 import { LinkPendingDot } from "./link-pending";
 import { useUnreadActivity } from "@/lib/activity/unread";
 import { useKeyboardOpen } from "./overlay";
+import { SquircleShape } from "./shape/squircle";
 import { APP_NAME, MASCOT_SRC } from "@/config/app";
 
 const TABS = [
@@ -61,13 +62,13 @@ export function AppNavView({
   return (
     <>
       <header className="border-line bg-bg/95 sticky top-0 z-30 hidden border-b backdrop-blur lg:block">
-        <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-8 px-6">
+        <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-8 px-6">
           <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
             {/* eslint-disable-next-line @next/next/no-img-element -- image fixe déjà à la bonne taille */}
             <img src={MASCOT_SRC[128]} alt="" width={32} height={32} className="size-8" />
             {APP_NAME}
           </Link>
-          <nav className="flex gap-1" aria-label="Navigation principale">
+          <nav className="flex gap-2" aria-label="Navigation principale">
             {TABS.map((tab) => {
               const active = tab.match(pathname);
               return (
@@ -76,11 +77,21 @@ export function AppNavView({
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
                   className={cx(
-                    "flex min-h-11 items-center gap-2 rounded-md px-3 text-[15px]",
-                    active ? "bg-vivid text-on-vivid font-semibold" : "text-muted hover:text-ink",
+                    "group nav-tab relative isolate flex min-h-11 items-center gap-2 px-4 text-[15px] transition-[color,transform] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95",
+                    active ? "text-on-vivid font-semibold" : "text-muted hover:text-ink",
                   )}
                 >
-                  <tab.icon size={18} />
+                  {/* Contour en squircle (coins continus) ; rempli quand l'onglet est actif. */}
+                  <SquircleShape
+                    radius={14}
+                    stroke={1.5}
+                    className={
+                      active
+                        ? "fill-vivid stroke-vivid"
+                        : "stroke-line group-hover:fill-surface fill-transparent group-hover:stroke-[var(--color-subtle)]"
+                    }
+                  />
+                  <tab.icon size={18} className={active ? "nav-icon-pop" : undefined} />
                   {tab.label}
                   {tab.href === "/" && homeBadge ? (
                     <span
@@ -116,11 +127,11 @@ export function AppNavView({
                 {/* Onglet actif : l'icône posée sur une pastille de la couleur vive. */}
                 <span
                   className={cx(
-                    "flex h-8 w-14 items-center justify-center rounded-full transition-colors",
+                    "flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-300",
                     active && "bg-vivid text-on-vivid",
                   )}
                 >
-                  <tab.icon size={22} />
+                  <tab.icon size={22} className={active ? "nav-icon-pop" : undefined} />
                 </span>
                 {tab.label}
                 {tab.href === "/" && homeBadge ? (

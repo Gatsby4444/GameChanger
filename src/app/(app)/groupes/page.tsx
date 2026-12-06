@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Mes groupes" };
 
 export default function GroupsPage() {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-5 pb-8 lg:pt-10">
+    <main className="page-enter stagger mx-auto w-full max-w-xl px-4 pt-5 pb-8 lg:pt-10">
       <Suspense fallback={<PageSkeleton />}>
         <Groups />
       </Suspense>

@@ -60,10 +60,12 @@ export function HomeTabs({
         </div>
       </div>
       {/* Les deux restent montés : passer de l'un à l'autre est instantané. */}
-      <div hidden={tab !== "infos"} className="flex flex-col gap-6">
+      <div hidden={tab !== "infos"} className="stagger flex flex-col gap-6">
         {infos}
       </div>
-      <div hidden={tab !== "flows"}>{flows}</div>
+      <div hidden={tab !== "flows"} className="stagger">
+        {flows}
+      </div>
     </>
   );
 }

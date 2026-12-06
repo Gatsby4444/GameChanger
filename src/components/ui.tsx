@@ -5,6 +5,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { LinkPending } from "./link-pending";
+import { SquircleShape } from "./shape/squircle";
 
 export function cx(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
@@ -27,13 +28,28 @@ const SIZES: Record<Size, string> = {
   lg: "min-h-13 px-5 text-base",
 };
 
+/**
+ * Bouton en squircle (coins continus) : le fond devient une forme dessinée derrière
+ * le contenu ; la couleur passe du fond CSS au remplissage de la forme.
+ */
+const SQUIRCLE_FILL: Partial<Record<Variant, string>> = {
+  primary: "fill-accent group-hover:fill-accent-hover group-disabled:opacity-40",
+  accent: "fill-vivid group-hover:brightness-95 group-disabled:opacity-50",
+};
+const SQUIRCLE_BUTTON = "group relative isolate !bg-transparent hover:!brightness-100";
+
+function squircleOf(variant: Variant, squircle: boolean) {
+  const fill = squircle ? SQUIRCLE_FILL[variant] : undefined;
+  return fill ? <SquircleShape radius={16} className={fill} /> : null;
+}
+
 export function buttonClass(
   variant: Variant = "primary",
   size: Size = "md",
   block = false,
 ): string {
   return cx(
-    "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors select-none",
+    "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-[color,background-color,border-color,transform,filter] duration-150 select-none active:scale-[0.97] disabled:active:scale-100",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed",
     VARIANTS[variant],
     SIZES[size],
@@ -53,21 +69,29 @@ export function Button({
   className,
   children,
   disabled,
+  squircle = false,
   ...props
 }: ComponentProps<"button"> & {
   variant?: Variant;
   size?: Size;
   block?: boolean;
+  /** Coins continus façon iOS (variantes primary et accent). */
+  squircle?: boolean;
   pending?: boolean;
 }) {
   return (
     <button
       type="button"
-      className={cx(buttonClass(variant, size, block), className)}
+      className={cx(
+        buttonClass(variant, size, block),
+        squircle && SQUIRCLE_FILL[variant] && SQUIRCLE_BUTTON,
+        className,
+      )}
       disabled={disabled || pending}
       aria-busy={pending || undefined}
       {...props}
     >
+      {squircleOf(variant, squircle)}
       <PendingContent pending={pending}>{children}</PendingContent>
     </button>
   );
@@ -106,10 +130,25 @@ export function LinkButton({
   block = false,
   className,
   children,
+  squircle = false,
   ...props
-}: ComponentProps<typeof Link> & { variant?: Variant; size?: Size; block?: boolean }) {
+}: ComponentProps<typeof Link> & {
+  variant?: Variant;
+  size?: Size;
+  block?: boolean;
+  /** Coins continus façon iOS (variantes primary et accent). */
+  squircle?: boolean;
+}) {
   return (
-    <Link className={cx(buttonClass(variant, size, block), className)} {...props}>
+    <Link
+      className={cx(
+        buttonClass(variant, size, block),
+        squircle && SQUIRCLE_FILL[variant] && SQUIRCLE_BUTTON,
+        className,
+      )}
+      {...props}
+    >
+      {squircleOf(variant, squircle)}
       <LinkPending>{children}</LinkPending>
     </Link>
   );

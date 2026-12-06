@@ -13,7 +13,7 @@ export default function WelcomePage({
   searchParams: Promise<{ next?: string }>;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-5 pt-10">
+    <main className="page-enter mx-auto flex w-full max-w-md flex-col gap-6 px-5 pt-10">
       <Suspense fallback={<PageSkeleton />}>
         <Welcome searchParams={searchParams} />
       </Suspense>
