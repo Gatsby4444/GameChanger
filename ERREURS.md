@@ -361,3 +361,15 @@ section « Ce projet ».
 - **Symptôme** : réglages de la classe, le sélecteur de groupe prenait toute la ligne et écrasait le nom de la matière.
 - **Cause** : `inputClass` porte `w-full` ; ajouter `w-auto` ou `w-36` à côté ne garantit rien (l'ordre des règles CSS décide, pas l'ordre des classes).
 - **À faire** : pour changer la largeur d'un champ bâti sur `inputClass`, forcer la sienne (`w-auto!`, `w-36!`) et vérifier la largeur mesurée dans un essai (2026-12-06).
+
+### C6. Deux éléments frères avec des clés React qui se ressemblent
+- **Symptôme** : « Encountered two children with the same key » dans la console, sur la pastille de réaction après le premier emoji posé.
+- **Cause** : deux `<span>` frères utilisaient comme clé un nombre (`key={count}` pour le chiffre qui rebondit, `key={burst.n}` pour l'emoji qui s'envole) ; les deux valaient 1.
+- **À faire** : une clé qui sert à rejouer une animation porte un préfixe propre à son rôle (`` key={`n${count}`} ``, `` key={`b${n}`} ``) (2026-12-06).
+
+### P15. Le CLI Supabase refuse d'écrire sans `--yes` en mode agent
+- **Symptôme** : `HostedMutationConsentRequiredError … This run can't ask because it is running in agent mode. Nothing was changed.` sur `db push` ou `db query`.
+- **À faire** : sur GameChanger (la base du projet), `npx supabase db push --linked --yes` et `npx supabase db query --remote --yes --file …` ; `--linked` est déprécié pour `db query` (2026-12-06).
+
+### I11. Une transformation sur `<main>` déplace les éléments « fixed » qu'il contient
+- **Règle** : une animation d'entrée d'écran sur `<main>` reste un fondu (`opacity`) ; un `transform`, même temporaire, fait des éléments `position: fixed` qu'il contient (bouton flottant, écran plein) des enfants de `<main>` le temps de l'animation. Les montées en cascade (`.stagger`) se posent seulement sur des écrans sans élément fixe (2026-12-06).
