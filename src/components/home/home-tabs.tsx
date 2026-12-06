@@ -4,7 +4,8 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { segmentClass } from "@/components/ui";
 
 // Accueil : deux onglets, « Infos » (le pratique) et « Flows » (le jeu).
-// L'appareil retient le dernier onglet choisi ; « Infos » la première fois.
+// L'appareil retient le dernier onglet choisi ; « Flows » la première fois (décision de
+// Jay, 2026-12-06 : le plus impressionnant en premier).
 // L'en-tête (prénom, connectés, série, niveau) et les onglets forment un bandeau
 // de la couleur vive du thème, collé au haut de l'écran sur téléphone.
 
@@ -27,8 +28,8 @@ export function HomeTabs({
 }) {
   const tab = useSyncExternalStore<Tab>(
     subscribe,
-    () => (window.localStorage.getItem(KEY) === "flows" ? "flows" : "infos"),
-    () => "infos",
+    () => (window.localStorage.getItem(KEY) === "infos" ? "infos" : "flows"),
+    () => "flows",
   );
   const choose = (next: Tab) => {
     window.localStorage.setItem(KEY, next);
@@ -41,10 +42,10 @@ export function HomeTabs({
         {header}
         <div
           role="tablist"
-          aria-label="Infos ou Flows"
+          aria-label="Flows ou Infos"
           className="bg-bg/35 grid grid-cols-2 rounded-[14px] p-1"
         >
-          {(["infos", "flows"] as const).map((value) => (
+          {(["flows", "infos"] as const).map((value) => (
             <button
               key={value}
               type="button"

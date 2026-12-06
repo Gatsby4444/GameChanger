@@ -13,6 +13,7 @@ import {
   segmentClass,
   segmentTrackClass,
 } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 
 type Tab = "signup" | "signin";
 
@@ -114,10 +115,9 @@ export function LoginForm({
             />
           </Field>
           <Field label="Mot de passe" htmlFor="password-up" hint="8 caractères minimum.">
-            <TextInput
+            <PasswordInput
               id="password-up"
               name="password"
-              type="password"
               autoComplete="new-password"
               minLength={8}
               required
@@ -141,10 +141,9 @@ export function LoginForm({
             />
           </Field>
           <Field label="Mot de passe" htmlFor="password-in">
-            <TextInput
+            <PasswordInput
               id="password-in"
               name="password"
-              type="password"
               autoComplete="current-password"
               required
             />
