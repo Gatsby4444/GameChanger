@@ -164,6 +164,8 @@ nouvelle, avec la date (✏️).*
   ✏️ **2026-12-06, Jay** : plus de bleu `#2B59FF` ; **4 thèmes de couleurs** au choix dans
   Profil (Lagon par défaut, Rose, Lagon et rose, Graphite), retenus sur le compte. Jetons
   par rôle dans `src/app/globals.css` (DECISIONS n° 70).
+  ✏️ **2026-12-06, Jay** : **mode sombre pour chacun des 4 thèmes** (Auto / Clair / Sombre,
+  Auto par défaut), retenu sur le compte (DECISIONS n° 74).
 
 ## Hors périmètre
 

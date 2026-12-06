@@ -373,3 +373,12 @@ section « Ce projet ».
 
 ### I11. Une transformation sur `<main>` déplace les éléments « fixed » qu'il contient
 - **Règle** : une animation d'entrée d'écran sur `<main>` reste un fondu (`opacity`) ; un `transform`, même temporaire, fait des éléments `position: fixed` qu'il contient (bouton flottant, écran plein) des enfants de `<main>` le temps de l'animation. Les montées en cascade (`.stagger`) se posent seulement sur des écrans sans élément fixe (2026-12-06).
+
+### I12. Une balise `<meta>` rendue par Next reprend sa valeur après chaque action serveur
+- **Symptôme** : on change la couleur de la barre d'état (`theme-color`) en JavaScript ; elle est juste un instant, puis revient à la valeur par défaut environ 0,4 s plus tard, jusqu'au rechargement.
+- **Cause** : après une action serveur qui pose un cookie, Next redessine l'en-tête de la page et réécrit les balises qu'il génère (`viewport.themeColor`).
+- **Règle** : une balise que le navigateur doit modifier n'est pas déclarée dans les métadonnées de Next ; un seul auteur la crée et la tient (ici `themeBootScript` et `applyAppearanceToPage`). Vérifier en observant la balise 1 à 2 s après le clic, pas juste après (2026-12-06).
+
+### P16. Le serveur de développement peut servir une feuille de styles périmée
+- **Symptôme** : des règles ajoutées à la fin de `globals.css` n'ont aucun effet en local, alors que `npm run build` les contient bien.
+- **Règle** : avant de conclure qu'une règle CSS ne marche pas, chercher son nom dans le CSS réellement servi (`curl` du fichier `.css` de la page). S'il manque, redémarrer `npm run dev` (2026-12-06).
