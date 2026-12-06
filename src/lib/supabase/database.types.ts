@@ -33,6 +33,72 @@ export type Database = {
   };
   public: {
     Tables: {
+      activity: {
+        Row: {
+          actor_anonymous: boolean;
+          actor_id: string;
+          comment_id: string;
+          created_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["activity_kind"];
+          note_id: string;
+          read_at: string | null;
+          recipient_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_anonymous?: boolean;
+          actor_id: string;
+          comment_id: string;
+          created_at?: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["activity_kind"];
+          note_id: string;
+          read_at?: string | null;
+          recipient_id: string;
+        };
+        Update: {
+          actor_anonymous?: boolean;
+          actor_id?: string;
+          comment_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["activity_kind"];
+          note_id?: string;
+          read_at?: string | null;
+          recipient_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "activity_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "activity_comment_id_fkey";
+            columns: ["comment_id"];
+            isOneToOne: false;
+            referencedRelation: "note_comments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "activity_note_id_fkey";
+            columns: ["note_id"];
+            isOneToOne: false;
+            referencedRelation: "notes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "activity_recipient_id_fkey";
+            columns: ["recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       ai_courses: {
         Row: {
           generated_at: string;
@@ -572,6 +638,76 @@ export type Database = {
           },
         ];
       };
+      note_comments: {
+        Row: {
+          author_id: string;
+          body: string;
+          created_at: string;
+          group_id: string;
+          id: string;
+          note_id: string;
+          parent_id: string | null;
+          reply_to_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          created_at?: string;
+          group_id: string;
+          id?: string;
+          note_id: string;
+          parent_id?: string | null;
+          reply_to_id?: string | null;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+          group_id?: string;
+          id?: string;
+          note_id?: string;
+          parent_id?: string | null;
+          reply_to_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "note_comments_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "note_comments_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "note_comments_note_id_fkey";
+            columns: ["note_id"];
+            isOneToOne: false;
+            referencedRelation: "notes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "note_comments_parent_id_fkey";
+            columns: ["parent_id"];
+            isOneToOne: false;
+            referencedRelation: "note_comments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "note_comments_reply_to_id_fkey";
+            columns: ["reply_to_id"];
+            isOneToOne: false;
+            referencedRelation: "note_comments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       note_thanks: {
         Row: {
           created_at: string;
@@ -941,6 +1077,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_note_comment: {
+        Args: { p_body: string; p_note_id: string; p_reply_to?: string };
+        Returns: string;
+      };
       ai_questions_left: { Args: { p_daily_limit: number }; Returns: number };
       block_user: { Args: { p_user_id: string }; Returns: undefined };
       claim_course_generation: {
@@ -971,6 +1111,10 @@ export type Database = {
         };
         Returns: boolean;
       };
+      count_unread_activity: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       create_group: {
         Args: {
           p_establishment_city?: string;
@@ -979,6 +1123,10 @@ export type Database = {
           p_name: string;
         };
         Returns: string;
+      };
+      delete_note_comment: {
+        Args: { p_comment_id: string };
+        Returns: undefined;
       };
       find_profile_by_handle: {
         Args: { p_handle: string };
@@ -1065,6 +1213,7 @@ export type Database = {
           author_avatar: string;
           author_name: string;
           can_delete: boolean;
+          comment_count: number;
           content_kind: Database["public"]["Enums"]["note_content_kind"];
           created_at: string;
           id: string;
@@ -1082,6 +1231,25 @@ export type Database = {
           title: string;
         }[];
       };
+      list_my_activity: {
+        Args: { p_limit?: number };
+        Returns: {
+          actor_anonymous: boolean;
+          actor_avatar: string;
+          actor_name: string;
+          channel_id: string;
+          channel_name: string;
+          created_at: string;
+          excerpt: string;
+          group_id: string;
+          id: string;
+          is_read: boolean;
+          kind: Database["public"]["Enums"]["activity_kind"];
+          note_id: string;
+          note_title: string;
+          session_title: string;
+        }[];
+      };
       list_my_friends: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1091,6 +1259,23 @@ export type Database = {
           since: string;
           status: string;
           user_id: string;
+        }[];
+      };
+      list_note_comments: {
+        Args: { p_note_id: string };
+        Returns: {
+          author_anonymous: boolean;
+          author_avatar: string;
+          author_name: string;
+          body: string;
+          can_delete: boolean;
+          created_at: string;
+          id: string;
+          is_mine: boolean;
+          is_note_author: boolean;
+          parent_id: string;
+          reply_to_anonymous: boolean;
+          reply_to_name: string;
         }[];
       };
       list_people_in_focus: {
@@ -1123,6 +1308,10 @@ export type Database = {
           useful_by_me: boolean;
           useful_count: number;
         }[];
+      };
+      mark_activity_read: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
       };
       merge_sessions: {
         Args: { p_source: string; p_target: string };
@@ -1198,6 +1387,7 @@ export type Database = {
       };
     };
     Enums: {
+      activity_kind: "note_comment" | "comment_reply";
       ai_role: "user" | "assistant";
       ai_usage_kind: "session_suggestion" | "text_reformat";
       focus_visibility: "class" | "groups" | "nobody" | "contacts";
@@ -1330,6 +1520,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      activity_kind: ["note_comment", "comment_reply"],
       ai_role: ["user", "assistant"],
       ai_usage_kind: ["session_suggestion", "text_reformat"],
       focus_visibility: ["class", "groups", "nobody", "contacts"],

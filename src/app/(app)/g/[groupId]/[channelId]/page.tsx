@@ -12,7 +12,7 @@ type Params = Promise<{ groupId: string; channelId: string }>;
 
 export default function ChannelPage({ params }: { params: Params }) {
   return (
-    <main className="px-4 pt-5 pb-24 lg:px-0 lg:pt-8 lg:pb-10">
+    <main className="px-4 pt-5 pb-32 lg:px-0 lg:pt-8 lg:pb-10">
       <Suspense fallback={<PageSkeleton />}>
         <Channel params={params} />
       </Suspense>

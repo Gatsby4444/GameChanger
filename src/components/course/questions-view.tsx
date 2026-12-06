@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ThreadMessage, ThreadSummary } from "@/lib/data/threads";
 import {
   forkThreadAction,
@@ -14,6 +14,7 @@ import { askQuestion } from "@/lib/ai/chat-request";
 import { threadDisplayTitle, threadListAuthor, threadSubtitle } from "@/lib/rules/threads";
 import { AI, CHAT } from "@/config/app";
 import { Markdown } from "@/components/markdown-client";
+import { useAutoGrow } from "@/components/use-auto-grow";
 import {
   FullScreen,
   Menu,
@@ -134,21 +135,7 @@ function QuestionsView({
   }, [messages]);
 
   // La saisie grandit avec le texte jusqu'à INPUT_MAX_LINES lignes, puis défile.
-  useLayoutEffect(() => {
-    const input = inputRef.current;
-    if (!input) return;
-    const style = getComputedStyle(input);
-    const max =
-      parseFloat(style.lineHeight) * INPUT_MAX_LINES +
-      parseFloat(style.paddingTop) +
-      parseFloat(style.paddingBottom) +
-      parseFloat(style.borderTopWidth) +
-      parseFloat(style.borderBottomWidth);
-    input.style.height = "auto";
-    const wanted = input.scrollHeight + parseFloat(style.borderTopWidth) * 2;
-    input.style.height = `${Math.min(wanted, max)}px`;
-    input.style.overflowY = wanted > max ? "auto" : "hidden";
-  }, [draft]);
+  useAutoGrow(inputRef, draft, INPUT_MAX_LINES);
 
   // Recherche dans la liste (le serveur cherche par mots, sans accents).
   const searching = query.trim().length >= 2;

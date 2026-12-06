@@ -57,6 +57,7 @@ export function fail<T = never>(code: ErrorCode): ActionResult<T> {
 /** Codes levés par les fonctions SQL (raise exception '<code>'). */
 const DATABASE_CODES = new Set<ErrorCode>([
   "not_authenticated",
+  "rate_limited",
   "group_not_found",
   "not_group_member",
   "not_group_admin",

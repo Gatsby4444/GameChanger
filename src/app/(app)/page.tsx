@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { FriendsScreen, FriendsTrigger, IncomingRequest } from "@/components/home/friends";
+import { ActivitySeen } from "@/components/home/activity-seen";
 import { InstallCard } from "@/components/pwa/install";
 import { LinkPendingDot } from "@/components/link-pending";
 import { Avatar, Card, LinkButton, PageSkeleton } from "@/components/ui";
@@ -18,6 +19,8 @@ import {
   type PersonInFocus,
 } from "@/lib/data/social";
 import { formatDuration, formatRelative } from "@/lib/rules/time";
+import { listMyActivity, type ActivityEntry } from "@/lib/data/comments";
+import { activitySentence } from "@/lib/rules/comments";
 
 export const metadata: Metadata = { title: "Accueil" };
 
@@ -36,12 +39,13 @@ export default function HomePage() {
 
 async function Home() {
   const profile = await requireReadyProfile("/");
-  const [points, groups, friends, inFocus, activity] = await Promise.all([
+  const [points, groups, friends, inFocus, activity, mine] = await Promise.all([
     getMyPointsTotal(),
     listMyGroups(),
     listMyFriends(),
     listPeopleInFocus(),
     listClassActivity(30),
+    listMyActivity(20),
   ]);
   const now = new Date();
   const incoming = friends.filter((friend) => friend.status === "incoming");
@@ -62,6 +66,19 @@ async function Home() {
           {points} pts
         </span>
       </div>
+
+      <ActivitySeen hasUnread={mine.some((entry) => !entry.isRead)} />
+      <section className="flex flex-col gap-1">
+        <h2 className="mb-2 font-semibold">Activité</h2>
+        {mine.length === 0 ? (
+          <p className="text-muted text-sm">
+            Rien pour toi pour l&apos;instant. Quand quelqu&apos;un commente ta fiche ou répond à
+            ton commentaire, ça s&apos;affiche ici.
+          </p>
+        ) : (
+          mine.map((entry) => <MyActivityRow key={entry.id} entry={entry} now={now} />)
+        )}
+      </section>
 
       {groups.length === 0 ? (
         <Card className="flex flex-col gap-3 p-4">
@@ -184,6 +201,39 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
       </span>
       <LinkPendingDot />
       <IconChevronRight size={16} className="text-subtle shrink-0" />
+    </Link>
+  );
+}
+
+/** Une ligne de l'Activité : ouvre la fiche et ses commentaires. */
+function MyActivityRow({ entry, now }: { entry: ActivityEntry; now: Date }) {
+  const { actor, action } = activitySentence(entry.kind, {
+    name: entry.actorName,
+    anonymous: entry.actorAnonymous,
+  });
+  return (
+    <Link
+      href={`/g/${entry.groupId}/${entry.channelId}?vue=fiche&id=${entry.noteId}`}
+      className="hover:bg-surface -mx-2 flex min-h-14 items-center gap-3 rounded-lg px-2 py-2"
+    >
+      <Avatar
+        name={entry.actorAnonymous ? "?" : (entry.actorName ?? "?")}
+        src={entry.actorAvatarUrl}
+        size={40}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] leading-snug">
+          <span className="font-medium">{actor}</span> {action}
+        </span>
+        <span className="text-muted block truncate text-[12px]">
+          « {entry.excerpt} » · {entry.sessionTitle} ·{" "}
+          {formatRelative(new Date(entry.createdAt), now)}
+        </span>
+      </span>
+      {entry.isRead ? null : (
+        <span aria-label="Non lu" className="bg-accent size-2.5 shrink-0 rounded-full" />
+      )}
+      <LinkPendingDot />
     </Link>
   );
 }

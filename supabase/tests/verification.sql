@@ -714,6 +714,152 @@ do $$ begin
   end if;
 end $$;
 
+-- ---------------------------------------------------------------- commentaires et Activité
+-- D : membre de la classe, sans être admin (A et B le sont désormais).
+reset role;
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token)
+values ('00000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-4000-8000-000000000004', 'authenticated', 'authenticated', 'd@verif.vba.test', '', '{"first_name":"Dina"}', now(), now(), '', '', '', '');
+insert into public.group_members (group_id, user_id, role)
+values (current_setting('verif.group')::uuid, 'aaaaaaaa-0000-4000-8000-000000000004', 'member');
+do $$ begin
+  if not exists (select 1 from public.notes where id = 'cccccccc-0000-4000-8000-000000000001' and anonymous) then
+    raise exception 'ÉCHEC (test) : la fiche anonyme de B a disparu';
+  end if;
+end $$;
+
+-- D commente la fiche anonyme de B.
+discard plans;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated"}';
+do $$ begin
+  begin
+    perform 1 from public.note_comments;
+    raise exception 'ÉCHEC : lecture directe des commentaires';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('verif.c1',
+    public.add_note_comment('cccccccc-0000-4000-8000-000000000001', '  La page 2, c''est l''exercice corrigé ?  ')::text, true);
+end $$;
+
+-- B (auteur anonyme) répond : prévenu = D (réponse), personne d'autre.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$
+declare v_row record;
+begin
+  if public.count_unread_activity() <> 1
+     or (select kind from public.list_my_activity() limit 1) <> 'note_comment' then
+    raise exception 'ÉCHEC : l''auteur de la fiche n''est pas prévenu d''un commentaire';
+  end if;
+  perform set_config('verif.r1',
+    public.add_note_comment('cccccccc-0000-4000-8000-000000000001', 'Oui, toute la fin.', current_setting('verif.c1')::uuid)::text, true);
+  select * into v_row from public.list_note_comments('cccccccc-0000-4000-8000-000000000001') l
+  where l.id = current_setting('verif.r1')::uuid;
+  if v_row.author_name is not null or v_row.author_avatar is not null or not v_row.author_anonymous
+     or not v_row.is_note_author or v_row.parent_id <> current_setting('verif.c1')::uuid then
+    raise exception 'ÉCHEC : réponse de l''auteur anonyme (prénom visible ou fil faux)';
+  end if;
+end $$;
+
+-- D : ne voit pas qui est l'auteur ; est prévenu sans son prénom ; répond à la réponse.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated"}';
+do $$
+declare
+  v_row record;
+  v_r2 uuid;
+  v_i integer;
+begin
+  select * into v_row from public.list_note_comments('cccccccc-0000-4000-8000-000000000001') l
+  where l.id = current_setting('verif.r1')::uuid;
+  if v_row.author_name is not null or not v_row.author_anonymous or v_row.can_delete then
+    raise exception 'ÉCHEC : D voit le prénom de l''auteur anonyme ou peut supprimer sa réponse';
+  end if;
+  select * into v_row from public.list_note_comments('cccccccc-0000-4000-8000-000000000001') l
+  where l.id = current_setting('verif.c1')::uuid;
+  if v_row.body <> 'La page 2, c''est l''exercice corrigé ?' or v_row.author_name <> 'Dina' or not v_row.is_mine then
+    raise exception 'ÉCHEC : commentaire de D (texte nettoyé, prénom, « à moi »)';
+  end if;
+  select * into v_row from public.list_my_activity() limit 1;
+  if v_row.kind <> 'comment_reply' or v_row.actor_name is not null or not v_row.actor_anonymous
+     or public.count_unread_activity() <> 1 then
+    raise exception 'ÉCHEC : Activité de D (réponse, auteur anonyme)';
+  end if;
+  perform public.mark_activity_read();
+  if public.count_unread_activity() <> 0 then raise exception 'ÉCHEC : Activité marquée lue'; end if;
+  -- Répondre à son propre commentaire ne prévient pas soi-même.
+  perform public.add_note_comment('cccccccc-0000-4000-8000-000000000001', 'Je précise.', current_setting('verif.c1')::uuid);
+  if public.count_unread_activity() <> 0 then raise exception 'ÉCHEC : prévenu de sa propre réponse'; end if;
+
+  -- Répondre à une réponse reste au premier niveau, avec la mention de l'auteur (anonyme).
+  v_r2 := public.add_note_comment('cccccccc-0000-4000-8000-000000000001', 'Merci !', current_setting('verif.r1')::uuid);
+  select * into v_row from public.list_note_comments('cccccccc-0000-4000-8000-000000000001') l where l.id = v_r2;
+  if v_row.parent_id <> current_setting('verif.c1')::uuid or v_row.reply_to_name is not null or not v_row.reply_to_anonymous then
+    raise exception 'ÉCHEC : réponse à une réponse (niveau ou mention)';
+  end if;
+
+  begin
+    perform public.delete_note_comment(current_setting('verif.r1')::uuid);
+    raise exception 'ÉCHEC : D supprime la réponse d''un autre';
+  exception when no_data_found then null;
+  end;
+
+  -- Débit : 10 commentaires par minute au plus (D en a déjà 3).
+  for v_i in 1..7 loop
+    perform public.add_note_comment('cccccccc-0000-4000-8000-000000000001', 'Spam ' || v_i);
+  end loop;
+  begin
+    perform public.add_note_comment('cccccccc-0000-4000-8000-000000000001', 'Un de trop');
+    raise exception 'ÉCHEC : limite de débit des commentaires';
+  exception when program_limit_exceeded then null;
+  end;
+end $$;
+
+-- B : une seule alerte pour la réponse de D (B est à la fois auteur de la fiche et du commentaire visé).
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$ begin
+  if (select count(*) from public.list_my_activity() a where a.excerpt = 'Merci !') <> 1 then
+    raise exception 'ÉCHEC : alerte en double pour une même réponse';
+  end if;
+  if (select l.comment_count from public.list_group_notes(current_setting('verif.group')::uuid) l
+      where l.id = 'cccccccc-0000-4000-8000-000000000001') <> 11 then
+    raise exception 'ÉCHEC : nombre de commentaires d''une fiche';
+  end if;
+end $$;
+
+-- C (hors de la classe) : rien.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$ begin
+  if exists (select 1 from public.list_note_comments('cccccccc-0000-4000-8000-000000000001')) then
+    raise exception 'ÉCHEC : un non-membre lit les commentaires';
+  end if;
+  begin
+    perform public.add_note_comment('cccccccc-0000-4000-8000-000000000001', 'Intrus');
+    raise exception 'ÉCHEC : un non-membre commente';
+  exception when no_data_found then null;
+  end;
+  begin
+    perform public.delete_note_comment(current_setting('verif.c1')::uuid);
+    raise exception 'ÉCHEC : un non-membre supprime un commentaire';
+  exception when no_data_found then null;
+  end;
+end $$;
+
+-- A (redevenu admin ; ni auteur de la fiche ni du commentaire) supprime le fil de D :
+-- ses réponses partent avec.
+reset role;
+update public.group_members set role = 'admin'
+where group_id = current_setting('verif.group')::uuid and user_id = 'aaaaaaaa-0000-4000-8000-000000000001';
+discard plans;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$ begin
+  perform public.delete_note_comment(current_setting('verif.c1')::uuid);
+  if exists (select 1 from public.list_note_comments('cccccccc-0000-4000-8000-000000000001') l
+             where l.id = current_setting('verif.r1')::uuid) then
+    raise exception 'ÉCHEC : les réponses d''un commentaire supprimé restent';
+  end if;
+end $$;
+
 reset role;
 select 'TOUTES LES VÉRIFICATIONS PASSENT' as resultat;
 rollback;

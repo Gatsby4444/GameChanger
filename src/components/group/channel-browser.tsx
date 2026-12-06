@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionWithNotes } from "@/lib/data/notes";
@@ -14,6 +15,21 @@ import { pickDefaultSession } from "@/lib/rules/session-default";
 import { formatSessionDate } from "@/lib/rules/time";
 
 type Channel = { id: string; name: string };
+
+/** Au-delà de ce défilement, le bouton flottant se réduit à un « + ». */
+const SCROLL_COMPACT_PX = 80;
+
+/** Vrai quand la page a défilé de plus de `px` pixels. */
+function useScrolledPast(px: number): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("scroll", onChange, { passive: true });
+      return () => window.removeEventListener("scroll", onChange);
+    },
+    () => window.scrollY > px,
+    () => false,
+  );
+}
 
 /**
  * Les salons d'une classe sur UNE page : toutes les matières sont chargées
@@ -39,6 +55,7 @@ export function ChannelBrowser({
   /** Instant de référence pour « il y a 2 h » (fourni par le serveur). */
   now: string;
 }) {
+  const scrolled = useScrolledPast(SCROLL_COMPACT_PX);
   // Le salon affiché vient de l'adresse (qui change sans recharger la page).
   const pathname = usePathname();
   const fromPath = channels.find((item) => pathname.endsWith(`/${item.id}`))?.id;
@@ -160,20 +177,30 @@ export function ChannelBrowser({
                 </span>
               </Link>
               <div className="-mx-4 lg:mx-0">
-                <FicheFeed fiches={session.notes} sessionTitle={session.title} now={now} />
+                <FicheFeed
+                  fiches={session.notes}
+                  sessionTitle={session.title}
+                  channelName={channel.name}
+                  now={now}
+                />
               </div>
             </section>
           ))}
         </div>
       )}
 
-      {/* Bouton flottant sur mobile. */}
+      {/* Bouton flottant sur mobile : réduit à un « + » rond dès qu'on fait défiler
+          (comme Gmail), pour ne pas cacher les boutons des fiches. */}
       <AddNoteTrigger
         size="lg"
-        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg lg:hidden"
+        label="Ajouter mes notes"
+        className={cx(
+          "fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg lg:hidden",
+          scrolled && "size-14 px-0",
+        )}
       >
-        <IconPlus size={20} />
-        Ajouter mes notes
+        <IconPlus size={scrolled ? 24 : 20} />
+        {scrolled ? null : "Ajouter mes notes"}
       </AddNoteTrigger>
     </div>
   );

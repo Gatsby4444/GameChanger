@@ -89,15 +89,24 @@ export function AddNoteTrigger({
   className,
   variant = "primary",
   size = "md",
+  label,
 }: {
   children: ReactNode;
   className?: string;
   variant?: "primary" | "secondary";
   size?: "sm" | "md" | "lg";
+  /** Nom lu par les lecteurs d'écran quand le bouton n'a qu'une icône. */
+  label?: string;
 }) {
   const { show } = useOverlay(ADD_NOTE_OVERLAY);
   return (
-    <Button variant={variant} size={size} className={className} onClick={() => show()}>
+    <Button
+      variant={variant}
+      size={size}
+      className={className}
+      aria-label={label}
+      onClick={() => show()}
+    >
       {children}
     </Button>
   );

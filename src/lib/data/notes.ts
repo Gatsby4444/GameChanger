@@ -34,6 +34,7 @@ export type Fiche = {
   isTeacherDoc: boolean;
   thanksCount: number;
   thankedByMe: boolean;
+  commentCount: number;
 };
 
 export type SessionWithNotes = {
@@ -106,6 +107,7 @@ export async function loadGroupFiches(groupId: string, sessionId?: string): Prom
       isTeacherDoc: row.is_teacher_doc,
       thanksCount: row.thanks_count,
       thankedByMe: row.thanked_by_me,
+      commentCount: row.comment_count,
     };
   });
   return [

@@ -130,6 +130,7 @@ async function Session({ params }: { params: Params }) {
               <FicheFeed
                 fiches={session.notes}
                 sessionTitle={session.title}
+                channelName={channel.name}
                 now={new Date().toISOString()}
               />
             </div>

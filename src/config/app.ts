@@ -67,6 +67,13 @@ export const SUGGESTION = {
 } as const;
 
 /** Échange entre le navigateur et la route /api/chat. */
+/** Commentaires sous une fiche. La base refuse au-delà de maxChars (contrainte). */
+export const COMMENTS = {
+  maxChars: 1000,
+  /** La saisie grandit jusqu'à ce nombre de lignes, puis défile. */
+  inputMaxLines: 6,
+} as const;
+
 export const CHAT = {
   /** En-tête de la réponse : le module dans lequel la question a été rangée. */
   threadHeader: "X-Thread-Id",

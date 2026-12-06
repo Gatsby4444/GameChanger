@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { IconFocus, IconGroups, IconHome, IconUser } from "./icons";
 import { cx } from "./ui";
 import { LinkPendingDot } from "./link-pending";
+import { useUnreadActivity } from "@/lib/activity/unread";
 
 const TABS = [
   {
@@ -36,11 +37,20 @@ const TABS = [
 
 /** Onglet actif selon l'adresse ; la coquille statique s'affiche avant (sans onglet actif). */
 export function AppNav() {
-  return <AppNavView pathname={usePathname()} />;
+  const pathname = usePathname();
+  const unread = useUnreadActivity(pathname);
+  return <AppNavView pathname={pathname} homeBadge={unread > 0} />;
 }
 
 /** Mobile : barre d'onglets fixée en bas. Desktop : barre en haut. */
-export function AppNavView({ pathname }: { pathname: string }) {
+export function AppNavView({
+  pathname,
+  homeBadge = false,
+}: {
+  pathname: string;
+  /** Point bleu sur l'onglet Accueil : de l'Activité non lue. */
+  homeBadge?: boolean;
+}) {
   return (
     <>
       <header className="border-line bg-bg/95 sticky top-0 z-30 hidden border-b backdrop-blur lg:block">
@@ -63,6 +73,12 @@ export function AppNavView({ pathname }: { pathname: string }) {
                 >
                   <tab.icon size={18} />
                   {tab.label}
+                  {tab.href === "/" && homeBadge ? (
+                    <span
+                      aria-label="Nouvelle activité"
+                      className="bg-accent size-2 rounded-full"
+                    />
+                  ) : null}
                 </Link>
               );
             })}
@@ -89,6 +105,12 @@ export function AppNavView({ pathname }: { pathname: string }) {
               >
                 <tab.icon size={22} />
                 {tab.label}
+                {tab.href === "/" && homeBadge ? (
+                  <span
+                    aria-label="Nouvelle activité"
+                    className="bg-accent absolute top-2 left-[calc(50%+0.5rem)] size-2 rounded-full"
+                  />
+                ) : null}
                 <LinkPendingDot className="absolute top-1.5 right-[calc(50%-1.75rem)]" />
               </Link>
             );

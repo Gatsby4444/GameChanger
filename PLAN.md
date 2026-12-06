@@ -229,52 +229,44 @@ Focus, Groupes et Profil restent trois pages (barre du bas).
 
 ---
 
-# PLAN — Messagerie et commentaires (PROPOSITION, en attente de validation de Jay — 2026-12-06)
+# PLAN — Commentaires, Activité, Cours / Chat (validé par Jay le 2026-12-06, maquette approuvée : « fais le chantier de A à Z »)
+
+Maquette : https://claude.ai/artifact/7wzijAMRXUN7iYS3DaoooQ (5 écrans).
 
 ## Objectif
-Permettre aux élèves de parler du cours entre eux, au même endroit que leurs notes :
-s'écrire (à deux, en groupe, en classe), s'envoyer une fiche, un module de questions ou
-le cours d'une séance, et commenter une fiche sous la fiche elle-même.
+Parler du vrai cours au même endroit que les notes : commenter une fiche (comme sous un
+post Instagram), être prévenu de ce qui me concerne, et un chat par matière qu'on rejoint.
+Abandonnés par Jay : tickets de questions, messagerie privée façon WhatsApp, rien dans le
+mode focus.
 
-## Passe la grille parce que
-Critère 3 (travailler avec sa classe) et critère 1 (partager le vrai cours : une fiche
-envoyée reste la fiche de la classe, avec ses droits). Risque d'échec à surveiller :
-devenir « un WhatsApp de plus » vide — d'où le partage de fiches et le commentaire sous
-la fiche, que WhatsApp ne sait pas faire.
+## Chantier A — page d'une fiche, commentaires, Activité
+- Base : `note_comments` (réponses sur **un seul niveau** : `parent_id` = le commentaire
+  de tête, `reply_to_id` = celui à qui on répond, pour la mention @) et `activity`
+  (« X a commenté ta fiche », « X a répondu à ton commentaire », lu / non lu). Élèves sans
+  droit direct ; lecture et écriture par fonctions SQL. Sur une fiche anonyme, l'auteur
+  qui commente reste « Anonyme » avec la mention « Auteur » (la base ne renvoie pas son
+  prénom). Suppression : l'auteur du commentaire, l'auteur de la fiche, un admin.
+  Limite de débit en base. `list_group_notes` renvoie le nombre de commentaires.
+- Écran : toucher l'en-tête d'une fiche ouvre sa page (`?vue=fiche&id=…`) : la fiche en
+  haut (mêmes composants que le salon, extraits dans `fiche-parts.tsx`), les commentaires
+  dessous, saisie en bas qui suit le clavier. « N commentaires » sous chaque fiche.
+  Accueil : section **Activité** (non lus marqués, puis lus à l'ouverture) ; point sur
+  l'onglet Accueil. Bouton « Ajouter mes notes » qui ne recouvre plus le contenu.
+- Tests : règles (fil des réponses, libellés) ; `verification.sql` (non-membre, anonymat
+  de l'auteur, droit de suppression, Activité au bon destinataire, débit).
 
-## Deux objets, deux règles, deux rangements (règle « on sépare »)
-| Objet | Qui le lit | Rangement |
-|---|---|---|
-| Message d'une conversation (à deux, groupe, classe) | les participants de la conversation | `conversations`, `conversation_members`, `messages` |
-| Commentaire sous une fiche | les membres de la classe de la fiche | `note_comments` |
-Une fiche partagée dans un message ne recopie rien : le message garde seulement « quelle
-fiche » ; l'aperçu est calculé **à la lecture**, et seulement si le lecteur est dans la
-classe (sinon : « Réservé aux élèves de la classe »), comme Instagram pour un compte privé.
+## Chantier B — Cours / Chat dans chaque matière
+- Matières avec **groupe A à Z** facultatif (« Anglais · Groupe A »), choisi à la
+  création, modifiable par les admins ; nom affiché calculé par la base (une source).
+- Chat par matière : toute la classe le **lit** ; le **rejoindre** permet d'écrire et
+  donne les pastilles ; menu ⋯ : membres, couper les pastilles, quitter. Messages en
+  direct (la base les envoie sur un canal privé, comme le mode focus).
+- Pastilles : point sur une matière rejointe (et non coupée) quand il y a une nouvelle
+  fiche ou un nouveau message depuis la dernière visite ; chiffre sur l'onglet Chat.
+- Renommer « Questions » de la séance en « **Questions IA** ».
 
-## Qui fait quoi
-- Base : tables ci-dessus ; élèves **sans droit direct**, lecture et écriture par des
-  fonctions SQL (même principe que les modules de questions, DECISIONS #26) ; blocages
-  respectés ; limite de débit tenue en base.
-- Temps réel : chaque nouveau message est envoyé **par la base** sur un canal privé
-  (`realtime.broadcast_changes`, recommandé par Supabase plutôt que « Postgres Changes »
-  qui revérifie chaque message pour chaque abonné) ; un canal par élève pour les
-  non-lus ; règles d'accès sur `realtime.messages` (comme le mode focus).
-- Cuisine : `src/lib/data/messages.ts` (lecture), `src/lib/realtime/` (abonnements) ;
-  actions serveur ; écrans sans accès direct au réseau.
-
-## Jalons (chacun : check vert + tests de droits + essai navigateur + commit + en ligne)
-1. Base et règles + `verification.sql` (non-participant, bloqué, aperçu hors classe,
-   commentaires réservés à la classe, débit).
-2. Onglet « Messages » : conversations à deux et en groupe, temps réel, non-lus.
-3. Partager une fiche / un module / un cours dans une conversation.
-4. Commentaires sous les fiches.
-5. Discussion de classe (si Jay la valide).
-
-## Ce qui est simplifié (proposé)
-Pas de photos libres, pas de réponse citée, pas de modification d'un message, pas de
-« vu », pas de notification quand l'app est fermée (notifications push hors périmètre),
-pas de recherche dans les messages, réactions plus tard (gamification).
-
-## Questions ouvertes (à trancher par Jay)
-Voir le message du 2026-12-06 : discussion de classe, photos, qui peut écrire à qui,
-notifications, modération des commentaires, réponse citée.
+## Simplifié
+Pas de photos ni de réponse citée dans le chat, pas de modification de message, pas de
+« vu », pas de notification téléphone (hors périmètre), pastilles calculées au chargement
+de la page (pas en direct), commentaires sans mise à jour en direct (rechargés à
+l'ouverture et après chaque envoi).
