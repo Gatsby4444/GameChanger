@@ -154,9 +154,13 @@ nouvelle, avec la date (✏️).*
 - **2026-12-05** — Seuil du cours IA : 3 fiches prêtes (ou 1 polycopié prof + 1
   fiche) ; régénération au plus toutes les 10 min par séance ; chat limité à 30
   questions / utilisateur / jour (configurable).
-- **2026-12-05** — Design : blanc, noir, **un seul accent bleu `#2B59FF`**, police
+- ~~**2026-12-05** — Design : blanc, noir, **un seul accent bleu `#2B59FF`**, police
   Inter, pas de dégradés, pas d'emoji, icônes SVG au trait, zones tactiles ≥ 44 px,
-  champs ≥ 16 px. Jetons dans `src/app/globals.css`.
+  champs ≥ 16 px. Jetons dans `src/app/globals.css`.~~ ✏️ **2026-12-06, Jay** : ce n'est
+  **pas** une décision verrouillée (elle venait de la spécification et avait été rangée
+  ici sans son accord). Base sobre conservée (Inter, bleu `#2B59FF`, zones tactiles
+  ≥ 44 px, champs ≥ 16 px, jetons dans `src/app/globals.css`) ; la gamification peut
+  avoir ses couleurs, emojis personnalisés, illustrations et animations.
 
 ## Hors périmètre
 
