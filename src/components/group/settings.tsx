@@ -202,15 +202,32 @@ function ChannelRow({
   const changed = name.trim() !== channel.subject || section !== (channel.section ?? "");
   const [confirming, setConfirming] = useState(false);
   return (
-    <li className="flex flex-col gap-2 px-3 py-2">
-      <div className="flex items-center gap-2">
-        <div className="flex flex-col">
+    <li className="flex flex-col gap-2 px-3 py-3">
+      {/* Mobile d'abord : le nom prend toute la largeur ; groupe, ordre et
+          suppression sur la ligne du dessous. */}
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          run(() => renameChannelAction(channel.id, name, parseSection(section)));
+        }}
+      >
+        <TextInput
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={40}
+          aria-label="Nom de la matière"
+          required
+          className="min-w-0"
+        />
+        <div className="flex items-center gap-1">
+          <SectionSelect value={section} onChange={setSection} compact />
           <button
             type="button"
             aria-label={`Monter ${channel.name}`}
             disabled={first || pending}
             onClick={() => run(() => moveChannelAction(groupId, channel.id, "up"))}
-            className="text-muted flex size-11 items-center justify-center rounded-md disabled:opacity-30"
+            className="text-muted hover:bg-surface flex size-11 shrink-0 items-center justify-center rounded-md disabled:opacity-30"
           >
             <IconChevronLeft size={18} className="rotate-90" />
           </button>
@@ -219,41 +236,26 @@ function ChannelRow({
             aria-label={`Descendre ${channel.name}`}
             disabled={last || pending}
             onClick={() => run(() => moveChannelAction(groupId, channel.id, "down"))}
-            className="text-muted flex size-11 items-center justify-center rounded-md disabled:opacity-30"
+            className="text-muted hover:bg-surface flex size-11 shrink-0 items-center justify-center rounded-md disabled:opacity-30"
           >
             <IconChevronRight size={18} className="rotate-90" />
           </button>
-        </div>
-        <form
-          className="flex min-w-0 flex-1 gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            run(() => renameChannelAction(channel.id, name, parseSection(section)));
-          }}
-        >
-          <TextInput
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={40}
-            aria-label="Nom de la matière"
-            required
-          />
-          <SectionSelect value={section} onChange={setSection} />
           {changed ? (
             <Button type="submit" size="sm" disabled={pending || !name.trim()} pending={busy()}>
-              OK
+              Enregistrer
             </Button>
           ) : null}
-        </form>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`Supprimer ${channel.name}`}
-          onClick={() => setConfirming(true)}
-        >
-          <IconTrash size={18} />
-        </Button>
-      </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Supprimer ${channel.name}`}
+            onClick={() => setConfirming(true)}
+            className="ml-auto"
+          >
+            <IconTrash size={18} />
+          </Button>
+        </div>
+      </form>
       {confirming ? (
         <div className="bg-surface flex flex-col gap-2 rounded-md p-3">
           <p className="text-sm">

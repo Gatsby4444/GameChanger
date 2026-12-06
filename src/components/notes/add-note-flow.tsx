@@ -22,6 +22,7 @@ import {
   useOverlay,
 } from "@/components/overlay";
 import { NotesEditor } from "./notes-editor";
+import { AiTextInput } from "@/components/ai-input";
 import { Badge, Button, Field, Notice, Spinner, TextArea, TextInput, cx } from "@/components/ui";
 import { IconCamera, IconChevronLeft, IconClose, IconFile, IconText } from "@/components/icons";
 import { settle } from "@/lib/settle";
@@ -505,18 +506,17 @@ function AddNoteScreen({
 
             {showContext || context ? (
               <div>
-                <Field
-                  label="Précisions pour l'IA (facultatif)"
-                  htmlFor="note-context"
-                  hint={`Ex. : « la page 2 est l'exercice corrigé au tableau ». ${300 - context.length} caractères restants.`}
-                >
-                  <TextArea
-                    id="note-context"
-                    value={context}
-                    onChange={(event) => setContext(event.target.value.slice(0, 300))}
-                    maxLength={300}
-                    className="min-h-24"
-                  />
+                <Field label="Précisions pour l'IA (facultatif)" htmlFor="note-context">
+                  <div className="ai-border">
+                    <TextArea
+                      id="note-context"
+                      value={context}
+                      onChange={(event) => setContext(event.target.value.slice(0, 300))}
+                      maxLength={300}
+                      placeholder="Ex. : la page 2 est l'exercice corrigé au tableau"
+                      className="min-h-24 focus:ring-0"
+                    />
+                  </div>
                 </Field>
               </div>
             ) : (
@@ -558,18 +558,13 @@ function AddNoteScreen({
               <span className="font-medium">Nouvelle séance</span>
             </SessionChoiceRow>
             {sessionChoice === "new" ? (
-              <div className="grid grid-cols-[1fr_auto] gap-2 pt-1">
-                <Field
-                  label="Titre"
-                  htmlFor="session-title"
-                  hint={
-                    suggestion?.suggestedTitle
-                      ? "Proposé par l'IA : modifie-le si besoin."
-                      : undefined
-                  }
-                >
-                  <TextInput
+              <div className="flex flex-col gap-3 pt-1">
+                <Field label="Titre de la séance" htmlFor="session-title">
+                  <AiTextInput
                     id="session-title"
+                    suggested={
+                      Boolean(suggestion?.suggestedTitle) && newTitle === suggestion?.suggestedTitle
+                    }
                     value={newTitle}
                     onChange={(event) => {
                       touched.current.title = true;
@@ -586,21 +581,16 @@ function AddNoteScreen({
                     value={newDate}
                     max={today}
                     onChange={(event) => setNewDate(event.target.value)}
-                    className="w-40"
+                    className="w-full min-w-0 appearance-none"
                   />
                 </Field>
               </div>
             ) : null}
             <div className="border-line mt-3 flex flex-col gap-3 border-t pt-4">
-              <Field
-                label="Titre de ta fiche (facultatif)"
-                htmlFor="note-title"
-                hint={
-                  suggestion?.noteTitle ? "Proposé par l'IA : modifie-le si besoin." : undefined
-                }
-              >
-                <TextInput
+              <Field label="Titre de ta fiche (facultatif)" htmlFor="note-title">
+                <AiTextInput
                   id="note-title"
+                  suggested={Boolean(suggestion?.noteTitle) && noteTitle === suggestion?.noteTitle}
                   value={noteTitle}
                   onChange={(event) => {
                     touched.current.noteTitle = true;
@@ -633,11 +623,9 @@ function AddNoteScreen({
               pending={progress !== null}
               onClick={() => void submit()}
             >
-              Publier ma fiche · +{XP_COPY.noteReady} XP
+              {/* Pendant l'envoi, le bouton dit où on en est (« Envoi 2/3… »). */}
+              <span role="status">{progress ?? `Publier ma fiche · +${XP_COPY.noteReady} XP`}</span>
             </Button>
-            <p className="text-subtle mt-2 text-center text-[13px]" role="status">
-              {progress ?? "L'IA lit ta fiche en arrière-plan. L'XP arrive quand elle est lisible."}
-            </p>
           </>
         </div>
       ) : null}

@@ -15,23 +15,28 @@ import { useChatChanges } from "@/lib/realtime/chat";
 import { settle } from "@/lib/settle";
 import { formatRelative } from "@/lib/rules/time";
 import { CHANNEL_CHAT } from "@/config/app";
-import { Menu, MenuItem, useKeyboardInset } from "@/components/overlay";
+import { Menu, MenuItem, ScreenBar, iconButtonClass } from "@/components/overlay";
 import { useAutoGrow } from "@/components/use-auto-grow";
 import { Avatar, Button, Notice, Spinner, cx, inputClass } from "@/components/ui";
-import { IconArrowUp, IconMore } from "@/components/icons";
+import { IconArrowUp, IconChevronLeft, IconMore } from "@/components/icons";
 
-// Chat d'une matière (maquette validée par Jay) : toute la classe le lit ; il
-// faut le rejoindre pour écrire et avoir les pastilles. Menu « ⋯ » : membres,
-// couper les pastilles, quitter. Les messages arrivent en direct (canal privé).
+// Chat d'une matière : toute la classe le lit ; il faut le rejoindre pour écrire
+// et avoir les pastilles. Menu « ⋯ » : membres, couper les pastilles, quitter.
+// Les messages arrivent en direct (canal privé).
+// Sur téléphone, il s'ouvre en écran plein (une ligne en haut, les messages, la
+// saisie en bas, collée au clavier) ; sur ordinateur, dans la page. Dans les
+// deux cas, seuls les messages défilent, dans leur propre zone.
 
-/** Écart au bas de la page sous lequel on suit les nouveaux messages. */
+/** Écart au bas de la zone des messages sous lequel on suit les nouveaux messages. */
 const STICK_TO_BOTTOM_PX = 160;
 
-function isNearBottom(): boolean {
-  return (
-    window.innerHeight + window.scrollY >=
-    document.documentElement.scrollHeight - STICK_TO_BOTTOM_PX
-  );
+function isNearBottom(scroller: HTMLElement | null): boolean {
+  if (!scroller) return true;
+  return scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - STICK_TO_BOTTOM_PX;
+}
+
+function scrollToEnd(scroller: HTMLElement | null, smooth = false): void {
+  scroller?.scrollTo({ top: scroller.scrollHeight, behavior: smooth ? "smooth" : "auto" });
 }
 
 export function ChannelChat({
@@ -40,12 +45,17 @@ export function ChannelChat({
   joined,
   muted,
   members,
+  layout,
+  onClose,
 }: {
   channelId: string;
   channelName: string;
   joined: boolean;
   muted: boolean;
   members: number;
+  /** « screen » : écran plein du téléphone (avec bouton retour) ; « inline » : dans la page. */
+  layout: "screen" | "inline";
+  onClose?: () => void;
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
@@ -59,9 +69,29 @@ export function ChannelChat({
   const [selected, setSelected] = useState<string | null>(null);
   const [memberList, setMemberList] = useState<ChatMember[] | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const firstLoad = useRef(true);
-  const keyboard = useKeyboardInset();
+  // Vrai tant qu'on lit le bas du fil : la zone qui rétrécit (clavier qui
+  // s'ouvre) ou un nouveau message gardent alors le dernier message en vue.
+  const stuck = useRef(true);
   useAutoGrow(inputRef, draft, CHANNEL_CHAT.inputMaxLines);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const onScroll = () => {
+      stuck.current = isNearBottom(scroller);
+    };
+    const observer = new ResizeObserver(() => {
+      if (stuck.current) scrollToEnd(scroller);
+    });
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    observer.observe(scroller);
+    return () => {
+      scroller.removeEventListener("scroll", onScroll);
+      observer.disconnect();
+    };
+  }, []);
 
   /** Affiche les derniers messages lus ; garde ceux, plus anciens, déjà chargés. */
   const apply = useCallback(
@@ -83,9 +113,7 @@ export function ChannelChat({
       }
       if (joined) void markChannelSeenAction(channelId, true).catch(() => undefined);
       if (nearBottom || latest.length === 0) {
-        requestAnimationFrame(() =>
-          window.scrollTo({ top: document.documentElement.scrollHeight }),
-        );
+        requestAnimationFrame(() => scrollToEnd(scrollerRef.current));
       }
     },
     [channelId, joined],
@@ -93,7 +121,7 @@ export function ChannelChat({
 
   /** Relit les derniers messages (au chargement, à chaque annonce de la base, après un envoi). */
   const refresh = useCallback(async () => {
-    const nearBottom = isNearBottom();
+    const nearBottom = isNearBottom(scrollerRef.current);
     apply(await settle(listChatMessagesAction(channelId)), nearBottom);
   }, [apply, channelId]);
 
@@ -112,7 +140,8 @@ export function ChannelChat({
     const oldest = messages?.[0];
     if (!oldest || loadingOlder) return;
     setLoadingOlder(true);
-    const before = document.documentElement.scrollHeight;
+    const scroller = scrollerRef.current;
+    const before = scroller?.scrollHeight ?? 0;
     const result = await settle(listChatMessagesAction(channelId, oldest.createdAt));
     setLoadingOlder(false);
     if (!result.ok) {
@@ -121,10 +150,8 @@ export function ChannelChat({
     }
     setHasOlder(result.data.length >= CHANNEL_CHAT.pageSize);
     setMessages((previous) => [...result.data, ...(previous ?? [])]);
-    // La page garde le même message sous les yeux.
-    requestAnimationFrame(() =>
-      window.scrollBy({ top: document.documentElement.scrollHeight - before }),
-    );
+    // Le même message reste sous les yeux.
+    requestAnimationFrame(() => scroller?.scrollBy({ top: scroller.scrollHeight - before }));
   };
 
   const send = async () => {
@@ -140,9 +167,7 @@ export function ChannelChat({
     }
     setDraft("");
     await refresh();
-    requestAnimationFrame(() =>
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }),
-    );
+    requestAnimationFrame(() => scrollToEnd(scrollerRef.current, true));
   };
 
   const membership = async (change: "join" | "leave" | "mute" | "unmute") => {
@@ -170,11 +195,31 @@ export function ChannelChat({
   };
 
   return (
-    <div className="flex flex-col">
-      <div className="border-surface-2 flex items-center gap-2 border-b pb-2">
-        <p className="text-muted min-w-0 flex-1 truncate text-sm">
-          Chat de {channelName} · {members} membre{members > 1 ? "s" : ""}
-        </p>
+    <div
+      className={cx(
+        "flex min-h-0 flex-col",
+        layout === "screen"
+          ? "flex-1"
+          : "border-line h-[calc(100dvh-16rem)] min-h-96 rounded-lg border",
+      )}
+    >
+      <ScreenBar>
+        {layout === "screen" ? (
+          <button
+            type="button"
+            aria-label="Retour à la matière"
+            onClick={onClose}
+            className={iconButtonClass}
+          >
+            <IconChevronLeft size={22} />
+          </button>
+        ) : null}
+        <div className="min-w-0 flex-1 px-2">
+          <p className="truncate font-semibold"># {channelName}</p>
+          <p className="text-muted truncate text-[13px]">
+            Chat · {members} membre{members > 1 ? "s" : ""}
+          </p>
+        </div>
         {joined ? (
           <Menu label="Options du chat" trigger={<IconMore size={20} />}>
             {(close) => (
@@ -213,73 +258,73 @@ export function ChannelChat({
             )}
           </Menu>
         ) : null}
-      </div>
+      </ScreenBar>
 
-      {memberList ? (
-        <div className="bg-surface mt-3 rounded-xl p-3">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold">Membres du chat</p>
-            <button
-              type="button"
-              onClick={() => setMemberList(null)}
-              className="text-muted min-h-11 px-2 text-sm"
-            >
-              Fermer
-            </button>
+      <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+        {memberList ? (
+          <div className="bg-surface mt-3 rounded-xl p-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold">Membres du chat</p>
+              <button
+                type="button"
+                onClick={() => setMemberList(null)}
+                className="text-muted min-h-11 px-2 text-sm"
+              >
+                Fermer
+              </button>
+            </div>
+            <ul className="mt-1 flex flex-col gap-2">
+              {memberList.map((member, index) => (
+                <li key={index} className="flex items-center gap-2.5 text-[15px]">
+                  <Avatar name={member.firstName ?? "?"} src={member.avatarUrl} size={30} />
+                  {member.isMe ? "Toi" : (member.firstName ?? "Un élève")}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="mt-1 flex flex-col gap-2">
-            {memberList.map((member, index) => (
-              <li key={index} className="flex items-center gap-2.5 text-[15px]">
-                <Avatar name={member.firstName ?? "?"} src={member.avatarUrl} size={30} />
-                {member.isMe ? "Toi" : (member.firstName ?? "Un élève")}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <div className="flex flex-col gap-3 py-4">
-        {hasOlder ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-center"
-            pending={loadingOlder}
-            onClick={() => void loadOlder()}
-          >
-            Messages précédents
-          </Button>
         ) : null}
-        {messages === null ? (
-          <Spinner className="text-subtle self-center" />
-        ) : messages.length === 0 ? (
-          <p className="text-muted py-6 text-center text-sm">
-            Aucun message pour l&apos;instant.
-            {joined ? " Lance la discussion !" : ""}
-          </p>
-        ) : (
-          messages.map((message) => (
-            <ChatBubble
-              key={message.id}
-              message={message}
-              now={loadedAt}
-              selected={selected === message.id}
-              deleting={busy === message.id}
-              onSelect={() =>
-                message.canDelete
-                  ? setSelected((value) => (value === message.id ? null : message.id))
-                  : undefined
-              }
-              onDelete={() => void remove(message)}
-            />
-          ))
-        )}
+
+        <div className="flex flex-col gap-3 py-4">
+          {hasOlder ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="self-center"
+              pending={loadingOlder}
+              onClick={() => void loadOlder()}
+            >
+              Messages précédents
+            </Button>
+          ) : null}
+          {messages === null ? (
+            <Spinner className="text-subtle self-center" />
+          ) : (
+            messages.map((message) => (
+              <ChatBubble
+                key={message.id}
+                message={message}
+                now={loadedAt}
+                selected={selected === message.id}
+                deleting={busy === message.id}
+                onSelect={() =>
+                  message.canDelete
+                    ? setSelected((value) => (value === message.id ? null : message.id))
+                    : undefined
+                }
+                onDelete={() => void remove(message)}
+              />
+            ))
+          )}
+        </div>
       </div>
 
-      {/* Collée au-dessus de la barre du bas, ou du clavier quand il est ouvert. */}
+      {/* Pied de l'écran : la hauteur de l'écran plein suit la zone visible, donc la
+          saisie reste juste au-dessus du clavier. */}
       <div
-        className="bg-bg border-line sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] -mx-4 border-t px-3 pt-2 pb-2 lg:bottom-0 lg:mx-0"
-        style={keyboard > 0 ? { bottom: keyboard } : undefined}
+        className={cx(
+          "bg-bg border-line shrink-0 border-t px-3 pt-2",
+          layout === "screen" ? "pb-[calc(0.5rem+var(--sheet-bottom))]" : "pb-2",
+        )}
       >
         {error ? (
           <div className="pb-2">
@@ -318,10 +363,7 @@ export function ChannelChat({
             </Button>
           </form>
         ) : (
-          <div className="flex flex-col gap-2 py-1">
-            <p className="text-muted text-center text-sm">
-              Rejoins le chat de {channelName} pour écrire et voir les nouveautés de la matière.
-            </p>
+          <div className="py-1">
             <Button
               size="lg"
               block

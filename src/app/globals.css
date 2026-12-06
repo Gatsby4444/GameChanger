@@ -325,3 +325,67 @@ textarea {
     transition: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ Touche IA
+   Ce que l'IA a proposé (titres suggérés) et les champs qui lui parlent
+   (précisions pour l'IA) ont leur propre style, pour qu'on les repère tout de
+   suite. Couleurs provisoires, en attendant la direction artistique de Jay. */
+@property --ai-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+/* Bordure fine multicolore qui tourne lentement (comme le champ de Gemini). */
+.ai-border {
+  --ai-angle: 0deg;
+  position: relative;
+  border-radius: var(--radius-md);
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--ai-angle),
+    #4285f4,
+    #9b72cb,
+    #d96570,
+    #f2a33a,
+    #34a853,
+    #4285f4
+  );
+  animation: ai-turn 6s linear infinite;
+}
+.ai-border > * {
+  border: 0 !important;
+  border-radius: calc(var(--radius-md) - 1.5px);
+}
+.ai-border:focus-within {
+  box-shadow: 0 0 0 4px rgb(155 114 203 / 0.18);
+}
+@keyframes ai-turn {
+  to {
+    --ai-angle: 360deg;
+  }
+}
+/* Champ rempli par l'IA : fond teinté, texte réel caché sous les lettres qui flottent. */
+.ai-suggested {
+  background: linear-gradient(90deg, #f1edff, #e9f0ff) !important;
+  border-color: #cfc3ff !important;
+}
+.ai-letter {
+  display: inline-block;
+  white-space: pre;
+  animation: ai-float 2.4s ease-in-out infinite;
+}
+@keyframes ai-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-border,
+  .ai-letter {
+    animation: none !important;
+  }
+}

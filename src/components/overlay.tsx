@@ -75,7 +75,8 @@ function useMounted(): boolean {
 
 /**
  * Hauteur réellement visible : sur iPhone, le clavier recouvre la page sans la
- * raccourcir ; on suit donc la zone visible pour garder la saisie au-dessus du clavier.
+ * raccourcir ; un écran plein suit donc la zone visible pour garder la saisie
+ * au-dessus du clavier.
  */
 function subscribeViewport(onChange: () => void) {
   const viewport = window.visualViewport;
@@ -92,33 +93,43 @@ function viewportSnapshot(): string {
 }
 
 /**
- * Différence (px) entre la fenêtre et la zone visible au-delà de laquelle le
- * clavier est ouvert (barre d'adresse qui se replie : moins de 150 px).
+ * Le clavier du téléphone est ouvert quand un champ de saisie a la main sur un
+ * écran tactile. On ne le déduit PAS de la taille de la zone visible : sur
+ * l'iPhone de Jay (Safari, 2026-12-06), cette mesure n'a pas vu le clavier
+ * s'ouvrir, et la barre du bas a recouvert la saisie (ERREURS I9).
  */
-const KEYBOARD_MIN_PX = 150;
+const NO_KEYBOARD_INPUTS = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "hidden",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
+function opensKeyboard(element: Element | null): boolean {
+  if (!(element instanceof HTMLElement)) return false;
+  if (element.isContentEditable || element instanceof HTMLTextAreaElement) return true;
+  return element instanceof HTMLInputElement && !NO_KEYBOARD_INPUTS.has(element.type);
+}
+function subscribeFocus(onChange: () => void) {
+  document.addEventListener("focusin", onChange);
+  document.addEventListener("focusout", onChange);
+  return () => {
+    document.removeEventListener("focusin", onChange);
+    document.removeEventListener("focusout", onChange);
+  };
+}
 function keyboardSnapshot(): boolean {
-  const viewport = window.visualViewport;
-  return viewport ? window.innerHeight - viewport.height > KEYBOARD_MIN_PX : false;
-}
-
-/**
- * Hauteur (px) de l'écran cachée par le clavier, mesurée depuis le bas de la
- * fenêtre (0 quand il est fermé) : pour coller une zone d'écriture au clavier
- * hors d'un écran plein (chat d'une matière).
- */
-function keyboardInsetSnapshot(): number {
-  const viewport = window.visualViewport;
-  if (!viewport || window.innerHeight - viewport.height <= KEYBOARD_MIN_PX) return 0;
-  return Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
-}
-
-export function useKeyboardInset(): number {
-  return useSyncExternalStore(subscribeViewport, keyboardInsetSnapshot, () => 0);
+  return window.matchMedia("(pointer: coarse)").matches && opensKeyboard(document.activeElement);
 }
 
 /** Vrai quand le clavier du téléphone est ouvert (iPhone et Android). */
 export function useKeyboardOpen(): boolean {
-  return useSyncExternalStore(subscribeViewport, keyboardSnapshot, () => false);
+  return useSyncExternalStore(subscribeFocus, keyboardSnapshot, () => false);
 }
 
 export function useMediaQuery(query: string): boolean {

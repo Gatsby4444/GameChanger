@@ -370,7 +370,7 @@ export function FocusPanel({
         </p>
         {/* Réglage rare : rangé dans un petit menu plutôt qu'affiché en grand. */}
         <Menu
-          label="Qui me voit pendant le focus"
+          label="Qui me voit (en ligne et en focus)"
           align="left"
           triggerClassName="text-muted hover:text-ink inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm"
           trigger={

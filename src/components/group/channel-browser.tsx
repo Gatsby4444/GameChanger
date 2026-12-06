@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { SessionWithNotes } from "@/lib/data/notes";
 import type { ChannelStatus } from "@/lib/data/chat";
 import type { ClassDecor } from "@/lib/data/flows";
@@ -12,6 +12,7 @@ import { ChannelChat } from "./channel-chat";
 import { FicheFeed } from "@/components/notes/fiche-feed";
 import { AddNoteFlow, AddNoteTrigger } from "@/components/notes/add-note-flow";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { FullScreen, useKeyboardOpen, useMediaQuery, useOverlay } from "@/components/overlay";
 import { NewChannel } from "./channel-nav";
 import { LinkPendingDot } from "@/components/link-pending";
 import { EmptyState, LinkButton, cx } from "@/components/ui";
@@ -21,8 +22,11 @@ import { formatSessionDate } from "@/lib/rules/time";
 
 type Channel = { id: string; name: string };
 
-/** Onglet affiché, dans l'adresse (« ?onglet=chat ») : retour et rechargement le gardent. */
-const TAB_PARAM = "onglet";
+/**
+ * Chat ouvert, dans l'adresse (« ?vue=chat ») : le bouton retour du téléphone le
+ * referme, le rechargement le garde. Téléphone : écran plein ; ordinateur : dans la page.
+ */
+const CHAT_OVERLAY = "chat";
 type Tab = "cours" | "chat";
 
 const NO_STATUS: Omit<ChannelStatus, "channelId"> = {
@@ -83,8 +87,11 @@ export function ChannelBrowser({
   const pathname = usePathname();
   const fromPath = channels.find((item) => pathname.endsWith(`/${item.id}`))?.id;
   const channelId = fromPath ?? initialChannelId;
-  const params = useSearchParams();
-  const tab: Tab = params.get(TAB_PARAM) === "chat" ? "chat" : "cours";
+  const chat = useOverlay(CHAT_OVERLAY);
+  const desktop = useMediaQuery("(min-width: 1024px)");
+  // Clavier ouvert (nom d'un nouveau salon) : le bouton flottant s'efface.
+  const keyboard = useKeyboardOpen();
+  const tab: Tab = chat.open ? "chat" : "cours";
   // Matières déjà ouvertes sur cette page (Cours) et chats déjà lus : leur pastille
   // s'éteint tout de suite, sans attendre un nouveau chargement.
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set([initialChannelId]));
@@ -129,15 +136,27 @@ export function ChannelBrowser({
   };
   const switchTab = (next: Tab) => {
     if (next === tab) return;
-    if (next === "chat") setChatSeen((previous) => new Set(previous).add(channel.id));
-    else setVisited((previous) => new Set(previous).add(channel.id));
-    window.history.pushState(
-      null,
-      "",
-      `/g/${groupId}/${channel.id}${next === "chat" ? `?${TAB_PARAM}=chat` : ""}`,
-    );
-    window.scrollTo({ top: 0 });
+    if (next === "chat") {
+      setChatSeen((previous) => new Set(previous).add(channel.id));
+      chat.show();
+    } else {
+      setVisited((previous) => new Set(previous).add(channel.id));
+      chat.hide();
+    }
   };
+  const chatView = (layout: "screen" | "inline") => (
+    <ChannelChat
+      // Clé propre au chat : l'écran d'ajout, au même niveau, a déjà `channel.id`.
+      key={`chat-${channel.id}`}
+      channelId={channel.id}
+      channelName={channel.name}
+      joined={status.joined}
+      muted={status.muted}
+      members={status.chatMembers}
+      layout={layout}
+      onClose={() => switchTab("cours")}
+    />
+  );
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
@@ -240,11 +259,14 @@ export function ChannelBrowser({
             key={value}
             type="button"
             role="tab"
-            aria-selected={tab === value}
+            // Sur téléphone, le chat s'ouvre par-dessus : l'onglet Cours reste sélectionné.
+            aria-selected={(desktop ? tab : "cours") === value}
             onClick={() => switchTab(value)}
             className={cx(
               "flex min-h-11 items-center justify-center gap-1.5 rounded-[8px] text-[15px]",
-              tab === value ? "bg-bg text-ink font-semibold shadow-sm" : "text-muted font-medium",
+              (desktop ? tab : "cours") === value
+                ? "bg-bg text-ink font-semibold shadow-sm"
+                : "text-muted font-medium",
             )}
           >
             {value === "cours" ? "Cours" : "Chat"}
@@ -260,16 +282,14 @@ export function ChannelBrowser({
         ))}
       </div>
 
-      {tab === "chat" ? (
-        <ChannelChat
-          // Clé propre au chat : l'écran d'ajout, au même niveau, a déjà `channel.id`.
-          key={`chat-${channel.id}`}
-          channelId={channel.id}
-          channelName={channel.name}
-          joined={status.joined}
-          muted={status.muted}
-          members={status.chatMembers}
-        />
+      {tab === "chat" && !desktop ? (
+        <FullScreen label={`Chat de ${channel.name}`} onClose={() => switchTab("cours")}>
+          {chatView("screen")}
+        </FullScreen>
+      ) : null}
+
+      {tab === "chat" && desktop ? (
+        chatView("inline")
       ) : channelSessions.length === 0 ? (
         <EmptyState
           title="Aucune séance pour l'instant"
@@ -311,7 +331,7 @@ export function ChannelBrowser({
 
       {/* Bouton flottant sur mobile : réduit à un « + » rond dès qu'on fait défiler
           (comme Gmail), pour ne pas cacher les boutons des fiches. */}
-      {tab === "chat" ? null : (
+      {(tab === "chat" && desktop) || keyboard ? null : (
         <AddNoteTrigger
           size="lg"
           label="Ajouter mes notes"

@@ -351,3 +351,13 @@ section « Ce projet ».
 ### P14. Une valeur ajoutée à un type énuméré, utilisée dans la même migration
 - **Symptôme** : `unsafe use of new value` en appliquant une migration qui ajoute une valeur à un `enum` puis s'en sert (contrainte, insertion).
 - **À faire** : deux migrations : l'une ajoute les valeurs (`alter type … add value`), la suivante s'en sert (2026-12-06, `20261206090000` / `20261206090100`).
+
+### I9. Deviner le clavier à la taille de l'écran : raté sur iPhone
+- **Symptôme** : sur l'iPhone de Jay (Safari, 2026-12-06), la barre du bas se posait sur la saisie du chat ; le « mode écriture » de l'ajout de notes ne se déclenchait jamais.
+- **Cause** : le clavier était déduit de l'écart entre la hauteur de la fenêtre et celle de la zone visible (`visualViewport`). Cet écart n'a pas bougé à l'ouverture du clavier sur son iPhone. Dans le moteur de Safari de l'ordinateur, le clavier n'existe pas : rien ne pouvait le montrer.
+- **À faire** : « clavier ouvert » = un champ de saisie a la main sur un écran tactile (`focusin` / `focusout`, `pointer: coarse`) — `useKeyboardOpen` dans `overlay.tsx`, seul endroit. La barre du bas et le bouton flottant s'effacent alors. Une saisie en bas d'écran vit dans un écran plein (`FullScreen`), dont la hauteur suit la zone visible. Ne jamais tester un comportement de clavier seulement en réduisant la fenêtre : le dire à Jay comme « à vérifier sur iPhone ».
+
+### I10. Deux largeurs sur le même champ : la mauvaise gagne en silence
+- **Symptôme** : réglages de la classe, le sélecteur de groupe prenait toute la ligne et écrasait le nom de la matière.
+- **Cause** : `inputClass` porte `w-full` ; ajouter `w-auto` ou `w-36` à côté ne garantit rien (l'ordre des règles CSS décide, pas l'ordre des classes).
+- **À faire** : pour changer la largeur d'un champ bâti sur `inputClass`, forcer la sienne (`w-auto!`, `w-36!`) et vérifier la largeur mesurée dans un essai (2026-12-06).

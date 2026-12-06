@@ -1197,6 +1197,30 @@ export type Database = {
           },
         ];
       };
+      presence: {
+        Row: {
+          last_seen_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_seen_at?: string;
+          user_id: string;
+        };
+        Update: {
+          last_seen_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "presence_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
@@ -1788,6 +1812,16 @@ export type Database = {
           user_id: string;
         }[];
       };
+      list_people_online: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_path: string;
+          first_name: string;
+          in_focus: boolean;
+          is_friend: boolean;
+          user_id: string;
+        }[];
+      };
       list_session_threads: {
         Args: { p_session_id: string; p_words?: string[] };
         Returns: {
@@ -1960,6 +1994,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      touch_presence: { Args: Record<PropertyKey, never>; Returns: undefined };
     };
     Enums: {
       activity_kind: "note_comment" | "comment_reply" | "comment_helpful";

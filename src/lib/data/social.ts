@@ -98,6 +98,36 @@ export async function listPeopleInFocus(): Promise<PersonInFocus[]> {
   }));
 }
 
+export type PersonOnline = {
+  userId: string;
+  firstName: string;
+  avatarUrl: string | null;
+  inFocus: boolean;
+  isFriend: boolean;
+};
+
+/** Camarades et amis qui ont l'app ouverte (selon leur « Qui me voit »). */
+export async function listPeopleOnline(): Promise<PersonOnline[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_people_online");
+  if (error) {
+    console.error("[social] connectés", error.code, error.message);
+    return [];
+  }
+  const rows = data ?? [];
+  const avatars = await signAvatarPaths(
+    rows.flatMap((row) => (row.avatar_path ? [row.avatar_path] : [])),
+  );
+  return rows.map((row) => ({
+    userId: row.user_id,
+    firstName: row.first_name ?? "Élève",
+    avatarUrl: row.avatar_path ? (avatars.get(row.avatar_path) ?? null) : null,
+    inFocus: row.in_focus,
+    isFriend: row.is_friend,
+  }));
+}
+
 export type ActivityItem = {
   kind: "note" | "course" | "question";
   createdAt: string;

@@ -59,7 +59,7 @@ export function NewChannel({ groupId, compact }: { groupId: string; compact: boo
         maxLength={40}
         required
         autoFocus
-        className={compact ? "min-h-11 w-36" : ""}
+        className={compact ? "min-h-11 w-36!" : ""}
         aria-label="Nom de la matière"
       />
       <SectionSelect name="section" compact={compact} />

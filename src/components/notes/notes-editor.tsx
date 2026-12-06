@@ -186,7 +186,6 @@ function Toolbar({
     <div className="border-line -mx-1 mb-1 flex shrink-0 items-center gap-1 border-b pb-1">
       <Menu
         label="Styles du texte"
-        side="top"
         align="left"
         triggerClassName={cx(toolButton, "w-12 text-[17px] font-semibold")}
         trigger={<span aria-hidden="true">Aa</span>}

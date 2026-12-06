@@ -24,7 +24,9 @@ export function SectionSelect({
       {...(value === undefined ? { defaultValue: "" } : { value })}
       onChange={onChange ? (event) => onChange(event.target.value) : undefined}
       aria-label="Groupe"
-      className={cx(inputClass, "w-auto shrink-0 pr-8", compact && "min-h-11")}
+      // « w-auto! » : la largeur pleine des champs (inputClass) ne doit pas gagner ;
+      // sinon le sélecteur écrase le nom de la matière (retour iPhone de Jay).
+      className={cx(inputClass, "w-auto! shrink-0 pr-8", compact && "min-h-11 px-3")}
     >
       <option value="">Sans groupe</option>
       {SECTION_LETTERS.map((letter) => (

@@ -14,6 +14,7 @@ import {
   listClassActivity,
   listMyFriends,
   listPeopleInFocus,
+  listPeopleOnline,
   type ActivityItem,
   type PersonInFocus,
 } from "@/lib/data/social";
@@ -21,13 +22,14 @@ import { formatDuration, formatRelative } from "@/lib/rules/time";
 import { listMyActivity, type ActivityEntry } from "@/lib/data/comments";
 import { getClassDecor, getClassProgress, getMyFlows } from "@/lib/data/flows";
 import { HomeTabs } from "@/components/home/home-tabs";
+import { HomeHeader } from "@/components/home/home-header";
 import { FlowsHome } from "@/components/flows/flows-home";
 import { FlameArt } from "@/components/flows/item-art";
 import { activitySentence } from "@/lib/rules/comments";
 
 export const metadata: Metadata = { title: "Accueil" };
 
-/** Rafraîchissement de « en focus maintenant » tant que la page est ouverte. */
+/** Rafraîchissement des connectés et des élèves en focus tant que la page est ouverte. */
 const REFRESH_MS = 30_000;
 
 export default function HomePage() {
@@ -42,11 +44,12 @@ export default function HomePage() {
 
 async function Home() {
   const profile = await requireReadyProfile("/");
-  const [flows, groups, friends, inFocus, activity, mine] = await Promise.all([
+  const [flows, groups, friends, inFocus, online, activity, mine] = await Promise.all([
     getMyFlows(),
     listMyGroups(),
     listMyFriends(),
     listPeopleInFocus(),
+    listPeopleOnline(),
     listClassActivity(30),
     listMyActivity(20),
   ]);
@@ -67,75 +70,43 @@ async function Home() {
       <AutoRefresh active intervalMs={REFRESH_MS} />
       <FriendsScreen myHandle={profile.handle} friends={friends} />
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-muted text-sm">Salut {profile.firstName}</p>
-          <h1 className="text-[22px] font-semibold tracking-tight">Accueil</h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span
-            className="inline-flex min-h-10 items-center gap-1 rounded-full bg-[#fff1e8] px-3 text-[15px] font-bold text-[#c2410c]"
-            aria-label={`Série : ${flows.progress.streak} jours`}
-          >
-            <FlameArt item={flows.progress.flameItem} size={18} dim={!flows.progress.todayActive} />
-            {flows.progress.streak}
-          </span>
-          <span className="inline-flex min-h-10 items-center rounded-full bg-[#fff5dc] px-3 text-[15px] font-bold text-[#8a5a00]">
-            Niv. {flows.progress.level}
-          </span>
-        </div>
-      </div>
+      <HomeHeader
+        firstName={profile.firstName}
+        online={online}
+        chips={
+          <>
+            <span
+              className="inline-flex min-h-10 items-center gap-1 rounded-full bg-[#fff1e8] px-3 text-[15px] font-bold text-[#c2410c]"
+              aria-label={`Série : ${flows.progress.streak} jours`}
+            >
+              <FlameArt
+                item={flows.progress.flameItem}
+                size={18}
+                dim={!flows.progress.todayActive}
+              />
+              {flows.progress.streak}
+            </span>
+            <span className="inline-flex min-h-10 items-center rounded-full bg-[#fff5dc] px-3 text-[15px] font-bold text-[#8a5a00]">
+              Niv. {flows.progress.level}
+            </span>
+          </>
+        }
+      />
 
       <HomeTabs
         flows={<FlowsHome flows={flows} classes={classes} />}
         infos={
           <>
             <ActivitySeen hasUnread={mine.some((entry) => !entry.isRead)} />
-            <section className="flex flex-col gap-1">
-              <h2 className="mb-2 font-semibold">Activité</h2>
-              {mine.length === 0 ? (
-                <p className="text-muted text-sm">
-                  Rien pour toi pour l&apos;instant. Quand quelqu&apos;un commente ta fiche ou
-                  répond à ton commentaire, ça s&apos;affiche ici.
-                </p>
-              ) : (
-                mine.map((entry) => <MyActivityRow key={entry.id} entry={entry} now={now} />)
-              )}
-            </section>
 
             {groups.length === 0 ? (
               <Card className="flex flex-col gap-3 p-4">
                 <p className="font-semibold">Rejoins ta classe</p>
-                <p className="text-muted text-sm">
-                  Les notes de ta classe, le cours fusionné par l&apos;IA et ta classe qui bosse
-                  avec toi.
-                </p>
                 <LinkButton href="/join" className="self-start">
                   Rejoindre ou créer ma classe
                 </LinkButton>
               </Card>
             ) : null}
-
-            <section className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold">En focus maintenant</h2>
-                <LinkButton href="/focus" size="sm" variant="secondary">
-                  Lancer mon focus
-                </LinkButton>
-              </div>
-              {inFocus.length === 0 ? (
-                <p className="text-muted text-sm">
-                  Personne en focus pour l&apos;instant. Lance le tien : ta classe et tes amis te
-                  verront.
-                </p>
-              ) : (
-                <ul className="-mx-4 flex [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1">
-                  {inFocus.map((person) => (
-                    <FocusPerson key={person.userId} person={person} now={now} />
-                  ))}
-                </ul>
-              )}
-            </section>
 
             <section className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
@@ -156,14 +127,40 @@ async function Home() {
               ) : null}
             </section>
 
-            <section className="flex flex-col gap-1">
-              <h2 className="mb-2 font-semibold">Du nouveau dans tes classes</h2>
-              {activity.length === 0 ? (
-                <p className="text-muted text-sm">Rien de neuf pour l&apos;instant.</p>
-              ) : (
-                activity.map((item, index) => <ActivityRow key={index} item={item} now={now} />)
-              )}
+            <section className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">Focus</h2>
+                <LinkButton href="/focus" size="sm" variant="secondary">
+                  Lancer mon focus
+                </LinkButton>
+              </div>
+              {inFocus.length > 0 ? (
+                <ul className="-mx-4 flex [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1">
+                  {inFocus.map((person) => (
+                    <FocusPerson key={person.userId} person={person} now={now} />
+                  ))}
+                </ul>
+              ) : null}
             </section>
+
+            {/* Rien à montrer : pas de section du tout (ni titre, ni phrase). */}
+            {mine.length > 0 ? (
+              <section className="flex flex-col gap-1">
+                <h2 className="mb-2 font-semibold">Activité</h2>
+                {mine.map((entry) => (
+                  <MyActivityRow key={entry.id} entry={entry} now={now} />
+                ))}
+              </section>
+            ) : null}
+
+            {activity.length > 0 ? (
+              <section className="flex flex-col gap-1">
+                <h2 className="mb-2 font-semibold">Du nouveau dans tes classes</h2>
+                {activity.map((item, index) => (
+                  <ActivityRow key={index} item={item} now={now} />
+                ))}
+              </section>
+            ) : null}
 
             <InstallCard />
           </>

@@ -6,6 +6,7 @@ import { IconFocus, IconGroups, IconHome, IconUser } from "./icons";
 import { cx } from "./ui";
 import { LinkPendingDot } from "./link-pending";
 import { useUnreadActivity } from "@/lib/activity/unread";
+import { useKeyboardOpen } from "./overlay";
 
 const TABS = [
   {
@@ -39,15 +40,20 @@ const TABS = [
 export function AppNav() {
   const pathname = usePathname();
   const unread = useUnreadActivity(pathname);
-  return <AppNavView pathname={pathname} homeBadge={unread > 0} />;
+  // Clavier ouvert : la barre du bas s'efface (sinon elle se pose sur la saisie).
+  const keyboard = useKeyboardOpen();
+  return <AppNavView pathname={pathname} homeBadge={unread > 0} hideBottom={keyboard} />;
 }
 
 /** Mobile : barre d'onglets fixée en bas. Desktop : barre en haut. */
 export function AppNavView({
   pathname,
   homeBadge = false,
+  hideBottom = false,
 }: {
   pathname: string;
+  /** Clavier ouvert sur téléphone : pas de barre en bas. */
+  hideBottom?: boolean;
   /** Point bleu sur l'onglet Accueil : de l'Activité non lue. */
   homeBadge?: boolean;
 }) {
@@ -88,6 +94,7 @@ export function AppNavView({
 
       <nav
         aria-label="Navigation principale"
+        hidden={hideBottom}
         className="border-line bg-bg/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4">

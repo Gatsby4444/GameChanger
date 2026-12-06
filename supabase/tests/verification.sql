@@ -1235,6 +1235,58 @@ do $$ begin
   end;
 end $$;
 
+-- ------------------------------------------------------------------ qui est connecté
+-- B ouvre l'app (réglage « classe ») : A, de sa classe, le voit ; C, sans classe
+-- commune et pas son ami, ne le voit pas ; personne n'écrit la table directement.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+update public.profiles set focus_visibility = 'class' where id = (select auth.uid());
+select public.touch_presence();
+do $$ begin
+  begin
+    insert into public.presence (user_id) values ('aaaaaaaa-0000-4000-8000-000000000001');
+    raise exception 'ÉCHEC : écrire la présence d''un autre';
+  exception when insufficient_privilege then null;
+  end;
+  if exists (select 1 from public.list_people_online() where user_id = (select auth.uid())) then
+    raise exception 'ÉCHEC : je me vois dans « connectés »';
+  end if;
+end $$;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$ begin
+  if not exists (
+    select 1 from public.list_people_online()
+    where user_id = 'aaaaaaaa-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'ÉCHEC : un camarade connecté invisible';
+  end if;
+  begin
+    perform 1 from public.presence;
+    raise exception 'ÉCHEC : lire la table de présence directement';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$ begin
+  if not private.is_friend('aaaaaaaa-0000-4000-8000-000000000002') and exists (
+    select 1 from public.list_people_online()
+    where user_id = 'aaaaaaaa-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'ÉCHEC : un inconnu voit qui est connecté';
+  end if;
+end $$;
+-- B choisit « personne » : A ne le voit plus.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+update public.profiles set focus_visibility = 'nobody' where id = (select auth.uid());
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$ begin
+  if exists (
+    select 1 from public.list_people_online()
+    where user_id = 'aaaaaaaa-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'ÉCHEC : « personne » ne cache pas la connexion';
+  end if;
+end $$;
+
 reset role;
 select 'TOUTES LES VÉRIFICATIONS PASSENT' as resultat;
 rollback;
