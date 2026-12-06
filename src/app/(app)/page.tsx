@@ -7,7 +7,7 @@ import { ActivitySeen } from "@/components/home/activity-seen";
 import { InstallCard } from "@/components/pwa/install";
 import { LinkPendingDot } from "@/components/link-pending";
 import { Avatar, Card, LinkButton, PageSkeleton } from "@/components/ui";
-import { IconBook, IconChat, IconChevronRight, IconUserPlus } from "@/components/icons";
+import { IconBook, IconChat, IconChevronRight, IconFocus, IconUserPlus } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
 import { listMyGroups } from "@/lib/data/groups";
 import {
@@ -70,30 +70,31 @@ async function Home() {
       <AutoRefresh active intervalMs={REFRESH_MS} />
       <FriendsScreen myHandle={profile.handle} friends={friends} />
 
-      <HomeHeader
-        firstName={profile.firstName}
-        online={online}
-        chips={
-          <>
-            <span
-              className="inline-flex min-h-10 items-center gap-1 rounded-full bg-[#fff1e8] px-3 text-[15px] font-bold text-[#c2410c]"
-              aria-label={`Série : ${flows.progress.streak} jours`}
-            >
-              <FlameArt
-                item={flows.progress.flameItem}
-                size={18}
-                dim={!flows.progress.todayActive}
-              />
-              {flows.progress.streak}
-            </span>
-            <span className="inline-flex min-h-10 items-center rounded-full bg-[#fff5dc] px-3 text-[15px] font-bold text-[#8a5a00]">
-              Niv. {flows.progress.level}
-            </span>
-          </>
-        }
-      />
-
       <HomeTabs
+        header={
+          <HomeHeader
+            firstName={profile.firstName}
+            online={online}
+            chips={
+              <>
+                <span
+                  className="bg-bg text-accent inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-[15px] font-extrabold"
+                  aria-label={`Série : ${flows.progress.streak} jours`}
+                >
+                  <FlameArt
+                    item={flows.progress.flameItem}
+                    size={18}
+                    dim={!flows.progress.todayActive}
+                  />
+                  {flows.progress.streak}
+                </span>
+                <span className="bg-accent text-on-accent inline-flex min-h-10 items-center rounded-full px-3 text-[15px] font-extrabold">
+                  Niv. {flows.progress.level}
+                </span>
+              </>
+            }
+          />
+        }
         flows={<FlowsHome flows={flows} classes={classes} />}
         infos={
           <>
@@ -110,7 +111,7 @@ async function Home() {
 
             <section className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-semibold">Amis</h2>
+                <h2 className="text-lg font-extrabold">Amis</h2>
                 <FriendsTrigger className="border-line hover:bg-surface inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium">
                   <IconUserPlus size={18} />
                   {friendCount === 0
@@ -127,10 +128,11 @@ async function Home() {
               ) : null}
             </section>
 
-            <section className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold">Focus</h2>
-                <LinkButton href="/focus" size="sm" variant="secondary">
+            <section className="bg-accent text-on-accent flex flex-col gap-3 rounded-[22px] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-extrabold">Focus</h2>
+                <LinkButton href="/focus" size="sm" variant="accent">
+                  <IconFocus size={18} />
                   Lancer mon focus
                 </LinkButton>
               </div>
@@ -146,7 +148,7 @@ async function Home() {
             {/* Rien à montrer : pas de section du tout (ni titre, ni phrase). */}
             {mine.length > 0 ? (
               <section className="flex flex-col gap-1">
-                <h2 className="mb-2 font-semibold">Activité</h2>
+                <h2 className="mb-2 text-lg font-extrabold">Activité</h2>
                 {mine.map((entry) => (
                   <MyActivityRow key={entry.id} entry={entry} now={now} />
                 ))}
@@ -155,7 +157,7 @@ async function Home() {
 
             {activity.length > 0 ? (
               <section className="flex flex-col gap-1">
-                <h2 className="mb-2 font-semibold">Du nouveau dans tes classes</h2>
+                <h2 className="mb-2 text-lg font-extrabold">Du nouveau dans tes classes</h2>
                 {activity.map((item, index) => (
                   <ActivityRow key={index} item={item} now={now} />
                 ))}
@@ -176,7 +178,7 @@ function FocusPerson({ person, now }: { person: PersonInFocus; now: Date }) {
     <li className="flex w-24 shrink-0 flex-col items-center gap-1.5 text-center">
       <Avatar name={person.firstName} src={person.avatarUrl} size={56} online />
       <p className="w-full truncate text-[13px] font-medium">{person.firstName}</p>
-      <p className="text-muted w-full truncate text-[12px]">
+      <p className="w-full truncate text-[12px] opacity-80">
         {person.channelName ?? (person.isFriend ? "Ami" : "Focus")} · {formatDuration(seconds)}
       </p>
     </li>
@@ -211,7 +213,7 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: Date }) {
       {item.actorName ? (
         <Avatar name={item.actorName} src={item.actorAvatarUrl} size={40} />
       ) : (
-        <span className="bg-surface-2 text-muted flex size-10 shrink-0 items-center justify-center rounded-full">
+        <span className="bg-vivid-soft text-accent flex size-10 shrink-0 items-center justify-center rounded-[12px]">
           <Icon size={18} />
         </span>
       )}
@@ -256,7 +258,7 @@ function MyActivityRow({ entry, now }: { entry: ActivityEntry; now: Date }) {
         </span>
       </span>
       {entry.isRead ? null : (
-        <span aria-label="Non lu" className="bg-accent size-2.5 shrink-0 rounded-full" />
+        <span aria-label="Non lu" className="bg-reward size-2.5 shrink-0 rounded-full" />
       )}
       <LinkPendingDot />
     </Link>

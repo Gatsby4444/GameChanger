@@ -15,7 +15,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { FullScreen, useKeyboardOpen, useMediaQuery, useOverlay } from "@/components/overlay";
 import { NewChannel } from "./channel-nav";
 import { LinkPendingDot } from "@/components/link-pending";
-import { EmptyState, LinkButton, cx } from "@/components/ui";
+import { EmptyState, LinkButton, cx, segmentClass, segmentTrackClass } from "@/components/ui";
 import { IconChevronRight, IconPlus } from "@/components/icons";
 import { pickDefaultSession } from "@/lib/rules/session-default";
 import { formatSessionDate } from "@/lib/rules/time";
@@ -191,7 +191,7 @@ export function ChannelBrowser({
             </span>
             <IconChevronRight size={14} />
           </Link>
-          <h1 className="text-[22px] leading-tight font-semibold tracking-tight break-words">
+          <h1 className="text-[28px] leading-tight font-extrabold tracking-tight break-words">
             # {channel.name}
           </h1>
         </div>
@@ -233,15 +233,17 @@ export function ChannelBrowser({
             aria-current={item.id === channel.id ? "page" : undefined}
             onClick={() => switchTo(item.id)}
             className={cx(
-              "relative inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium",
-              item.id === channel.id ? "border-ink bg-ink text-white" : "border-line text-ink",
+              "relative inline-flex min-h-11 shrink-0 items-center rounded-full border-[1.5px] px-4 text-[15px] font-semibold",
+              item.id === channel.id
+                ? "border-vivid bg-vivid text-on-vivid"
+                : "border-line bg-surface text-ink",
             )}
           >
             {item.name}
             {showDot(item.id) ? (
               <span
                 aria-label="Nouveauté"
-                className="bg-accent border-bg absolute top-1 right-1.5 size-2.5 rounded-full border-2"
+                className="bg-reward border-bg absolute top-1 right-1.5 size-3 rounded-full border-2"
               />
             ) : null}
           </button>
@@ -252,7 +254,7 @@ export function ChannelBrowser({
       <div
         role="tablist"
         aria-label="Cours ou chat"
-        className="bg-surface grid grid-cols-2 rounded-md p-1"
+        className={cx(segmentTrackClass, "grid-cols-2")}
       >
         {(["cours", "chat"] as const).map((value) => (
           <button
@@ -262,18 +264,13 @@ export function ChannelBrowser({
             // Sur téléphone, le chat s'ouvre par-dessus : l'onglet Cours reste sélectionné.
             aria-selected={(desktop ? tab : "cours") === value}
             onClick={() => switchTab(value)}
-            className={cx(
-              "flex min-h-11 items-center justify-center gap-1.5 rounded-[8px] text-[15px]",
-              (desktop ? tab : "cours") === value
-                ? "bg-bg text-ink font-semibold shadow-sm"
-                : "text-muted font-medium",
-            )}
+            className={segmentClass((desktop ? tab : "cours") === value)}
           >
             {value === "cours" ? "Cours" : "Chat"}
             {value === "chat" && unreadHere > 0 ? (
               <span
                 aria-label={`${unreadHere} nouveau${unreadHere > 1 ? "x" : ""} message${unreadHere > 1 ? "s" : ""}`}
-                className="bg-accent min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold text-white"
+                className="bg-reward text-on-reward min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-bold"
               >
                 {unreadHere > 99 ? "99+" : unreadHere}
               </span>
@@ -310,7 +307,7 @@ export function ChannelBrowser({
                   <p className="text-muted text-[13px]">{formatSessionDate(session.date)}</p>
                   <h2 className="truncate font-semibold group-hover:underline">{session.title}</h2>
                 </div>
-                <span className="text-accent inline-flex shrink-0 items-center gap-1 text-sm font-medium">
+                <span className="bg-vivid text-on-vivid inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[12px] px-3.5 text-sm font-bold">
                   <LinkPendingDot />
                   Cours IA
                   <IconChevronRight size={16} />

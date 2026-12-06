@@ -161,6 +161,9 @@ nouvelle, avec la date (✏️).*
   ici sans son accord). Base sobre conservée (Inter, bleu `#2B59FF`, zones tactiles
   ≥ 44 px, champs ≥ 16 px, jetons dans `src/app/globals.css`) ; la gamification peut
   avoir ses couleurs, emojis personnalisés, illustrations et animations.
+  ✏️ **2026-12-06, Jay** : plus de bleu `#2B59FF` ; **4 thèmes de couleurs** au choix dans
+  Profil (Lagon par défaut, Rose, Lagon et rose, Graphite), retenus sur le compte. Jetons
+  par rôle dans `src/app/globals.css` (DECISIONS n° 70).
 
 ## Hors périmètre
 

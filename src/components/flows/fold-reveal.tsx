@@ -361,7 +361,12 @@ export function LevelUp({
     <FullScreen label={`Niveau ${level} atteint`} onClose={onClose} tone="dark">
       <div
         className="flows-motion relative flex min-h-0 flex-1 flex-col items-center overflow-hidden"
-        style={{ background: "linear-gradient(180deg, #2b59ff, #6d3bff)" }}
+        // Fond de la fête : la couleur d'action du thème, qui fonce vers le bas
+        // (texte blanc dessus : contraste on-accent / accent vérifié par les tests).
+        style={{
+          background:
+            "linear-gradient(180deg, var(--color-accent), color-mix(in oklab, var(--color-accent) 70%, black))",
+        }}
       >
         <Rain />
         <div className="flows-pop relative mt-20 size-[170px]">
@@ -382,7 +387,7 @@ export function LevelUp({
           Niveau {level} atteint !
         </h1>
         <p
-          className="flows-rise mt-1 text-[15px] text-[#dfe5ff]"
+          className="flows-rise mt-1 text-[15px] text-white/85"
           style={{ animationDelay: "450ms" }}
         >
           Grâce à tes fiches et à ton focus.
@@ -392,7 +397,7 @@ export function LevelUp({
             className="flows-rise mx-4 mt-7 w-[calc(100%-2rem)] rounded-[18px] bg-white/15 p-4"
             style={{ animationDelay: "600ms" }}
           >
-            <p className="text-[12px] font-bold tracking-[0.06em] text-[#dfe5ff]">TU DÉBLOQUES</p>
+            <p className="text-[12px] font-bold tracking-[0.06em] text-white/85">TU DÉBLOQUES</p>
             <ul className="mt-2 flex flex-col gap-3">
               {unlocked.map((entry) => (
                 <li key={entry.id} className="flex items-center gap-3">
@@ -407,7 +412,7 @@ export function LevelUp({
           <button
             type="button"
             onClick={onClose}
-            className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-white text-[17px] font-extrabold text-[#2b59ff]"
+            className="text-accent flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-white text-[17px] font-extrabold"
           >
             Super !
           </button>

@@ -35,9 +35,9 @@ export function ThanksButton({
         })
       }
       className={cx(
-        "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium",
-        state.thanked ? "text-accent" : "text-muted",
-        disabled ? "cursor-default" : "hover:bg-surface",
+        "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold",
+        state.thanked ? "bg-reward text-on-reward" : "text-muted",
+        disabled ? "cursor-default" : !state.thanked && "hover:bg-surface",
       )}
     >
       <IconHeart size={18} fill={state.thanked ? "currentColor" : "none"} />

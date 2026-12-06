@@ -48,7 +48,7 @@ export function CourseView({
             aria-valuenow={progress.readyCount}
           >
             <div
-              className="bg-accent h-full rounded-full"
+              className="bg-vivid h-full rounded-full"
               style={{ width: `${Math.round((progress.readyCount / target) * 100)}%` }}
             />
           </div>

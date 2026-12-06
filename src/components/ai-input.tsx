@@ -10,10 +10,13 @@ import { TextInput, cx } from "./ui";
 // reprend sa place ; dès qu'il le modifie, le champ redevient normal
 // (`suggested` passe à faux chez l'appelant).
 
-/** Couleur d'une lettre le long du dégradé violet → bleu. */
+/**
+ * Couleur d'une lettre le long d'un dégradé du thème : de la couleur d'action
+ * (foncée) vers la couleur vive, sans dépasser 60 % de vif pour rester lisible.
+ */
 function letterColor(index: number, count: number): string {
-  const share = count <= 1 ? 0 : Math.round((index / (count - 1)) * 100);
-  return `color-mix(in oklab, #2b59ff ${share}%, #8b3dff)`;
+  const share = count <= 1 ? 0 : Math.round((index / (count - 1)) * 60);
+  return `color-mix(in oklab, var(--color-vivid) ${share}%, var(--color-accent))`;
 }
 
 export function AiTextInput({

@@ -401,7 +401,7 @@ function ChatBubble({
       onClick={onSelect}
       className={cx(
         "rounded-2xl px-3 py-2 text-left text-[15px] leading-snug break-words whitespace-pre-wrap",
-        message.isMine ? "bg-ink text-white" : "bg-surface",
+        message.isMine ? "bg-accent text-on-accent" : "bg-surface",
         message.canDelete ? "cursor-pointer" : "cursor-default",
       )}
     >

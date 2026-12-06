@@ -57,9 +57,9 @@ export function ClassLevelAndQuest({
             {progress.xp} / {progress.levelNext} XP
           </span>
         </div>
-        <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-[#e5e9ff]">
+        <div className="bg-surface-2 mt-2 h-3.5 overflow-hidden rounded-full">
           <div
-            className="flows-shine bg-accent h-full rounded-full"
+            className="flows-shine bg-reward h-full rounded-full"
             style={{
               width: `${Math.round(levelFraction(progress.xp, progress.levelStart, progress.levelNext) * 100)}%`,
             }}

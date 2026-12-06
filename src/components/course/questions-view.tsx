@@ -567,7 +567,7 @@ function MessageBubble({ message }: { message: Message }) {
     <div
       className={cx(
         "max-w-[92%] rounded-2xl px-3.5 py-2.5",
-        message.role === "user" ? "bg-ink self-end text-white" : "bg-surface self-start",
+        message.role === "user" ? "bg-accent text-on-accent self-end" : "bg-surface self-start",
       )}
     >
       {message.role === "user" ? (

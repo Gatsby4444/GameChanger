@@ -2,27 +2,48 @@
 
 /*
  * Jetons de design VBA — source unique des couleurs, rayons et police.
- * Valeurs reprises de la maquette (prompt-claude-code-VBA.md, §3).
- * Utilisation : classes Tailwind générées (bg-surface, text-muted, border-line, bg-accent…).
+ * Utilisation : classes Tailwind générées (bg-surface, text-muted, bg-vivid…).
+ *
+ * Quatre thèmes de couleurs (décision de Jay, 2026-12-06) : la valeur par défaut
+ * ci-dessous est le thème « lagon » ; les autres remplacent les mêmes jetons sous
+ * [data-theme="…"]. Le thème est posé sur <html> par themeBootScript
+ * (src/lib/rules/themes.ts). Les contrastes de CHAQUE thème sont mesurés par
+ * src/lib/rules/themes.test.ts : un jeton ajouté ici s'ajoute aussi à ce test.
+ *
+ * Rôles :
+ * - accent : couleur d'action foncée (boutons principaux, liens) — texte on-accent dessus ;
+ * - vivid : couleur vive en aplat (en-tête, matière choisie, onglet actif) — texte on-vivid ;
+ * - vivid-soft : la même en clair (rail des sélecteurs) ;
+ * - reward : couleur des récompenses (série, niveau, « Ça m'a aidé ») — texte on-reward.
  */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   /* Fond, texte */
-  --color-bg: #ffffff;
-  --color-ink: #111111;
-  --color-muted: #55554f;
-  --color-subtle: #6b6b66;
+  --color-bg: #f8fffe;
+  --color-ink: #0a2422;
+  --color-muted: #2f5552;
+  --color-subtle: #4a6966;
 
   /* Surfaces et bordures */
-  --color-surface: #f6f6f4;
-  --color-surface-2: #f1f1ee;
-  --color-line: #e6e6e3;
+  --color-surface: #e6fffb;
+  --color-surface-2: #d2f5ee;
+  --color-line: #b5ede3;
 
-  /* Accent unique : bleu */
-  --color-accent: #2b59ff;
-  --color-accent-hover: #1a3fcc;
-  --color-accent-soft: #eef2ff;
+  /* Action (foncé) */
+  --color-accent: #0b3d3b;
+  --color-accent-hover: #072b29;
+  --color-accent-soft: #e6fffb;
+  --color-on-accent: #ffffff;
+
+  /* Couleur vive */
+  --color-vivid: #14b8a6;
+  --color-on-vivid: #0b3d3b;
+  --color-vivid-soft: #99f6e4;
+
+  /* Récompenses */
+  --color-reward: #14b8a6;
+  --color-on-reward: #0b3d3b;
 
   /* Statut « en focus » : vert */
   --color-focus: #12a150;
@@ -38,6 +59,76 @@
   --radius-sm: 10px;
   --radius-md: 12px;
   --radius-lg: 14px;
+}
+
+/*
+ * Thèmes : un bloc par thème. Le sélecteur [data-theme] (et pas seulement :root)
+ * permet d'appliquer un thème à une partie de la page : les aperçus du choix du
+ * thème dans Profil. Le bloc « lagon » répète les valeurs par défaut de @theme pour
+ * qu'un aperçu Lagon reste Lagon dans une page en Rose (test : themes.test.ts).
+ */
+[data-theme="lagon"],
+[data-theme="mix"] {
+  --color-bg: #f8fffe;
+  --color-ink: #0a2422;
+  --color-muted: #2f5552;
+  --color-subtle: #4a6966;
+  --color-surface: #e6fffb;
+  --color-surface-2: #d2f5ee;
+  --color-line: #b5ede3;
+  --color-accent: #0b3d3b;
+  --color-accent-hover: #072b29;
+  --color-accent-soft: #e6fffb;
+  --color-on-accent: #ffffff;
+  --color-vivid: #14b8a6;
+  --color-on-vivid: #0b3d3b;
+  --color-vivid-soft: #99f6e4;
+  --color-reward: #14b8a6;
+  --color-on-reward: #0b3d3b;
+}
+
+/* Lagon et rose : le lagon pour le travail, le rose pour les récompenses. */
+[data-theme="mix"] {
+  --color-reward: #ec4899;
+  --color-on-reward: #2a0a1a;
+}
+
+[data-theme="rose"] {
+  --color-bg: #fff9fb;
+  --color-ink: #2a0a1a;
+  --color-muted: #6e3a55;
+  --color-subtle: #7f4b66;
+  --color-surface: #fce7f3;
+  --color-surface-2: #f9d7ea;
+  --color-line: #f3c6dd;
+  --color-accent: #6d0d3f;
+  --color-accent-hover: #520a2f;
+  --color-accent-soft: #fce7f3;
+  --color-on-accent: #ffffff;
+  --color-vivid: #ec4899;
+  --color-on-vivid: #2a0a1a;
+  --color-vivid-soft: #f9a8d4;
+  --color-reward: #ec4899;
+  --color-on-reward: #2a0a1a;
+}
+
+[data-theme="graphite"] {
+  --color-bg: #ffffff;
+  --color-ink: #1a1a1a;
+  --color-muted: #4a4a4a;
+  --color-subtle: #5e5e5e;
+  --color-surface: #f3f3f3;
+  --color-surface-2: #e3e3e3;
+  --color-line: #d9d9d9;
+  --color-accent: #1a1a1a;
+  --color-accent-hover: #000000;
+  --color-accent-soft: #f3f3f3;
+  --color-on-accent: #ffffff;
+  --color-vivid: #f6c84b;
+  --color-on-vivid: #1a1a1a;
+  --color-vivid-soft: #e3e3e3;
+  --color-reward: #f6c84b;
+  --color-on-reward: #1a1a1a;
 }
 
 html {
@@ -366,8 +457,8 @@ textarea {
 }
 /* Champ rempli par l'IA : fond teinté, texte réel caché sous les lettres qui flottent. */
 .ai-suggested {
-  background: linear-gradient(90deg, #f1edff, #e9f0ff) !important;
-  border-color: #cfc3ff !important;
+  background: var(--color-surface) !important;
+  border-color: var(--color-vivid) !important;
 }
 .ai-letter {
   display: inline-block;

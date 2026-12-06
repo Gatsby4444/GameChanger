@@ -2,7 +2,17 @@
 
 import { use, useActionState, useState } from "react";
 import { googleSignInAction, signInAction, signUpAction } from "@/app/actions/auth";
-import { Button, Field, Notice, Spinner, TextInput, buttonClass, cx } from "@/components/ui";
+import {
+  Button,
+  Field,
+  Notice,
+  Spinner,
+  TextInput,
+  buttonClass,
+  cx,
+  segmentClass,
+  segmentTrackClass,
+} from "@/components/ui";
 
 type Tab = "signup" | "signin";
 
@@ -34,7 +44,7 @@ export function LoginForm({
       <div
         role="tablist"
         aria-label="Type de connexion"
-        className="bg-surface grid grid-cols-2 rounded-md p-1"
+        className={cx(segmentTrackClass, "grid-cols-2")}
       >
         {(
           [
@@ -48,10 +58,7 @@ export function LoginForm({
             role="tab"
             aria-selected={tab === value}
             onClick={() => setTab(value)}
-            className={cx(
-              "min-h-11 rounded-[8px] text-[15px] font-medium transition-colors",
-              tab === value ? "bg-bg text-ink shadow-sm" : "text-muted",
-            )}
+            className={segmentClass(tab === value)}
           >
             {label}
           </button>

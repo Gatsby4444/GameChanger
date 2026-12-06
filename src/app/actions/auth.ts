@@ -10,6 +10,8 @@ import { requireUser } from "@/lib/auth";
 import { FocusVisibilityInput } from "@/lib/validation";
 import { AVATAR_BUCKET } from "@/config/app";
 import { invalidateAfterWrite } from "./_shared";
+import { rememberTheme, rememberThemeOfCurrentUser } from "@/lib/theme-cookie";
+import { isColorTheme } from "@/lib/rules/themes";
 
 const Credentials = z.object({
   email: z.email().max(200),
@@ -64,7 +66,10 @@ export async function signUpAction(_prev: SignUpResult, formData: FormData): Pro
     options: { data: { first_name: parsed.data.firstName }, emailRedirectTo: callbackUrl(next) },
   });
   if (error) return fail(authErrorCode(error.code));
-  if (data.session) redirect(next);
+  if (data.session) {
+    await rememberThemeOfCurrentUser();
+    redirect(next);
+  }
   return ok({ needsConfirmation: true });
 }
 
@@ -79,6 +84,7 @@ export async function signInAction(_prev: SignInResult, formData: FormData): Pro
     password: parsed.data.password,
   });
   if (error) return fail(authErrorCode(error.code));
+  await rememberThemeOfCurrentUser();
   redirect(safeNextPath(parsed.data.next));
 }
 
@@ -139,6 +145,20 @@ export async function setFocusVisibilityAction(value: string): Promise<ActionRes
     .eq("id", user.id);
   if (error) return fail("unknown");
   invalidateAfterWrite();
+  return ok(undefined);
+}
+
+/** Thème de couleurs : enregistré sur le compte, puis recopié sur cet appareil. */
+export async function setColorThemeAction(value: string): Promise<ActionResult> {
+  const user = await requireUser();
+  if (!isColorTheme(value)) return fail("invalid_input");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ color_theme: value })
+    .eq("id", user.id);
+  if (error) return fail("unknown");
+  await rememberTheme(value);
   return ok(undefined);
 }
 

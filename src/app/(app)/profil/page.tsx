@@ -5,6 +5,7 @@ import { FirstNameForm } from "@/components/profile/first-name-form";
 import { InstallSection } from "@/components/pwa/install";
 import { AvatarEditor } from "@/components/profile/avatar-editor";
 import { HandleForm } from "@/components/profile/handle-form";
+import { ThemePicker } from "@/components/profile/theme-picker";
 import { signAvatar } from "@/lib/data/avatars";
 import { Badge, Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
 import { IconLogout } from "@/components/icons";
@@ -104,6 +105,11 @@ async function Profile() {
         frame={flows.progress.frameItem}
         flame={flows.progress.flameItem}
       />
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-semibold">Couleurs</h2>
+        <ThemePicker current={profile.colorTheme} />
+      </section>
 
       <InstallSection />
       <section className="flex flex-col gap-3">

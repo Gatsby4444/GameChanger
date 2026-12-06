@@ -74,7 +74,7 @@ export function AppNavView({
                   aria-current={active ? "page" : undefined}
                   className={cx(
                     "flex min-h-11 items-center gap-2 rounded-md px-3 text-[15px]",
-                    active ? "bg-surface text-ink font-medium" : "text-muted hover:text-ink",
+                    active ? "bg-vivid text-on-vivid font-semibold" : "text-muted hover:text-ink",
                   )}
                 >
                   <tab.icon size={18} />
@@ -82,7 +82,7 @@ export function AppNavView({
                   {tab.href === "/" && homeBadge ? (
                     <span
                       aria-label="Nouvelle activité"
-                      className="bg-accent size-2 rounded-full"
+                      className="bg-reward size-2 rounded-full"
                     />
                   ) : null}
                 </Link>
@@ -106,16 +106,24 @@ export function AppNavView({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
-                  active ? "text-ink" : "text-subtle",
+                  "relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px]",
+                  active ? "text-ink font-bold" : "text-subtle font-medium",
                 )}
               >
-                <tab.icon size={22} />
+                {/* Onglet actif : l'icône posée sur une pastille de la couleur vive. */}
+                <span
+                  className={cx(
+                    "flex h-8 w-14 items-center justify-center rounded-full transition-colors",
+                    active && "bg-vivid text-on-vivid",
+                  )}
+                >
+                  <tab.icon size={22} />
+                </span>
                 {tab.label}
                 {tab.href === "/" && homeBadge ? (
                   <span
                     aria-label="Nouvelle activité"
-                    className="bg-accent absolute top-2 left-[calc(50%+0.5rem)] size-2 rounded-full"
+                    className="bg-reward border-bg absolute top-1.5 left-[calc(50%+0.75rem)] size-3 rounded-full border-2"
                   />
                 ) : null}
                 <LinkPendingDot className="absolute top-1.5 right-[calc(50%-1.75rem)]" />

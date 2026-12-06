@@ -77,12 +77,12 @@ async function Groups() {
                     href={`/g/${group.id}/flows`}
                     className="hover:bg-surface flex min-h-12 items-center gap-3 px-4 pb-3"
                   >
-                    <span className="rounded-full bg-[#eef2ff] px-2.5 py-0.5 text-[12px] font-bold text-[#2b59ff]">
+                    <span className="bg-reward text-on-reward rounded-full px-2.5 py-0.5 text-[12px] font-bold">
                       Niv. {progress.level}
                     </span>
                     <span className="bg-surface-2 h-2 flex-1 overflow-hidden rounded-full">
                       <span
-                        className="bg-accent block h-full rounded-full"
+                        className="bg-reward block h-full rounded-full"
                         style={{
                           width: `${Math.round(levelFraction(progress.xp, progress.levelStart, progress.levelNext) * 100)}%`,
                         }}

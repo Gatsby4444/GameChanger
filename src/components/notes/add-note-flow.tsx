@@ -23,7 +23,18 @@ import {
 } from "@/components/overlay";
 import { NotesEditor } from "./notes-editor";
 import { AiTextInput } from "@/components/ai-input";
-import { Badge, Button, Field, Notice, Spinner, TextArea, TextInput, cx } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Field,
+  Notice,
+  Spinner,
+  TextArea,
+  TextInput,
+  cx,
+  segmentClass,
+  segmentTrackClass,
+} from "@/components/ui";
 import { IconCamera, IconChevronLeft, IconClose, IconFile, IconText } from "@/components/icons";
 import { settle } from "@/lib/settle";
 
@@ -389,7 +400,7 @@ function AddNoteScreen({
             <div
               role="tablist"
               aria-label="Type de notes"
-              className="bg-surface grid shrink-0 grid-cols-3 rounded-[10px] p-0.5"
+              className={cx(segmentTrackClass, "shrink-0 grid-cols-3")}
             >
               {MODES.map(({ value, label, Icon }) => (
                 <button
@@ -398,10 +409,7 @@ function AddNoteScreen({
                   role="tab"
                   aria-selected={mode === value}
                   onClick={() => setMode(value)}
-                  className={cx(
-                    "flex min-h-10 items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium",
-                    mode === value ? "bg-bg text-ink shadow-sm" : "text-muted",
-                  )}
+                  className={segmentClass(mode === value, "sm")}
                 >
                   <Icon size={15} />
                   {label}

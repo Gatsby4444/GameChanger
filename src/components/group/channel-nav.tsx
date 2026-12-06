@@ -84,7 +84,7 @@ export function ChannelSidebar({ groupId, channels }: { groupId: string; channel
           className={cx(
             "flex min-h-11 items-center justify-between gap-2 rounded-md px-3 text-[15px]",
             active === channel.id
-              ? "bg-surface text-ink font-medium"
+              ? "bg-vivid text-on-vivid font-semibold"
               : "text-muted hover:bg-surface hover:text-ink",
           )}
         >
@@ -111,8 +111,10 @@ export function ChannelPills({ groupId, channels }: { groupId: string; channels:
           href={`/g/${groupId}/${channel.id}`}
           aria-current={active === channel.id ? "page" : undefined}
           className={cx(
-            "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium",
-            active === channel.id ? "border-ink bg-ink text-white" : "border-line text-ink",
+            "inline-flex min-h-11 shrink-0 items-center rounded-full border-[1.5px] px-4 text-[15px] font-semibold",
+            active === channel.id
+              ? "border-vivid bg-vivid text-on-vivid"
+              : "border-line bg-surface text-ink",
           )}
         >
           {channel.name}

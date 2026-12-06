@@ -1287,6 +1287,30 @@ do $$ begin
   end if;
 end $$;
 
+-- Thème de couleurs : chacun change le sien, une valeur inconnue est refusée, le
+-- thème d'un autre est hors d'atteinte.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+declare v_rows integer;
+begin
+  if (select color_theme from public.profiles where id = (select auth.uid())) <> 'lagon' then
+    raise exception 'ÉCHEC : le thème par défaut n''est pas « lagon »';
+  end if;
+  update public.profiles set color_theme = 'rose' where id = (select auth.uid());
+  if (select color_theme from public.profiles where id = (select auth.uid())) <> 'rose' then
+    raise exception 'ÉCHEC : un élève ne peut pas changer son thème';
+  end if;
+  begin
+    update public.profiles set color_theme = 'bleu' where id = (select auth.uid());
+    raise exception 'ÉCHEC : thème inconnu accepté';
+  exception when check_violation then null;
+  end;
+  update public.profiles set color_theme = 'graphite'
+  where id = 'aaaaaaaa-0000-4000-8000-000000000002';
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then raise exception 'ÉCHEC : un élève change le thème d''un autre'; end if;
+end $$;
+
 reset role;
 select 'TOUTES LES VÉRIFICATIONS PASSENT' as resultat;
 rollback;

@@ -30,10 +30,10 @@ export function HomeHeader({
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <div className="min-w-0 shrink">
-          <p className="text-muted truncate text-sm">
+          <p className="truncate text-[15px] font-semibold">
             {firstName ? `Salut ${firstName}` : "Salut"}
           </p>
-          <h1 className="text-[22px] font-semibold tracking-tight">Accueil</h1>
+          <h1 className="text-[30px] leading-tight font-extrabold tracking-tight">Accueil</h1>
         </div>
         <div className="flex min-w-0 flex-1 justify-center">
           {online.length > 0 ? (
@@ -48,7 +48,7 @@ export function HomeHeader({
                 <span
                   key={person.userId}
                   className={cx(
-                    "ring-bg relative rounded-full ring-2",
+                    "ring-vivid relative rounded-full ring-2",
                     index > 0 && "-ml-2.5",
                     person.inFocus && "ring-focus",
                   )}
@@ -58,11 +58,11 @@ export function HomeHeader({
                 </span>
               ))}
               {more > 0 ? (
-                <span className="bg-surface-2 text-ink ring-bg relative -ml-2.5 flex h-[30px] min-w-[30px] items-center justify-center rounded-full px-1.5 text-[12px] font-semibold ring-2">
+                <span className="bg-bg text-ink ring-vivid relative -ml-2.5 flex h-[30px] min-w-[30px] items-center justify-center rounded-full px-1.5 text-[12px] font-semibold ring-2">
                   +{more}
                 </span>
               ) : null}
-              <span aria-hidden="true" className="bg-focus ml-1 size-2 rounded-full" />
+              <span aria-hidden="true" className="bg-accent ml-1 size-2 rounded-full" />
             </button>
           ) : null}
         </div>
@@ -86,7 +86,7 @@ export function HomeHeader({
                 online={person.inFocus}
               />
               <p className="w-full truncate text-[12px] font-medium">{person.firstName}</p>
-              <p className="text-muted w-full truncate text-[11px]">
+              <p className="w-full truncate text-[11px]">
                 {person.inFocus ? "En focus" : person.isFriend ? "Ami" : "En ligne"}
               </p>
             </li>

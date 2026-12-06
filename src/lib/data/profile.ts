@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import type { Enums } from "@/lib/supabase/types";
+import { parseTheme, type ColorTheme } from "@/lib/rules/themes";
 
 export type MyProfile = {
   id: string;
@@ -13,6 +14,8 @@ export type MyProfile = {
   avatarPath: string | null;
   /** Identifiant @ (pour être ajouté en ami). */
   handle: string | null;
+  /** Thème de couleurs du compte. */
+  colorTheme: ColorTheme;
 };
 
 export const getMyProfile = cache(async (): Promise<MyProfile> => {
@@ -20,7 +23,7 @@ export const getMyProfile = cache(async (): Promise<MyProfile> => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("first_name, focus_visibility, avatar_url, handle")
+    .select("first_name, focus_visibility, avatar_url, handle, color_theme")
     .eq("id", user.id)
     .maybeSingle();
   return {
@@ -30,6 +33,7 @@ export const getMyProfile = cache(async (): Promise<MyProfile> => {
     focusVisibility: data?.focus_visibility ?? "class",
     avatarPath: data?.avatar_url ?? null,
     handle: data?.handle ?? null,
+    colorTheme: parseTheme(data?.color_theme),
   };
 });
 
@@ -38,4 +42,23 @@ export const getMyPointsTotal = cache(async (): Promise<number> => {
   const supabase = await createClient();
   const { data } = await supabase.rpc("my_points_total");
   return data ?? 0;
+});
+
+/**
+ * Thème de couleurs du compte, sans rediriger : null si personne n'est connecté
+ * (lu par la coquille des pages connectées pour aligner l'appareil sur le compte).
+ */
+export const getMyColorTheme = cache(async (): Promise<ColorTheme | null> => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("color_theme")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (error || !data) return null;
+  return parseTheme(data.color_theme);
 });

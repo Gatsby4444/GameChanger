@@ -1,5 +1,7 @@
-// Primitives d'interface communes. Un seul accent (bleu), boutons principaux
-// noirs, zones tactiles d'au moins 44 px, champs en 16 px (pas de zoom iOS).
+// Primitives d'interface communes. Couleurs par rôle (thèmes, globals.css) :
+// boutons principaux dans la couleur d'action foncée (accent), boutons vifs dans
+// la couleur vive (vivid). Zones tactiles d'au moins 44 px, champs en 16 px
+// (pas de zoom iOS).
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { LinkPending } from "./link-pending";
@@ -12,9 +14,9 @@ type Variant = "primary" | "secondary" | "accent" | "ghost" | "danger";
 type Size = "md" | "lg" | "sm";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-black/85 disabled:bg-ink/40",
+  primary: "bg-accent text-on-accent hover:bg-accent-hover disabled:bg-accent/40",
   secondary: "border border-line bg-bg text-ink hover:bg-surface disabled:text-subtle",
-  accent: "bg-accent text-white hover:bg-accent-hover disabled:bg-accent/40",
+  accent: "bg-vivid text-on-vivid font-semibold hover:brightness-95 disabled:opacity-50",
   ghost: "text-ink hover:bg-surface disabled:text-subtle",
   danger: "border border-line bg-bg text-red-700 hover:bg-red-50 disabled:text-subtle",
 };
@@ -110,6 +112,20 @@ export function LinkButton({
     <Link className={cx(buttonClass(variant, size, block), className)} {...props}>
       <LinkPending>{children}</LinkPending>
     </Link>
+  );
+}
+
+/**
+ * Sélecteur à onglets (Infos / Flows, Cours / Chat…) : un rail de la couleur vive
+ * claire, l'onglet choisi en blanc. Le nombre de colonnes se donne à l'appel.
+ */
+export const segmentTrackClass = "bg-vivid-soft grid rounded-[14px] p-1";
+
+export function segmentClass(active: boolean, size: "md" | "sm" = "md"): string {
+  return cx(
+    "flex items-center justify-center gap-1.5 transition-colors",
+    size === "md" ? "min-h-11 rounded-[10px] text-[15px]" : "min-h-10 rounded-[8px] text-[13px]",
+    active ? "bg-bg text-ink font-semibold shadow-sm" : "text-on-vivid font-medium",
   );
 }
 
