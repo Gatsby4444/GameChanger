@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { z } from "zod";
-import { MemberRoleInput, RowId } from "@/lib/validation";
+import { MemberRoleInput, RowId, SectionInput } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { fail, fromDatabaseError, ok, type ActionResult } from "@/lib/errors";
@@ -55,14 +55,21 @@ export async function setMemberRoleAction(
   return ok(undefined);
 }
 
-export async function renameChannelAction(channelId: string, name: string): Promise<ActionResult> {
+/** Admin : renomme une matière et change son groupe (A à Z, ou aucun). */
+export async function renameChannelAction(
+  channelId: string,
+  name: string,
+  section: string | null,
+): Promise<ActionResult> {
   await requireUser();
-  const parsed = z.object({ channelId: RowId, name: Name.max(40) }).safeParse({ channelId, name });
+  const parsed = z
+    .object({ channelId: RowId, name: Name.max(40), section: SectionInput })
+    .safeParse({ channelId, name, section });
   if (!parsed.success) return fail("invalid_input");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("channels")
-    .update({ name: parsed.data.name })
+    .update({ name: parsed.data.name, section: parsed.data.section })
     .eq("id", channelId)
     .select("id");
   if (error) return fail(fromDatabaseError(error, "rename_channel", "channel_exists"));

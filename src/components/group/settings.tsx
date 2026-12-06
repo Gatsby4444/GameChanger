@@ -14,6 +14,8 @@ import { removeMemberAction } from "@/app/actions/groups";
 import type { ActionResult } from "@/lib/errors";
 import type { Member } from "@/lib/data/groups";
 import { Avatar, Badge, Button, Notice, TextInput } from "@/components/ui";
+import { parseSection } from "@/lib/rules/channels";
+import { SectionSelect } from "./section-select";
 import { IconChevronLeft, IconChevronRight, IconTrash } from "@/components/icons";
 
 /** Lance une action serveur, affiche son erreur, rafraîchit la page en cas de succès. */
@@ -175,7 +177,13 @@ export function MembersManager({
   );
 }
 
-type Channel = { id: string; name: string; notesCount: number };
+type Channel = {
+  id: string;
+  name: string;
+  subject: string;
+  section: string | null;
+  notesCount: number;
+};
 
 function ChannelRow({
   groupId,
@@ -189,7 +197,9 @@ function ChannelRow({
   last: boolean;
 }) {
   const { pending, error, run, busy } = useAction();
-  const [name, setName] = useState(channel.name);
+  const [name, setName] = useState(channel.subject);
+  const [section, setSection] = useState(channel.section ?? "");
+  const changed = name.trim() !== channel.subject || section !== (channel.section ?? "");
   const [confirming, setConfirming] = useState(false);
   return (
     <li className="flex flex-col gap-2 px-3 py-2">
@@ -218,17 +228,18 @@ function ChannelRow({
           className="flex min-w-0 flex-1 gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            run(() => renameChannelAction(channel.id, name));
+            run(() => renameChannelAction(channel.id, name, parseSection(section)));
           }}
         >
           <TextInput
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={40}
-            aria-label="Nom du salon"
+            aria-label="Nom de la matière"
             required
           />
-          {name.trim() !== channel.name ? (
+          <SectionSelect value={section} onChange={setSection} />
+          {changed ? (
             <Button type="submit" size="sm" disabled={pending || !name.trim()} pending={busy()}>
               OK
             </Button>

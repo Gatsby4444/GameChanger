@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { regenerateCourseAction } from "@/app/actions/notes";
 import { Button } from "@/components/ui";
 import { IconRefresh } from "@/components/icons";
+import { settle } from "@/lib/settle";
 
 export function RegenerateButton({ sessionId }: { sessionId: string }) {
   const [pending, startTransition] = useTransition();
@@ -16,7 +17,7 @@ export function RegenerateButton({ sessionId }: { sessionId: string }) {
         pending={pending}
         onClick={() =>
           startTransition(async () => {
-            const result = await regenerateCourseAction(sessionId);
+            const result = await settle(regenerateCourseAction(sessionId));
             setMessage(
               result.ok
                 ? "Régénération lancée : la nouvelle version arrive dans une à deux minutes."

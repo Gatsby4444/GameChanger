@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { regenerateInviteAction, removeMemberAction } from "@/app/actions/groups";
 import { Button, Notice } from "@/components/ui";
 import { IconCheck, IconCopy, IconLink, IconRefresh } from "@/components/icons";
+import { settle } from "@/lib/settle";
 
 const noSubscription = () => () => undefined;
 
@@ -77,7 +78,7 @@ export function RegenerateInviteButton({ groupId }: { groupId: string }) {
           pending={pending}
           onClick={() =>
             startTransition(async () => {
-              const result = await regenerateInviteAction(groupId);
+              const result = await settle(regenerateInviteAction(groupId));
               if (result.ok) {
                 setConfirming(false);
                 router.refresh();
@@ -121,7 +122,7 @@ export function RemoveMemberButton({
             pending={pending}
             onClick={() =>
               startTransition(async () => {
-                const result = await removeMemberAction(groupId, userId);
+                const result = await settle(removeMemberAction(groupId, userId));
                 if (!result.ok) setError(result.message);
                 else if (redirectTo) router.push(redirectTo);
                 else router.refresh();

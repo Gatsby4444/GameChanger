@@ -14,6 +14,7 @@ import { formatInviteCodeInput, isValidInviteCode } from "@/lib/rules/invite-cod
 import { Button, Card, Field, Notice, Spinner, TextInput, cx, inputClass } from "@/components/ui";
 import { IconSearch } from "@/components/icons";
 import { QrScanner } from "./qr-scanner";
+import { settle } from "@/lib/settle";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -32,7 +33,7 @@ export function JoinFlow() {
   const join = (input: Parameters<typeof joinGroupAction>[0]) => {
     setError(null);
     startTransition(async () => {
-      const result = await joinGroupAction(input);
+      const result = await settle(joinGroupAction(input));
       if (result.ok) router.push(`/g/${result.data.groupId}`);
       else setError(result.message);
     });
@@ -112,7 +113,7 @@ function SearchSection({
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setSearching(true);
-      const results = await searchEstablishmentsAction(text);
+      const results = await searchEstablishmentsAction(text).catch(() => []);
       if (!cancelled) {
         setHits(results);
         setSearching(false);
@@ -130,7 +131,7 @@ function SearchSection({
   const choose = async (hit: EstablishmentHit) => {
     setSelected(hit);
     setGroups(null);
-    setGroups(await listEstablishmentGroupsAction(hit.id));
+    setGroups(await listEstablishmentGroupsAction(hit.id).catch(() => []));
   };
 
   return (
@@ -252,7 +253,7 @@ function CreateSection() {
     if (establishment || query.trim().length < 2) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      const results = await searchEstablishmentsAction(query);
+      const results = await searchEstablishmentsAction(query).catch(() => []);
       if (!cancelled) setHits(results);
     }, 250);
     return () => {
@@ -282,7 +283,7 @@ function CreateSection() {
           establishmentCity: String(formData.get("establishmentCity") ?? ""),
         };
     startTransition(async () => {
-      const result = await createGroupAction(input);
+      const result = await settle(createGroupAction(input));
       if (result.ok) router.push(`/g/${result.data.groupId}/inviter?nouvelle=1`);
       else setError(result.message);
     });

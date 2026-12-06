@@ -11,6 +11,7 @@ import { Avatar, Button, Card, Notice, cx } from "@/components/ui";
 import { Menu, MenuItem } from "@/components/overlay";
 import { IconCheck, IconChevronDown } from "@/components/icons";
 import { useFocusPresence, type PresencePayload } from "./use-focus-presence";
+import { settle } from "@/lib/settle";
 
 export type FocusGroup = {
   id: string;
@@ -90,7 +91,9 @@ export function FocusPanel({
       const sessionId = running.sessionId;
       setRunning(null);
       startTransition(async () => {
-        const result = await focusStopAction(sessionId, endedAt ? endedAt.toISOString() : null);
+        const result = await settle(
+          focusStopAction(sessionId, endedAt ? endedAt.toISOString() : null),
+        );
         if (!result.ok) setMessage({ tone: "error", text: result.message });
         else {
           const validated = formatDuration(result.data.validatedSeconds);
@@ -115,7 +118,7 @@ export function FocusPanel({
     if (resumed.current || !openSession || resumable) return;
     resumed.current = true;
     startTransition(async () => {
-      await focusStopAction(openSession.id, openSession.lastHeartbeatAt);
+      await settle(focusStopAction(openSession.id, openSession.lastHeartbeatAt));
       setMessage({
         tone: "info",
         text: "Ta dernière session de focus s'est terminée quand tu as quitté la page.",
@@ -144,7 +147,9 @@ export function FocusPanel({
         }
       }
       setPresent(true);
-      void focusHeartbeatAction(sessionId);
+      // Un battement perdu (réseau, page quittée) n'est pas grave : le serveur ne
+      // compte que le temps couvert par les battements reçus.
+      void focusHeartbeatAction(sessionId).catch(() => undefined);
     };
     const onVisibility = () => (document.visibilityState === "hidden" ? markAway() : markBack());
     const onFocus = () => {
@@ -172,7 +177,7 @@ export function FocusPanel({
     if (!running || !present) return;
     const sessionId = running.sessionId;
     const timer = window.setInterval(async () => {
-      const result = await focusHeartbeatAction(sessionId);
+      const result = await settle(focusHeartbeatAction(sessionId));
       if (result.ok && !result.data.active) {
         setRunning(null);
         setMessage({ tone: "info", text: "Session de focus terminée." });
@@ -209,7 +214,7 @@ export function FocusPanel({
     if (!groupId) return;
     setMessage(null);
     startTransition(async () => {
-      const result = await focusStartAction(groupId, channelId);
+      const result = await settle(focusStartAction(groupId, channelId));
       if (!result.ok) {
         setMessage({ tone: "error", text: result.message });
         return;
@@ -224,7 +229,7 @@ export function FocusPanel({
     const previous = visibility;
     setVisibility(value);
     startTransition(async () => {
-      const result = await setFocusVisibilityAction(value);
+      const result = await settle(setFocusVisibilityAction(value));
       if (!result.ok) {
         setVisibility(previous);
         setMessage({ tone: "error", text: result.message });

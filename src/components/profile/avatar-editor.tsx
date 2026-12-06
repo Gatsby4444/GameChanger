@@ -10,6 +10,7 @@ import { AVATAR, AVATAR_BUCKET } from "@/config/app";
 import { Avatar, Button, Notice } from "@/components/ui";
 import { IconCamera } from "@/components/icons";
 import { AvatarCropper } from "./avatar-cropper";
+import { settle } from "@/lib/settle";
 
 /**
  * Remet la photo à l'endroit (orientation du téléphone) et la réduit : c'est
@@ -65,7 +66,7 @@ export function AvatarEditor({
         .storage.from(AVATAR_BUCKET)
         .upload(path, blob, { contentType: "image/jpeg", upsert: false });
       if (uploadError) throw new Error("upload");
-      const result = await setAvatarAction(path);
+      const result = await settle(setAvatarAction(path));
       if (!result.ok) throw new Error(result.code);
       router.refresh();
     } catch {
@@ -79,7 +80,7 @@ export function AvatarEditor({
   const remove = async () => {
     setError(null);
     setBusy("remove");
-    const result = await setAvatarAction(null);
+    const result = await settle(setAvatarAction(null));
     setBusy(null);
     if (!result.ok) {
       setError(result.message);

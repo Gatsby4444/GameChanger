@@ -11,6 +11,7 @@ import {
   type CommentData,
 } from "@/lib/rules/comments";
 import { formatRelative } from "@/lib/rules/time";
+import { settle } from "@/lib/settle";
 import { COMMENTS } from "@/config/app";
 import { FullScreen, ScreenBar, iconButtonClass } from "@/components/overlay";
 import { useAutoGrow } from "@/components/use-auto-grow";
@@ -65,7 +66,7 @@ export function FichePage({
 
   useEffect(() => {
     let stale = false;
-    void listCommentsAction(fiche.id).then((result) => {
+    void settle(listCommentsAction(fiche.id)).then((result) => {
       if (stale) return;
       if (result.ok) show(result.data);
       else setError(result.message);
@@ -81,7 +82,9 @@ export function FichePage({
     setSending(true);
     setError(null);
     const topLevel = replyTo === null;
-    const result = await addCommentAction({ noteId: fiche.id, body, replyTo: replyTo?.id ?? null });
+    const result = await settle(
+      addCommentAction({ noteId: fiche.id, body, replyTo: replyTo?.id ?? null }),
+    );
     setSending(false);
     if (!result.ok) {
       setError(result.message);
@@ -104,7 +107,7 @@ export function FichePage({
   const remove = async (comment: CommentData) => {
     setDeleting(comment.id);
     setError(null);
-    const result = await deleteCommentAction(fiche.id, comment.id);
+    const result = await settle(deleteCommentAction(fiche.id, comment.id));
     setDeleting(null);
     setConfirmDelete(null);
     if (!result.ok) {

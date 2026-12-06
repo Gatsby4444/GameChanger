@@ -74,6 +74,14 @@ export const COMMENTS = {
   inputMaxLines: 6,
 } as const;
 
+/** Chat d'une matière. La base refuse au-delà de maxChars (contrainte). */
+export const CHANNEL_CHAT = {
+  maxChars: 2000,
+  /** Messages chargés d'un coup (puis « Messages précédents »). */
+  pageSize: 50,
+  inputMaxLines: 6,
+} as const;
+
 export const CHAT = {
   /** En-tête de la réponse : le module dans lequel la question a été rangée. */
   threadHeader: "X-Thread-Id",

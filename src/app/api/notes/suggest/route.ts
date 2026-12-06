@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: channel } = await supabase
     .from("channels")
-    .select("id, name")
+    .select("id, name:display_name")
     .eq("id", String(channelId))
     .maybeSingle();
   if (!channel) return errorResponse("not_found", 404);

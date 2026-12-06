@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { RowId } from "@/lib/validation";
+import { RowId, SectionInput } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { fail, fromDatabaseError, ok, type ActionResult } from "@/lib/errors";
@@ -128,7 +128,11 @@ export async function removeMemberAction(groupId: string, userId: string): Promi
   return ok(undefined);
 }
 
-const NewChannel = z.object({ groupId: RowId, name: z.string().trim().min(1).max(40) });
+const NewChannel = z.object({
+  groupId: RowId,
+  name: z.string().trim().min(1).max(40),
+  section: SectionInput.default(null),
+});
 
 export async function createChannelAction(
   input: z.input<typeof NewChannel>,
@@ -146,6 +150,7 @@ export async function createChannelAction(
     .insert({
       group_id: parsed.data.groupId,
       name: parsed.data.name,
+      section: parsed.data.section,
       position: count ?? 0,
       created_by: user.id,
     })

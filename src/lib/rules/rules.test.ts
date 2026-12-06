@@ -18,6 +18,7 @@ import { safeNextPath } from "./redirect";
 import { formatSources, noteLabel } from "./sources";
 import { pickDefaultSession } from "./session-default";
 import { noteFileBase, noteFileName, thumbnailPathOf } from "./files";
+import { SECTION_LETTERS, parseSection } from "./channels";
 import { reformatKeepsContent, unwrapMarkdown } from "./reformat";
 import { friendLinkPath, normalizeHandle } from "./handle";
 
@@ -278,5 +279,17 @@ describe("identifiant @", () => {
   });
   it("lien à partager", () => {
     expect(friendLinkPath("chloe_4821")).toBe("/ami/chloe_4821");
+  });
+});
+
+describe("groupe d'une matière", () => {
+  it("lettres de A à Z, rien d'autre", () => {
+    expect(SECTION_LETTERS).toHaveLength(26);
+    expect(SECTION_LETTERS[0]).toBe("A");
+    expect(SECTION_LETTERS[25]).toBe("Z");
+    expect(parseSection("b")).toBe("B");
+    expect(parseSection("")).toBeNull();
+    expect(parseSection("AA")).toBeNull();
+    expect(parseSection("é")).toBeNull();
   });
 });

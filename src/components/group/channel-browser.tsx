@@ -1,9 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { SessionWithNotes } from "@/lib/data/notes";
+import type { ChannelStatus } from "@/lib/data/chat";
+import { markChannelSeenAction } from "@/app/actions/chat";
+import { ChannelChat } from "./channel-chat";
 import { FicheFeed } from "@/components/notes/fiche-feed";
 import { AddNoteFlow, AddNoteTrigger } from "@/components/notes/add-note-flow";
 import { AutoRefresh } from "@/components/auto-refresh";
@@ -15,6 +18,18 @@ import { pickDefaultSession } from "@/lib/rules/session-default";
 import { formatSessionDate } from "@/lib/rules/time";
 
 type Channel = { id: string; name: string };
+
+/** Onglet affiché, dans l'adresse (« ?onglet=chat ») : retour et rechargement le gardent. */
+const TAB_PARAM = "onglet";
+type Tab = "cours" | "chat";
+
+const NO_STATUS: Omit<ChannelStatus, "channelId"> = {
+  joined: false,
+  muted: false,
+  chatMembers: 0,
+  hasNew: false,
+  unreadMessages: 0,
+};
 
 /** Au-delà de ce défilement, le bouton flottant se réduit à un « + ». */
 const SCROLL_COMPACT_PX = 80;
@@ -42,6 +57,7 @@ export function ChannelBrowser({
   groupName,
   channels,
   sessions,
+  statuses,
   initialChannelId,
   today,
   now,
@@ -50,6 +66,8 @@ export function ChannelBrowser({
   groupName: string;
   channels: Channel[];
   sessions: SessionWithNotes[];
+  /** Chat rejoint, pastilles coupées, nouveautés : par matière (fourni par le serveur). */
+  statuses: ChannelStatus[];
   initialChannelId: string;
   today: string;
   /** Instant de référence pour « il y a 2 h » (fourni par le serveur). */
@@ -60,8 +78,38 @@ export function ChannelBrowser({
   const pathname = usePathname();
   const fromPath = channels.find((item) => pathname.endsWith(`/${item.id}`))?.id;
   const channelId = fromPath ?? initialChannelId;
+  const params = useSearchParams();
+  const tab: Tab = params.get(TAB_PARAM) === "chat" ? "chat" : "cours";
+  // Matières déjà ouvertes sur cette page (Cours) et chats déjà lus : leur pastille
+  // s'éteint tout de suite, sans attendre un nouveau chargement.
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set([initialChannelId]));
+  const [chatSeen, setChatSeen] = useState<ReadonlySet<string>>(
+    () => new Set(tab === "chat" ? [initialChannelId] : []),
+  );
+  const statusOf = (id: string): Omit<ChannelStatus, "channelId"> =>
+    statuses.find((status) => status.channelId === id) ?? NO_STATUS;
+  const joinedHere = statusOf(channelId).joined;
+
+  // Cours affiché d'une matière dont on a rejoint le chat : ses fiches sont vues.
+  // (Le chat marque lui-même ses messages comme lus.)
+  useEffect(() => {
+    if (tab === "cours" && joinedHere)
+      void markChannelSeenAction(channelId, false).catch(() => undefined);
+  }, [channelId, tab, joinedHere]);
+
   const channel = channels.find((item) => item.id === channelId) ?? channels[0];
   if (!channel) return null;
+  const status = statusOf(channel.id);
+  const showDot = (id: string) => {
+    const other = statusOf(id);
+    return (
+      id !== channel.id &&
+      other.joined &&
+      !other.muted &&
+      ((other.hasNew && !visited.has(id)) || (other.unreadMessages > 0 && !chatSeen.has(id)))
+    );
+  };
+  const unreadHere = tab === "chat" || chatSeen.has(channel.id) ? 0 : status.unreadMessages;
 
   const channelSessions = sessions.filter((session) => session.channelId === channel.id);
   const pending = sessions.some((session) =>
@@ -70,7 +118,19 @@ export function ChannelBrowser({
 
   const switchTo = (id: string) => {
     if (id === channel.id) return;
+    setVisited((previous) => new Set(previous).add(id));
     window.history.pushState(null, "", `/g/${groupId}/${id}`);
+    window.scrollTo({ top: 0 });
+  };
+  const switchTab = (next: Tab) => {
+    if (next === tab) return;
+    if (next === "chat") setChatSeen((previous) => new Set(previous).add(channel.id));
+    else setVisited((previous) => new Set(previous).add(channel.id));
+    window.history.pushState(
+      null,
+      "",
+      `/g/${groupId}/${channel.id}${next === "chat" ? `?${TAB_PARAM}=chat` : ""}`,
+    );
     window.scrollTo({ top: 0 });
   };
 
@@ -140,17 +200,63 @@ export function ChannelBrowser({
             aria-current={item.id === channel.id ? "page" : undefined}
             onClick={() => switchTo(item.id)}
             className={cx(
-              "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium",
+              "relative inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium",
               item.id === channel.id ? "border-ink bg-ink text-white" : "border-line text-ink",
             )}
           >
             {item.name}
+            {showDot(item.id) ? (
+              <span
+                aria-label="Nouveauté"
+                className="bg-accent border-bg absolute top-1 right-1.5 size-2.5 rounded-full border-2"
+              />
+            ) : null}
           </button>
         ))}
         <NewChannel groupId={groupId} compact />
       </nav>
 
-      {channelSessions.length === 0 ? (
+      <div
+        role="tablist"
+        aria-label="Cours ou chat"
+        className="bg-surface grid grid-cols-2 rounded-md p-1"
+      >
+        {(["cours", "chat"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={tab === value}
+            onClick={() => switchTab(value)}
+            className={cx(
+              "flex min-h-11 items-center justify-center gap-1.5 rounded-[8px] text-[15px]",
+              tab === value ? "bg-bg text-ink font-semibold shadow-sm" : "text-muted font-medium",
+            )}
+          >
+            {value === "cours" ? "Cours" : "Chat"}
+            {value === "chat" && unreadHere > 0 ? (
+              <span
+                aria-label={`${unreadHere} nouveau${unreadHere > 1 ? "x" : ""} message${unreadHere > 1 ? "s" : ""}`}
+                className="bg-accent min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold text-white"
+              >
+                {unreadHere > 99 ? "99+" : unreadHere}
+              </span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+
+      {tab === "chat" ? (
+        <ChannelChat
+          // Clé propre au chat : l'écran d'ajout, au même niveau, a déjà `channel.id`.
+          key={`chat-${channel.id}`}
+          channelId={channel.id}
+          channelName={channel.name}
+          joined={status.joined}
+          muted={status.muted}
+          members={status.chatMembers}
+        />
+      ) : channelSessions.length === 0 ? (
         <EmptyState
           title="Aucune séance pour l'instant"
           action={<AddNoteTrigger size="lg">Ajouter mes notes</AddNoteTrigger>}
@@ -191,17 +297,19 @@ export function ChannelBrowser({
 
       {/* Bouton flottant sur mobile : réduit à un « + » rond dès qu'on fait défiler
           (comme Gmail), pour ne pas cacher les boutons des fiches. */}
-      <AddNoteTrigger
-        size="lg"
-        label="Ajouter mes notes"
-        className={cx(
-          "fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg lg:hidden",
-          scrolled && "size-14 px-0",
-        )}
-      >
-        <IconPlus size={scrolled ? 24 : 20} />
-        {scrolled ? null : "Ajouter mes notes"}
-      </AddNoteTrigger>
+      {tab === "chat" ? null : (
+        <AddNoteTrigger
+          size="lg"
+          label="Ajouter mes notes"
+          className={cx(
+            "fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg lg:hidden",
+            scrolled && "size-14 px-0",
+          )}
+        >
+          <IconPlus size={scrolled ? 24 : 20} />
+          {scrolled ? null : "Ajouter mes notes"}
+        </AddNoteTrigger>
+      )}
     </div>
   );
 }

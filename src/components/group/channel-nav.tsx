@@ -5,7 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createChannelAction } from "@/app/actions/groups";
 import { Button, Notice, TextInput, cx } from "@/components/ui";
+import { parseSection } from "@/lib/rules/channels";
+import { SectionSelect } from "./section-select";
 import { IconPlus } from "@/components/icons";
+import { settle } from "@/lib/settle";
 
 type Channel = { id: string; name: string; notesCount: number };
 
@@ -38,9 +41,11 @@ export function NewChannel({ groupId, compact }: { groupId: string; compact: boo
       className={cx("flex gap-2", compact ? "shrink-0" : "flex-col")}
       onSubmit={(event) => {
         event.preventDefault();
-        const name = String(new FormData(event.currentTarget).get("name") ?? "");
+        const form = new FormData(event.currentTarget);
+        const name = String(form.get("name") ?? "");
+        const section = parseSection(String(form.get("section") ?? ""));
         startTransition(async () => {
-          const result = await createChannelAction({ groupId, name });
+          const result = await settle(createChannelAction({ groupId, name, section }));
           if (result.ok) {
             setOpen(false);
             router.push(`/g/${groupId}/${result.data.channelId}`);
@@ -55,8 +60,9 @@ export function NewChannel({ groupId, compact }: { groupId: string; compact: boo
         required
         autoFocus
         className={compact ? "min-h-11 w-36" : ""}
-        aria-label="Nom du salon"
+        aria-label="Nom de la matière"
       />
+      <SectionSelect name="section" compact={compact} />
       <Button type="submit" size="sm" pending={pending}>
         Créer
       </Button>

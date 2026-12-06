@@ -69,14 +69,25 @@ export const getGroup = cache(async (groupId: string): Promise<GroupDetail | nul
   };
 });
 
-export type ChannelSummary = { id: string; name: string; position: number; notesCount: number };
+/**
+ * Une matière. `name` est le nom AFFICHÉ, calculé par la base (« Anglais · Groupe A ») ;
+ * `subject` et `section` servent seulement à la modifier (réglages).
+ */
+export type ChannelSummary = {
+  id: string;
+  name: string;
+  subject: string;
+  section: string | null;
+  position: number;
+  notesCount: number;
+};
 
 export const listChannels = cache(async (groupId: string): Promise<ChannelSummary[]> => {
   const supabase = await createClient();
   const [{ data: channels }, { data: sessions }] = await Promise.all([
     supabase
       .from("channels")
-      .select("id, name, position")
+      .select("id, name, section, display_name, position")
       .eq("group_id", groupId)
       .order("position", { ascending: true })
       .order("created_at", { ascending: true }),
@@ -88,7 +99,12 @@ export const listChannels = cache(async (groupId: string): Promise<ChannelSummar
     counts.set(session.channel_id, (counts.get(session.channel_id) ?? 0) + count);
   }
   return (channels ?? []).map((channel) => ({
-    ...channel,
+    id: channel.id,
+    // Colonne calculée par la base, jamais vide en pratique.
+    name: channel.display_name ?? channel.name,
+    subject: channel.name,
+    section: channel.section,
+    position: channel.position,
     notesCount: counts.get(channel.id) ?? 0,
   }));
 });

@@ -318,3 +318,27 @@ section « Ce projet ».
 - **Symptôme** : « Certaines informations ne sont pas valides » en choisissant « Mes classes et mes amis » (mode focus) ; le menu revient à l'ancien choix.
 - **Cause** : la liste des valeurs permises était recopiée à la main dans la validation zod de l'action serveur. L'option ajoutée à l'énumération de la base (et à l'écran) n'y figurait pas.
 - **À faire** : une liste de valeurs qui existe en base se lit dans les types générés (`z.enum(Constants.public.Enums.…)`, `src/lib/validation.ts`), jamais recopiée ; les libellés de l'écran en `Record<…, string>` pour qu'un oubli ne compile pas (2026-12-06).
+
+### P11bis. Un écran affiché en double dans les tests (copie cachée par Next 16)
+- **Symptôme** : un test trouve deux zones d'écriture, deux titres, deux chats, alors que l'écran n'en montre qu'un.
+- **Cause** : avec Cache Components, Next 16 garde la page précédente montée mais **cachée** (`display:none`) pour un retour arrière instantané ; après un `router.refresh()` qui suit un changement d'adresse par `pushState`, l'ancienne et la nouvelle page sont toutes deux dans le DOM. Ce n'est pas un défaut pour l'élève.
+- **À faire** : dans les tests navigateur, viser les éléments **visibles** (`:visible`, ou `getByRole`, qui ignore le caché) ; ne pas « corriger » l'app pour ça (2026-12-06).
+
+### P12. Une action serveur qui lève une erreur au lieu de renvoyer un résultat
+- **Symptôme** : réseau coupé (ou page quittée) pendant un envoi : le bouton reste en chargement pour toujours ; « Unhandled Promise Rejection: Load failed » dans la console.
+- **Cause** : une action serveur appelée depuis le navigateur **lève** une erreur quand la requête n'aboutit pas ; `setPending(false)` placé après l'`await` ne s'exécute jamais.
+- **À faire** : toujours `await settle(xxxAction(...))` (`src/lib/settle.ts`, renvoie le code `network`) ; un appel sans attente se termine par `.catch(() => undefined)` ; une recherche qui renvoie une liste : `.catch(() => [])` (2026-12-06, 32 appels corrigés).
+
+## Interface (suite)
+
+### I8. Deux composants frères avec la même clé
+- **Symptôme** : « Encountered two children with the same key » ; un écran (le chat) dessiné deux fois.
+- **Cause** : deux composants différents au même niveau portaient `key={channel.id}` (écran d'ajout de fiche et chat). Une clé doit être unique parmi les frères, même entre composants de types différents.
+- **À faire** : préfixer la clé par le rôle (`key={\`chat-${id}\`}`) dès qu'un même identifiant sert de clé à plusieurs frères (2026-12-06).
+
+## Code (suite)
+
+### C5. `String.replace` qui transforme `$$` en `$`
+- **Symptôme** : une migration ou un SQL de test cassé (« syntax error at or near "$" ») après une modification par script Node.
+- **Cause** : dans la chaîne de remplacement de `String.replace`, `$$` signifie « un `$` ». Les corps de fonctions SQL (`$$ … $$`) sont abîmés.
+- **À faire** : `s.split(a).join(b)` pour un remplacement littéral, ou une fonction de remplacement `s.replace(a, () => b)` (2026-12-06).

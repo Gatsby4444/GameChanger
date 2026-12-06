@@ -16,7 +16,8 @@ export const ERROR_MESSAGES = {
   invalid_page: "Cette page ne peut pas être retirée (une fiche garde au moins une page).",
   too_many_groups: "Tu as créé beaucoup de classes aujourd'hui. Réessaie demain.",
   invalid_establishment: "Indique le nom et la ville de l'établissement.",
-  channel_exists: "Un salon porte déjà ce nom.",
+  channel_exists: "Cette matière existe déjà (même nom et même groupe).",
+  chat_not_joined: "Rejoins le chat pour y écrire.",
   upload_failed: "L'envoi d'un fichier a échoué. Vérifie ta connexion et réessaie.",
   file_too_large: "Un fichier est trop lourd (10 Mo au plus).",
   unsupported_file: "Format non accepté : photo (JPEG, PNG, WebP) ou PDF.",
@@ -38,6 +39,7 @@ export const ERROR_MESSAGES = {
   invalid_handle: "Identifiant : 3 à 20 caractères, lettres sans accent, chiffres, « _ » ou « . ».",
   handle_taken: "Cet identifiant est déjà pris. Essaie une variante.",
   too_many_requests: "Tu as trop de demandes d'amis en attente. Attends qu'on te réponde.",
+  network: "Pas de connexion pour l'instant. Vérifie ton réseau et réessaie.",
   unknown: "Une erreur est survenue. Réessaie.",
 } as const;
 
@@ -58,6 +60,7 @@ export function fail<T = never>(code: ErrorCode): ActionResult<T> {
 const DATABASE_CODES = new Set<ErrorCode>([
   "not_authenticated",
   "rate_limited",
+  "chat_not_joined",
   "group_not_found",
   "not_group_member",
   "not_group_admin",

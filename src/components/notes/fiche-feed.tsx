@@ -10,6 +10,7 @@ import { IconChat } from "@/components/icons";
 import { FicheBody, FicheHeader, downloadItems } from "./fiche-parts";
 import { FichePage, FICHE_PAGE } from "./fiche-page";
 import { PhotoViewer } from "./photo-viewer";
+import { settle } from "@/lib/settle";
 
 // Toutes les fiches d'une séance, visibles sans les ouvrir une par une (maquette
 // validée par Jay) : photos en éventail qui se déplie, PDF avec leur titre, texte
@@ -137,7 +138,7 @@ function FicheViewer({
       onRemovePage={
         fiche.canDelete
           ? async (index) => {
-              const result = await removeNotePageAction(fiche.id, index + 1);
+              const result = await settle(removeNotePageAction(fiche.id, index + 1));
               if (result.ok) router.refresh();
               return result.ok;
             }

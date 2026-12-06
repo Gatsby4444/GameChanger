@@ -5,6 +5,7 @@ import { PageSkeleton } from "@/components/ui";
 import { requireReadyProfile } from "@/lib/data/gate";
 import { getGroup, listChannels } from "@/lib/data/groups";
 import { listGroupSessions } from "@/lib/data/notes";
+import { listChannelStatus } from "@/lib/data/chat";
 import { dayInTimeZone } from "@/lib/rules/time";
 import { APP_TIME_ZONE } from "@/config/app";
 
@@ -26,7 +27,10 @@ async function Channel({ params }: { params: Params }) {
   const [group, channels] = await Promise.all([getGroup(groupId), listChannels(groupId)]);
   if (!group || !channels.some((item) => item.id === channelId)) notFound();
   // Toutes les matières d'un coup : passer de l'une à l'autre ne recharge rien.
-  const sessions = await listGroupSessions(groupId);
+  const [sessions, statuses] = await Promise.all([
+    listGroupSessions(groupId),
+    listChannelStatus(groupId),
+  ]);
 
   return (
     <ChannelBrowser
@@ -34,6 +38,7 @@ async function Channel({ params }: { params: Params }) {
       groupName={group.name}
       channels={channels.map((item) => ({ id: item.id, name: item.name }))}
       sessions={sessions}
+      statuses={statuses}
       initialChannelId={channelId}
       today={dayInTimeZone(new Date(), APP_TIME_ZONE)}
       now={new Date().toISOString()}

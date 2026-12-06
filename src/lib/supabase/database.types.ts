@@ -350,31 +350,140 @@ export type Database = {
           },
         ];
       };
+      channel_chat_members: {
+        Row: {
+          channel_id: string;
+          chat_read_at: string;
+          group_id: string;
+          joined_at: string;
+          muted: boolean;
+          notes_seen_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_id: string;
+          chat_read_at?: string;
+          group_id: string;
+          joined_at?: string;
+          muted?: boolean;
+          notes_seen_at?: string;
+          user_id: string;
+        };
+        Update: {
+          channel_id?: string;
+          chat_read_at?: string;
+          group_id?: string;
+          joined_at?: string;
+          muted?: boolean;
+          notes_seen_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "channel_chat_members_channel_id_fkey";
+            columns: ["channel_id"];
+            isOneToOne: false;
+            referencedRelation: "channels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "channel_chat_members_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "channel_chat_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      channel_messages: {
+        Row: {
+          author_id: string;
+          body: string;
+          channel_id: string;
+          created_at: string;
+          group_id: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          channel_id: string;
+          created_at?: string;
+          group_id: string;
+          id?: string;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          channel_id?: string;
+          created_at?: string;
+          group_id?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "channel_messages_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "channel_messages_channel_id_fkey";
+            columns: ["channel_id"];
+            isOneToOne: false;
+            referencedRelation: "channels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "channel_messages_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       channels: {
         Row: {
           created_at: string;
           created_by: string | null;
+          display_name: string | null;
           group_id: string;
           id: string;
           name: string;
           position: number;
+          section: string | null;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
+          display_name?: never;
           group_id: string;
           id?: string;
           name: string;
           position?: number;
+          section?: string | null;
         };
         Update: {
           created_at?: string;
           created_by?: string | null;
+          display_name?: never;
           group_id?: string;
           id?: string;
           name?: string;
           position?: number;
+          section?: string | null;
         };
         Relationships: [
           {
@@ -1124,6 +1233,10 @@ export type Database = {
         };
         Returns: string;
       };
+      delete_channel_message: {
+        Args: { p_message_id: string };
+        Returns: undefined;
+      };
       delete_note_comment: {
         Args: { p_comment_id: string };
         Returns: undefined;
@@ -1178,7 +1291,40 @@ export type Database = {
         };
         Returns: number;
       };
+      join_channel_chat: { Args: { p_channel_id: string }; Returns: undefined };
       join_group: { Args: { p_kind: string; p_value: string }; Returns: string };
+      leave_channel_chat: { Args: { p_channel_id: string }; Returns: undefined };
+      list_channel_chat_members: {
+        Args: { p_channel_id: string };
+        Returns: {
+          avatar_url: string;
+          first_name: string;
+          is_me: boolean;
+        }[];
+      };
+      list_channel_messages: {
+        Args: { p_before?: string; p_channel_id: string; p_limit?: number };
+        Returns: {
+          author_avatar: string;
+          author_name: string;
+          body: string;
+          can_delete: boolean;
+          created_at: string;
+          id: string;
+          is_mine: boolean;
+        }[];
+      };
+      list_channel_status: {
+        Args: { p_group_id: string };
+        Returns: {
+          channel_id: string;
+          chat_members: number;
+          has_new: boolean;
+          joined: boolean;
+          muted: boolean;
+          unread_messages: number;
+        }[];
+      };
       list_class_activity: {
         Args: { p_limit?: number };
         Returns: {
@@ -1313,6 +1459,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      mark_channel_seen: {
+        Args: { p_channel_id: string; p_chat: boolean };
+        Returns: undefined;
+      };
       merge_sessions: {
         Args: { p_source: string; p_target: string };
         Returns: undefined;
@@ -1345,6 +1495,10 @@ export type Database = {
           name: string;
         }[];
       };
+      send_channel_message: {
+        Args: { p_body: string; p_channel_id: string };
+        Returns: string;
+      };
       send_friend_request: { Args: { p_user_id: string }; Returns: string };
       session_course_progress: {
         Args: { p_session_id: string };
@@ -1358,6 +1512,10 @@ export type Database = {
           ready_count: number;
           teacher_ready_count: number;
         }[];
+      };
+      set_channel_chat_muted: {
+        Args: { p_channel_id: string; p_muted: boolean };
+        Returns: undefined;
       };
       set_member_role: {
         Args: {

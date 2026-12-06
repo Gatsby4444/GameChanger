@@ -21,6 +21,7 @@ import {
 } from "@/components/overlay";
 import { Avatar, Button, Notice, inputClass } from "@/components/ui";
 import { IconClose, IconMore, IconSearch, IconShare } from "@/components/icons";
+import { settle } from "@/lib/settle";
 
 // Amis : chercher quelqu'un par son identifiant exact, demandes reçues et
 // envoyées, liste d'amis (retirer, bloquer). Les règles sont tenues par la base.
@@ -100,7 +101,7 @@ export function FriendButton({
           onClick={() =>
             startTransition(async () => {
               setError(null);
-              const result = await sendFriendRequestAction(userId);
+              const result = await settle(sendFriendRequestAction(userId));
               if (!result.ok) {
                 setError(result.message);
                 return;
@@ -128,7 +129,7 @@ export function IncomingRequest({ friend }: { friend: FriendEntry }) {
   const answer = (accept: boolean) => {
     setChoice(accept ? "accept" : "refuse");
     startTransition(async () => {
-      await respondFriendRequestAction(friend.userId, accept);
+      await settle(respondFriendRequestAction(friend.userId, accept));
       router.refresh();
     });
   };
@@ -184,7 +185,7 @@ function FriendsContent({
   const search = async () => {
     if (!query.trim()) return;
     setSearching(true);
-    const found = await findByHandleAction(query);
+    const found = await settle(findByHandleAction(query));
     setSearching(false);
     setResult(found.ok ? found.data : null);
   };

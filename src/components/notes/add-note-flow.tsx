@@ -25,6 +25,7 @@ import {
 import { NotesEditor } from "./notes-editor";
 import { Badge, Button, Field, Notice, Spinner, TextArea, TextInput, cx } from "@/components/ui";
 import { IconCamera, IconChevronLeft, IconClose, IconFile, IconText } from "@/components/icons";
+import { settle } from "@/lib/settle";
 
 // Ajouter une fiche, en plein écran et en 2 étapes (conseil de mentor, choix de Jay) :
 //   1. le contenu (photos, PDF ou texte) ;
@@ -240,7 +241,9 @@ function AddNoteScreen({
       let sessionId = sessionChoice;
       if (sessionChoice === "new") {
         setProgress("Création de la séance…");
-        const created = await createSessionAction({ channelId, date: newDate, title: newTitle });
+        const created = await settle(
+          createSessionAction({ channelId, date: newDate, title: newTitle }),
+        );
         if (!created.ok) throw new UploadError(created.code);
         sessionId = created.data.sessionId;
         setSessionChoice(sessionId);
@@ -251,15 +254,17 @@ function AddNoteScreen({
 
       if (mode === "text") {
         setProgress("Publication…");
-        const result = await createNoteAction({
-          source: "text",
-          noteId,
-          sessionId,
-          context: precisions,
-          title: noteTitle.trim() || undefined,
-          anonymous,
-          text,
-        });
+        const result = await settle(
+          createNoteAction({
+            source: "text",
+            noteId,
+            sessionId,
+            context: precisions,
+            title: noteTitle.trim() || undefined,
+            anonymous,
+            text,
+          }),
+        );
         if (!result.ok) throw new UploadError(result.code);
       } else {
         const files: { name: string; blob: Blob; type: string }[] = [];
@@ -299,15 +304,17 @@ function AddNoteScreen({
           if (!thumbError) uploaded.push(path);
         }
         setProgress("Publication…");
-        const result = await createNoteAction({
-          source: mode,
-          noteId,
-          sessionId,
-          context: precisions,
-          title: noteTitle.trim() || undefined,
-          anonymous,
-          fileNames: files.map((file) => file.name),
-        });
+        const result = await settle(
+          createNoteAction({
+            source: mode,
+            noteId,
+            sessionId,
+            context: precisions,
+            title: noteTitle.trim() || undefined,
+            anonymous,
+            fileNames: files.map((file) => file.name),
+          }),
+        );
         if (!result.ok) throw new UploadError(result.code);
       }
       if (sessionId === currentSessionId) {

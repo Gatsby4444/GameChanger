@@ -860,6 +860,155 @@ do $$ begin
   end if;
 end $$;
 
+-- ---------------------------------------------------------------- matières avec groupe et chat
+-- A (admin) crée « Anglais » groupes A et B : même nom, groupes différents.
+discard plans;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+declare v_a uuid; v_b uuid;
+begin
+  insert into public.channels (group_id, name, section, position, created_by)
+  values (current_setting('verif.group')::uuid, 'Anglais', 'A', 10, (select auth.uid())) returning id into v_a;
+  insert into public.channels (group_id, name, section, position, created_by)
+  values (current_setting('verif.group')::uuid, 'Anglais', 'B', 11, (select auth.uid())) returning id into v_b;
+  if (select display_name from public.channels where id = v_a) <> 'Anglais · Groupe A' then
+    raise exception 'ÉCHEC : nom affiché d''une matière avec groupe';
+  end if;
+  begin
+    insert into public.channels (group_id, name, section, position, created_by)
+    values (current_setting('verif.group')::uuid, 'Anglais', 'A', 12, (select auth.uid()));
+    raise exception 'ÉCHEC : deux fois la même matière et le même groupe';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.channels (group_id, name, section, position, created_by)
+    values (current_setting('verif.group')::uuid, 'Espagnol', 'a', 13, (select auth.uid()));
+    raise exception 'ÉCHEC : groupe hors de A à Z accepté';
+  exception when check_violation then null;
+  end;
+  perform set_config('verif.chat', v_a::text, true);
+end $$;
+
+-- D (membre) lit sans avoir rejoint, ne peut pas écrire ; rejoint, écrit.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated"}';
+do $$
+declare v_chat uuid := current_setting('verif.chat')::uuid; v_i integer;
+begin
+  begin
+    perform 1 from public.channel_messages;
+    raise exception 'ÉCHEC : lecture directe des messages';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.send_channel_message(v_chat, 'Bonjour');
+    raise exception 'ÉCHEC : écrire sans avoir rejoint le chat';
+  exception when insufficient_privilege then null;
+  end;
+  perform public.join_channel_chat(v_chat);
+  perform public.join_channel_chat(v_chat); -- deux fois : sans effet
+  perform set_config('verif.msg_d', public.send_channel_message(v_chat, '  Quelqu''un a l''exo 3 ?  ')::text, true);
+  if (select body from public.list_channel_messages(v_chat) limit 1) <> 'Quelqu''un a l''exo 3 ?'
+     or (select unread_messages from public.list_channel_status(current_setting('verif.group')::uuid) s where s.channel_id = v_chat) <> 0 then
+    raise exception 'ÉCHEC : message de D (texte, ou son propre message compté non lu)';
+  end if;
+  -- Débit : 20 messages par minute (D en a 1).
+  for v_i in 1..19 loop perform public.send_channel_message(v_chat, 'm' || v_i); end loop;
+  begin
+    perform public.send_channel_message(v_chat, 'Un de trop');
+    raise exception 'ÉCHEC : limite de débit du chat';
+  exception when program_limit_exceeded then null;
+  end;
+end $$;
+
+-- B (admin, pas encore dans le chat) : lit tout, aucune pastille ; rejoint ; pastilles.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$
+declare v_chat uuid := current_setting('verif.chat')::uuid; v_group uuid := current_setting('verif.group')::uuid; v_row record;
+begin
+  select * into v_row from public.list_channel_status(v_group) s where s.channel_id = v_chat;
+  if v_row.joined or v_row.has_new or v_row.unread_messages <> 0 or v_row.chat_members <> 1 then
+    raise exception 'ÉCHEC : état du chat pour qui ne l''a pas rejoint';
+  end if;
+  if (select count(*) from public.list_channel_messages(v_chat, null, 100)) <> 20
+     or not (select can_delete from public.list_channel_messages(v_chat) l where l.id = current_setting('verif.msg_d')::uuid) then
+    raise exception 'ÉCHEC : lecture du chat sans l''avoir rejoint, ou droit de suppression admin';
+  end if;
+  perform public.join_channel_chat(v_chat);
+end $$;
+
+-- Un nouveau message de D, écrit plus tard : B a une pastille et un message non lu.
+reset role;
+insert into public.channel_messages (channel_id, group_id, author_id, body, created_at)
+values (current_setting('verif.chat')::uuid, current_setting('verif.group')::uuid,
+  'aaaaaaaa-0000-4000-8000-000000000004', 'Plus tard', now() + interval '1 minute');
+discard plans;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$
+declare v_chat uuid := current_setting('verif.chat')::uuid; v_group uuid := current_setting('verif.group')::uuid; v_row record;
+begin
+  select * into v_row from public.list_channel_status(v_group) s where s.channel_id = v_chat;
+  if not v_row.joined or not v_row.has_new or v_row.unread_messages <> 1 then
+    raise exception 'ÉCHEC : pastille et message non lu après un nouveau message';
+  end if;
+  perform public.set_channel_chat_muted(v_chat, true);
+  select * into v_row from public.list_channel_status(v_group) s where s.channel_id = v_chat;
+  if v_row.has_new or not v_row.muted then raise exception 'ÉCHEC : couper les pastilles'; end if;
+  perform public.set_channel_chat_muted(v_chat, false);
+  -- mark_channel_seen pose « maintenant » : le message daté d'une minute plus tard reste neuf.
+end $$;
+
+-- C (hors de la classe) : rien, et pas d'accès au canal temps réel du chat.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+set local realtime.topic = 'chat:00000000-0000-0000-0000-000000000000';
+do $$
+declare v_chat uuid := current_setting('verif.chat')::uuid;
+begin
+  if exists (select 1 from public.list_channel_messages(v_chat)) then
+    raise exception 'ÉCHEC : un non-membre lit le chat';
+  end if;
+  begin
+    perform public.join_channel_chat(v_chat);
+    raise exception 'ÉCHEC : un non-membre rejoint le chat';
+  exception when no_data_found then null;
+  end;
+  begin
+    perform public.send_channel_message(v_chat, 'Intrus');
+    raise exception 'ÉCHEC : un non-membre écrit dans le chat';
+  exception when no_data_found then null;
+  end;
+  perform set_config('realtime.topic', 'chat:' || v_chat::text, true);
+  if exists (select 1 from realtime.messages) then
+    raise exception 'ÉCHEC : un non-membre reçoit le canal temps réel du chat';
+  end if;
+end $$;
+
+-- D : reçoit le canal temps réel du chat ; quitte le chat.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated"}';
+do $$
+declare v_chat uuid := current_setting('verif.chat')::uuid; v_other uuid;
+begin
+  perform set_config('realtime.topic', 'chat:' || v_chat::text, true);
+  if not exists (select 1 from realtime.messages) then
+    raise exception 'ÉCHEC : la base n''annonce pas les messages sur le canal du chat';
+  end if;
+  perform public.leave_channel_chat(v_chat);
+  if exists (select 1 from public.list_channel_status(current_setting('verif.group')::uuid) s where s.channel_id = v_chat and s.joined) then
+    raise exception 'ÉCHEC : quitter le chat';
+  end if;
+end $$;
+
+-- B (admin) supprime un message de D.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$ begin
+  perform public.delete_channel_message(current_setting('verif.msg_d')::uuid);
+  if exists (select 1 from public.list_channel_messages(current_setting('verif.chat')::uuid, null, 100) l
+             where l.id = current_setting('verif.msg_d')::uuid) then
+    raise exception 'ÉCHEC : suppression d''un message par un admin';
+  end if;
+end $$;
+
 reset role;
 select 'TOUTES LES VÉRIFICATIONS PASSENT' as resultat;
 rollback;

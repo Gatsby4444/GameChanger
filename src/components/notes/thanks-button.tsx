@@ -4,6 +4,7 @@ import { useOptimistic, useTransition } from "react";
 import { toggleThanksAction } from "@/app/actions/notes";
 import { IconHeart } from "@/components/icons";
 import { cx } from "@/components/ui";
+import { settle } from "@/lib/settle";
 
 export function ThanksButton({
   noteId,
@@ -30,7 +31,7 @@ export function ThanksButton({
       onClick={() =>
         startTransition(async () => {
           setOptimistic(!state.thanked);
-          await toggleThanksAction(noteId);
+          await settle(toggleThanksAction(noteId));
         })
       }
       className={cx(

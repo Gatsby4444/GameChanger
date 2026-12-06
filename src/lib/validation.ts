@@ -19,3 +19,9 @@ export const FocusVisibilityInput = z.enum(Constants.public.Enums.focus_visibili
 
 /** Rôle dans une classe (même principe : la liste vient de la base). */
 export const MemberRoleInput = z.enum(Constants.public.Enums.member_role);
+
+/** Groupe d'une matière : une lettre de A à Z, ou aucun (la base tient la même règle). */
+export const SectionInput = z
+  .string()
+  .regex(/^[A-Z]$/)
+  .nullable();

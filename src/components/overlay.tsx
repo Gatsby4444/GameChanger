@@ -101,6 +101,21 @@ function keyboardSnapshot(): boolean {
   return viewport ? window.innerHeight - viewport.height > KEYBOARD_MIN_PX : false;
 }
 
+/**
+ * Hauteur (px) de l'écran cachée par le clavier, mesurée depuis le bas de la
+ * fenêtre (0 quand il est fermé) : pour coller une zone d'écriture au clavier
+ * hors d'un écran plein (chat d'une matière).
+ */
+function keyboardInsetSnapshot(): number {
+  const viewport = window.visualViewport;
+  if (!viewport || window.innerHeight - viewport.height <= KEYBOARD_MIN_PX) return 0;
+  return Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
+}
+
+export function useKeyboardInset(): number {
+  return useSyncExternalStore(subscribeViewport, keyboardInsetSnapshot, () => 0);
+}
+
 /** Vrai quand le clavier du téléphone est ouvert (iPhone et Android). */
 export function useKeyboardOpen(): boolean {
   return useSyncExternalStore(subscribeViewport, keyboardSnapshot, () => false);

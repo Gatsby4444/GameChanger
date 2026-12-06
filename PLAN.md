@@ -229,7 +229,7 @@ Focus, Groupes et Profil restent trois pages (barre du bas).
 
 ---
 
-# PLAN — Commentaires, Activité, Cours / Chat (validé par Jay le 2026-12-06, maquette approuvée : « fais le chantier de A à Z »)
+# PLAN — Commentaires, Activité, Cours / Chat (validé par Jay le 2026-12-06, maquette approuvée : « fais le chantier de A à Z ») — ✅ A et B en ligne le 2026-12-06
 
 Maquette : https://claude.ai/artifact/7wzijAMRXUN7iYS3DaoooQ (5 écrans).
 

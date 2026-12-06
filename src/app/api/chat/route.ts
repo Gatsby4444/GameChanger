@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: session } = await supabase
     .from("sessions")
-    .select("id, title, session_date, channel:channels(name)")
+    .select("id, title, session_date, channel:channels(name:display_name)")
     .eq("id", sessionId)
     .maybeSingle();
   if (!session) return errorResponse("not_found", 404);

@@ -5,6 +5,7 @@ import { setHandleAction } from "@/app/actions/friends";
 import { friendLinkPath } from "@/lib/rules/handle";
 import { Button, Notice, cx, inputClass } from "@/components/ui";
 import { IconShare } from "@/components/icons";
+import { settle } from "@/lib/settle";
 
 /** Identifiant @ : le modifier, et partager son lien pour être ajouté en ami. */
 export function HandleForm({ handle }: { handle: string | null }) {
@@ -30,7 +31,7 @@ export function HandleForm({ handle }: { handle: string | null }) {
       onSubmit={(event) => {
         event.preventDefault();
         startTransition(async () => {
-          const result = await setHandleAction(value);
+          const result = await settle(setHandleAction(value));
           if (!result.ok) {
             setMessage({ tone: "error", text: result.message });
             return;

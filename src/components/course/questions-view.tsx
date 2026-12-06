@@ -35,6 +35,7 @@ import {
   IconPlusSquare,
   IconSearch,
 } from "@/components/icons";
+import { settle } from "@/lib/settle";
 
 // Questions à l'IA sur une séance, rangées en « modules » (un fil par question).
 // Sur téléphone : un écran plein, à la manière d'une app de discussion (une ligne
@@ -170,7 +171,7 @@ function QuestionsView({
   }, [draft, writingNew, sessionId]);
 
   const refreshList = useCallback(async () => {
-    const result = await searchThreadsAction(sessionId, "");
+    const result = await settle(searchThreadsAction(sessionId, ""));
     if (result.ok) setThreads(result.data);
   }, [sessionId]);
 
@@ -181,7 +182,7 @@ function QuestionsView({
     setThread(threads.find((item) => item.id === id) ?? null);
     setMessages([]);
     setLoadingThread(true);
-    const result = await openThreadAction(sessionId, id);
+    const result = await settle(openThreadAction(sessionId, id));
     setLoadingThread(false);
     if (!result.ok) {
       setError(result.message);
@@ -246,7 +247,7 @@ function QuestionsView({
     }
     setQuestionsLeft((left) => Math.max(0, left - 1));
     // Relit le module (titre, compteurs) sans effacer la réponse affichée.
-    const reloaded = await openThreadAction(sessionId, result.threadId);
+    const reloaded = await settle(openThreadAction(sessionId, result.threadId));
     if (reloaded.ok) {
       setThread(reloaded.data.thread);
       setMessages(reloaded.data.messages);
@@ -268,7 +269,7 @@ function QuestionsView({
       setError(result.message);
       return;
     }
-    const reloaded = await openThreadAction(sessionId, thread.id);
+    const reloaded = await settle(openThreadAction(sessionId, thread.id));
     setBusy(null);
     if (reloaded.ok) setThread(reloaded.data.thread);
     void refreshList();
@@ -278,7 +279,7 @@ function QuestionsView({
     if (busy || !thread) return;
     setBusy("fork");
     setError(null);
-    const result = await forkThreadAction(thread.id);
+    const result = await settle(forkThreadAction(thread.id));
     setBusy(null);
     if (!result.ok) {
       setError(result.message);

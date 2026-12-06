@@ -27,6 +27,9 @@ create schema realtime;
 create table realtime.messages (id bigserial primary key, topic text, extension text);
 alter table realtime.messages enable row level security;
 create function realtime.topic() returns text language sql stable as $$ select current_setting('realtime.topic', true) $$;
+-- Envoi par la base sur un canal (Broadcast) : enregistré dans realtime.messages, comme chez Supabase.
+create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void
+  language sql as $$ insert into realtime.messages (topic, extension) values (topic, 'broadcast') $$;
 grant usage on schema auth, storage, realtime, extensions to anon, authenticated, service_role;
 grant select, insert, update, delete on storage.objects, realtime.messages to authenticated, service_role;
 grant execute on function auth.uid(), realtime.topic() to public;

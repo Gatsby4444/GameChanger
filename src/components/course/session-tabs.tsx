@@ -7,7 +7,7 @@ import { useOpenQuestions } from "./questions-view";
 type TabKey = "course" | "notes";
 
 /**
- * Mobile : onglets Cours IA · Fiches, et « Questions » qui ouvre l'écran plein
+ * Mobile : onglets Cours IA · Fiches, et « Questions IA » qui ouvre l'écran plein
  * des questions (par-dessus la séance, sans changer de page).
  * Desktop (≥ 1024 px) : cours et fiches au centre, questions dans le panneau de droite.
  */
@@ -55,7 +55,7 @@ export function SessionTabs({
           </button>
         ))}
         <button type="button" onClick={() => openQuestions()} className={tabClass(false)}>
-          Questions{questionsCount > 0 ? ` (${questionsCount})` : ""}
+          Questions IA{questionsCount > 0 ? ` (${questionsCount})` : ""}
         </button>
       </div>
       <div className="flex min-w-0 flex-col gap-8">

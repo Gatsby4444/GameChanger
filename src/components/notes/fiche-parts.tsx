@@ -13,6 +13,7 @@ import { Avatar, Badge, Button, Notice, Spinner, cx } from "@/components/ui";
 import { IconChevronRight, IconDownload, IconFile, IconMore } from "@/components/icons";
 import { ThanksButton } from "./thanks-button";
 import type { ViewerImage } from "./photo-viewer";
+import { settle } from "@/lib/settle";
 
 // Les morceaux d'une fiche, communs au salon (fil des fiches) et à la page d'une
 // fiche (avec ses commentaires) : en-tête, titre et état, éventail de photos,
@@ -381,7 +382,7 @@ export function FicheMenu({ fiche }: { fiche: Fiche }) {
                 pending={pending}
                 onClick={() =>
                   startTransition(async () => {
-                    const result = await deleteNoteAction(fiche.id);
+                    const result = await settle(deleteNoteAction(fiche.id));
                     if (result.ok) {
                       close();
                       router.refresh();
@@ -400,7 +401,7 @@ export function FicheMenu({ fiche }: { fiche: Fiche }) {
               <MenuItem
                 onSelect={() =>
                   startTransition(async () => {
-                    const result = await retryTranscriptionAction(fiche.id);
+                    const result = await settle(retryTranscriptionAction(fiche.id));
                     setMessage(result.ok ? "Nouvelle lecture lancée." : result.message);
                     close();
                     router.refresh();
