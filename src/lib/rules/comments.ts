@@ -18,6 +18,8 @@ export type CommentData = {
   canDelete: boolean;
   replyToName: string | null;
   replyToAnonymous: boolean;
+  /** J'ai dit « Ça m'a aidé » (visible seulement par moi). */
+  helpedMe: boolean;
 };
 
 /** Un fil : un commentaire de tête et ses réponses (un seul niveau, comme Instagram). */
@@ -71,8 +73,13 @@ export function activitySentence(
   actor: { name: string | null; anonymous: boolean },
 ): { actor: string; action: string } {
   const who = actor.anonymous ? "L'auteur anonyme de la fiche" : (actor.name ?? "Un élève");
-  return {
-    actor: who,
-    action: kind === "note_comment" ? "a commenté ta fiche" : "a répondu à ton commentaire",
-  };
+  switch (kind) {
+    case "note_comment":
+      return { actor: who, action: "a commenté ta fiche" };
+    case "comment_reply":
+      return { actor: who, action: "a répondu à ton commentaire" };
+    case "comment_helpful":
+      // Pas de chiffre : au-delà des plafonds du jour, la base ne donne pas d'XP.
+      return { actor: who, action: "a trouvé ta réponse utile" };
+  }
 }

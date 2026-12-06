@@ -342,3 +342,12 @@ section « Ce projet ».
 - **Symptôme** : une migration ou un SQL de test cassé (« syntax error at or near "$" ») après une modification par script Node.
 - **Cause** : dans la chaîne de remplacement de `String.replace`, `$$` signifie « un `$` ». Les corps de fonctions SQL (`$$ … $$`) sont abîmés.
 - **À faire** : `s.split(a).join(b)` pour un remplacement littéral, ou une fonction de remplacement `s.replace(a, () => b)` (2026-12-06).
+
+### P13. Une valeur de l'appareil lue « trop tôt » écrase ce qui était retenu
+- **Symptôme** : la fête du passage de niveau ne s'affichait jamais ; le niveau retenu sur l'appareil était remplacé par le niveau actuel au chargement.
+- **Cause** : `useSyncExternalStore` renvoie la valeur du **serveur** (ici `null`) pendant le premier affichage ; un effet qui décide « appareil neuf, j'enregistre » à partir de cette valeur s'exécute avant que la vraie valeur (stockage local) soit lue.
+- **À faire** : dans l'effet, relire la source elle-même (`localStorage.getItem`) au lieu de la valeur du hook (2026-12-06).
+
+### P14. Une valeur ajoutée à un type énuméré, utilisée dans la même migration
+- **Symptôme** : `unsafe use of new value` en appliquant une migration qui ajoute une valeur à un `enum` puis s'en sert (contrainte, insertion).
+- **À faire** : deux migrations : l'une ajoute les valeurs (`alter type … add value`), la suivante s'en sert (2026-12-06, `20261206090000` / `20261206090100`).

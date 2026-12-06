@@ -191,3 +191,137 @@ textarea {
   color: var(--color-muted);
   text-decoration: line-through;
 }
+
+/* ------------------------------------------------------------------ Flows (gamification) */
+@keyframes flows-flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-2deg);
+  }
+  50% {
+    transform: scale(1.07) rotate(2deg);
+  }
+}
+.flows-flicker {
+  animation: flows-flicker 1.6s ease-in-out infinite;
+}
+@keyframes flows-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.flows-spin {
+  animation: flows-spin 6s linear infinite;
+}
+@keyframes flows-shine {
+  from {
+    background-position: -220px 0;
+  }
+  to {
+    background-position: 420px 0;
+  }
+}
+.flows-shine {
+  background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  background-size: 200px 100%;
+  background-repeat: no-repeat;
+  animation: flows-shine 2.4s linear infinite;
+}
+/* Mot plié : il se balance en attendant qu'on le touche. */
+@keyframes flows-sway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}
+.flows-sway {
+  animation: flows-sway 2.2s ease-in-out infinite;
+}
+@keyframes flows-pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.flows-pop {
+  animation: flows-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes flows-rise {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.flows-rise {
+  animation: flows-rise 0.45s ease-out both;
+}
+@keyframes flows-burst {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes flows-fall {
+  0% {
+    transform: translateY(-40px) rotate(0);
+  }
+  100% {
+    transform: translateY(105vh) rotate(540deg);
+  }
+}
+@keyframes flows-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@keyframes flows-xp {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(-6px) scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-46px) scale(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flows-flicker,
+  .flows-spin,
+  .flows-shine,
+  .flows-sway,
+  .flows-pop,
+  .flows-rise,
+  .flows-motion,
+  .flows-motion * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

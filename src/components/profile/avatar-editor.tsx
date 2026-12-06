@@ -10,6 +10,7 @@ import { AVATAR, AVATAR_BUCKET } from "@/config/app";
 import { Avatar, Button, Notice } from "@/components/ui";
 import { IconCamera } from "@/components/icons";
 import { AvatarCropper } from "./avatar-cropper";
+import { FrameRing } from "@/components/flows/item-art";
 import { settle } from "@/lib/settle";
 
 /**
@@ -29,10 +30,13 @@ export function AvatarEditor({
   userId,
   name,
   avatarUrl,
+  frame = null,
 }: {
   userId: string;
   name: string;
   avatarUrl: string | null;
+  /** Cadre porté (Flows). */
+  frame?: string | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
@@ -93,7 +97,9 @@ export function AvatarEditor({
   const shown = preview ?? avatarUrl;
   return (
     <div className="flex items-center gap-4">
-      <Avatar name={name} src={shown} size={72} />
+      <FrameRing item={frame} size={72}>
+        <Avatar name={name} src={shown} size={72} />
+      </FrameRing>
       <div className="flex flex-col items-start gap-1">
         <label className="border-line hover:bg-surface inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-4 text-[15px] font-medium">
           <IconCamera size={18} />

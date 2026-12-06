@@ -30,12 +30,18 @@ export const UPLOAD = {
 export const AVATAR_BUCKET = "avatars";
 export const AVATAR = { side: 256, maxMb: 0.12 } as const;
 
-/** Barème annoncé dans l'interface. La source de vérité est en base (déclencheurs). */
-export const POINTS_COPY = {
+/**
+ * Barème de l'XP annoncé dans l'interface. La source de vérité est en base
+ * (déclencheurs et fonctions des Flows) : ces chiffres ne servent qu'à l'affichage.
+ */
+export const XP_COPY = {
   noteReady: 15,
   thanksReceived: 2,
   focusPer5Min: 1,
   focusDailyCap: 60,
+  helpfulReceived: 5,
+  dailyQuest: 10,
+  classQuest: 25,
 } as const;
 
 export const AI = {

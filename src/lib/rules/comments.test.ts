@@ -27,6 +27,7 @@ function comment(
     canDelete: false,
     replyToName: null,
     replyToAnonymous: false,
+    helpedMe: false,
     ...extra,
   };
 }
@@ -89,5 +90,13 @@ describe("libellés des commentaires", () => {
     expect(activitySentence("comment_reply", { name: null, anonymous: true }).actor).toBe(
       "L'auteur anonyme de la fiche",
     );
+  });
+});
+
+describe("Activité : « ça m'a aidé »", () => {
+  it("ne promet pas d'XP (la base peut ne rien donner au-delà des plafonds)", () => {
+    const sentence = activitySentence("comment_helpful", { name: "Inès", anonymous: false });
+    expect(sentence.action).toBe("a trouvé ta réponse utile");
+    expect(sentence.action).not.toMatch(/XP/);
   });
 });

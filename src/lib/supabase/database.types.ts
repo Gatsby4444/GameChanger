@@ -502,6 +502,83 @@ export type Database = {
           },
         ];
       };
+      class_quest_claims: {
+        Row: {
+          created_at: string;
+          group_id: string;
+          id: string;
+          user_id: string;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          group_id: string;
+          id?: string;
+          user_id: string;
+          week_start: string;
+        };
+        Update: {
+          created_at?: string;
+          group_id?: string;
+          id?: string;
+          user_id?: string;
+          week_start?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "class_quest_claims_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_quest_claims_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      comment_helpful: {
+        Row: {
+          comment_id: string;
+          created_at: string;
+          id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment_id: string;
+          created_at?: string;
+          id?: string;
+          user_id: string;
+        };
+        Update: {
+          comment_id?: string;
+          created_at?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "comment_helpful_comment_id_fkey";
+            columns: ["comment_id"];
+            isOneToOne: false;
+            referencedRelation: "note_comments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comment_helpful_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       course_generation_state: {
         Row: {
           last_error: string | null;
@@ -560,6 +637,30 @@ export type Database = {
             foreignKeyName: "establishments_created_by_fkey";
             columns: ["created_by"];
             isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      flow_state: {
+        Row: {
+          freezes: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          freezes?: number;
+          user_id: string;
+        };
+        Update: {
+          freezes?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "flow_state_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -995,40 +1096,56 @@ export type Database = {
       };
       points_ledger: {
         Row: {
+          class_quest_claim_id: string | null;
           created_at: string;
           focus_session_id: string | null;
-          group_id: string;
+          group_id: string | null;
+          helpful_id: string | null;
           id: number;
           note_id: string | null;
           points: number;
+          quest_claim_id: string | null;
           reason: Database["public"]["Enums"]["points_reason"];
           thanks_id: string | null;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          class_quest_claim_id?: string | null;
           created_at?: string;
           focus_session_id?: string | null;
-          group_id: string;
+          group_id?: string | null;
+          helpful_id?: string | null;
           id?: never;
           note_id?: string | null;
           points: number;
+          quest_claim_id?: string | null;
           reason: Database["public"]["Enums"]["points_reason"];
           thanks_id?: string | null;
           user_id: string;
         };
         Update: {
+          class_quest_claim_id?: string | null;
           created_at?: string;
           focus_session_id?: string | null;
-          group_id?: string;
+          group_id?: string | null;
+          helpful_id?: string | null;
           id?: never;
           note_id?: string | null;
           points?: number;
+          quest_claim_id?: string | null;
           reason?: Database["public"]["Enums"]["points_reason"];
           thanks_id?: string | null;
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "points_ledger_class_quest_claim_id_fkey";
+            columns: ["class_quest_claim_id"];
+            isOneToOne: false;
+            referencedRelation: "class_quest_claims";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "points_ledger_focus_session_id_fkey";
             columns: ["focus_session_id"];
@@ -1044,10 +1161,24 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "points_ledger_helpful_id_fkey";
+            columns: ["helpful_id"];
+            isOneToOne: false;
+            referencedRelation: "comment_helpful";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "points_ledger_note_id_fkey";
             columns: ["note_id"];
             isOneToOne: false;
             referencedRelation: "notes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "points_ledger_quest_claim_id_fkey";
+            columns: ["quest_claim_id"];
+            isOneToOne: false;
+            referencedRelation: "quest_claims";
             referencedColumns: ["id"];
           },
           {
@@ -1071,7 +1202,9 @@ export type Database = {
           avatar_url: string | null;
           created_at: string;
           first_name: string | null;
+          flame_item: string | null;
           focus_visibility: Database["public"]["Enums"]["focus_visibility"];
+          frame_item: string | null;
           handle: string | null;
           id: string;
         };
@@ -1080,7 +1213,9 @@ export type Database = {
           avatar_url?: string | null;
           created_at?: string;
           first_name?: string | null;
+          flame_item?: string | null;
           focus_visibility?: Database["public"]["Enums"]["focus_visibility"];
+          frame_item?: string | null;
           handle?: string | null;
           id: string;
         };
@@ -1088,9 +1223,93 @@ export type Database = {
           avatar_url?: string | null;
           created_at?: string;
           first_name?: string | null;
+          flame_item?: string | null;
           focus_visibility?: Database["public"]["Enums"]["focus_visibility"];
+          frame_item?: string | null;
           handle?: string | null;
           id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profiles_flame_item_fkey";
+            columns: ["flame_item"];
+            isOneToOne: false;
+            referencedRelation: "reward_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "profiles_frame_item_fkey";
+            columns: ["frame_item"];
+            isOneToOne: false;
+            referencedRelation: "reward_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      quest_claims: {
+        Row: {
+          created_at: string;
+          day: string;
+          id: string;
+          quest_key: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day: string;
+          id?: string;
+          quest_key: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          id?: string;
+          quest_key?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quest_claims_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reward_items: {
+        Row: {
+          class_level: number | null;
+          id: string;
+          in_fold: boolean;
+          kind: Database["public"]["Enums"]["reward_kind"];
+          name: string;
+          personal_level: number | null;
+          position: number;
+          rarity: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          class_level?: number | null;
+          id: string;
+          in_fold?: boolean;
+          kind: Database["public"]["Enums"]["reward_kind"];
+          name: string;
+          personal_level?: number | null;
+          position?: number;
+          rarity?: string;
+        };
+        Update: {
+          class_level?: number | null;
+          id?: string;
+          in_fold?: boolean;
+          kind?: Database["public"]["Enums"]["reward_kind"];
+          name?: string;
+          personal_level?: number | null;
+          position?: number;
+          rarity?: string;
         };
         Relationships: [];
       };
@@ -1147,6 +1366,30 @@ export type Database = {
           },
         ];
       };
+      streak_freeze_days: {
+        Row: {
+          day: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          user_id: string;
+        };
+        Update: {
+          day?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "streak_freeze_days_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       user_blocks: {
         Row: {
           blocked_id: string;
@@ -1181,6 +1424,43 @@ export type Database = {
           },
         ];
       };
+      user_items: {
+        Row: {
+          item_id: string;
+          obtained_at: string;
+          source: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          item_id: string;
+          obtained_at?: string;
+          source: string;
+          user_id: string;
+        };
+        Update: {
+          item_id?: string;
+          obtained_at?: string;
+          source?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_items_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "reward_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "user_items_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1192,11 +1472,75 @@ export type Database = {
       };
       ai_questions_left: { Args: { p_daily_limit: number }; Returns: number };
       block_user: { Args: { p_user_id: string }; Returns: undefined };
+      claim_class_quest: {
+        Args: { p_group_id: string };
+        Returns: {
+          item_id: string;
+          kind: string;
+          level_after: number;
+          level_before: number;
+          xp_gained: number;
+        }[];
+      };
       claim_course_generation: {
         Args: { p_force?: boolean; p_session_id: string };
         Returns: boolean;
       };
+      claim_daily_quest: {
+        Args: { p_key: string };
+        Returns: {
+          item_id: string;
+          kind: string;
+          level_after: number;
+          level_before: number;
+          xp_gained: number;
+        }[];
+      };
       claim_transcription: { Args: { p_note_id: string }; Returns: boolean };
+      class_decor: {
+        Args: { p_group_id: string };
+        Returns: {
+          banner: string;
+          level: number;
+          texture: string;
+          theme: string;
+        }[];
+      };
+      class_progress: {
+        Args: { p_group_id: string };
+        Returns: {
+          level: number;
+          level_next: number;
+          level_start: number;
+          members: number;
+          quest_claimed: boolean;
+          quest_progress: number;
+          quest_target: number;
+          xp: number;
+        }[];
+      };
+      class_rewards: {
+        Args: { p_group_id: string };
+        Returns: {
+          class_level: number;
+          item_id: string;
+          kind: Database["public"]["Enums"]["reward_kind"];
+          name: string;
+          rarity: string;
+          unlocked: boolean;
+        }[];
+      };
+      class_streaks: {
+        Args: { p_group_id: string };
+        Returns: {
+          avatar_url: string;
+          first_name: string;
+          flame_item: string;
+          frame_item: string;
+          streak: number;
+          user_id: string;
+        }[];
+      };
       consume_ai_question: {
         Args: {
           p_anonymous: boolean;
@@ -1239,6 +1583,13 @@ export type Database = {
       };
       delete_note_comment: {
         Args: { p_comment_id: string };
+        Returns: undefined;
+      };
+      equip_item: {
+        Args: {
+          p_item_id?: string;
+          p_kind: Database["public"]["Enums"]["reward_kind"];
+        };
         Returns: undefined;
       };
       find_profile_by_handle: {
@@ -1416,6 +1767,7 @@ export type Database = {
           body: string;
           can_delete: boolean;
           created_at: string;
+          helped_me: boolean;
           id: string;
           is_mine: boolean;
           is_note_author: boolean;
@@ -1463,11 +1815,76 @@ export type Database = {
         Args: { p_channel_id: string; p_chat: boolean };
         Returns: undefined;
       };
+      mark_comment_helpful: {
+        Args: { p_comment_id: string };
+        Returns: undefined;
+      };
       merge_sessions: {
         Args: { p_source: string; p_target: string };
         Returns: undefined;
       };
+      my_badges: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          badge_key: string;
+          progress: number;
+          target: number;
+        }[];
+      };
+      my_daily_quests: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          claimed: boolean;
+          progress: number;
+          quest_key: string;
+          target: number;
+        }[];
+      };
+      my_duo_streaks: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_url: string;
+          first_name: string;
+          streak: number;
+          user_id: string;
+        }[];
+      };
+      my_items: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          class_level: number;
+          item_id: string;
+          kind: Database["public"]["Enums"]["reward_kind"];
+          name: string;
+          owned: boolean;
+          personal_level: number;
+          rarity: string;
+          source: string;
+        }[];
+      };
       my_points_total: { Args: Record<PropertyKey, never>; Returns: number };
+      my_progress: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          best_streak: number;
+          flame_item: string;
+          frame_item: string;
+          freezes: number;
+          level: number;
+          level_next: number;
+          level_start: number;
+          streak: number;
+          today_active: boolean;
+          xp: number;
+        }[];
+      };
+      my_week: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          day: string;
+          state: string;
+        }[];
+      };
       regenerate_invite: { Args: { p_group_id: string }; Returns: undefined };
       release_course_generation: {
         Args: { p_error?: string; p_session_id: string };
@@ -1545,14 +1962,17 @@ export type Database = {
       };
     };
     Enums: {
-      activity_kind: "note_comment" | "comment_reply";
+      activity_kind: "note_comment" | "comment_reply" | "comment_helpful";
       ai_role: "user" | "assistant";
       ai_usage_kind: "session_suggestion" | "text_reformat";
       focus_visibility: "class" | "groups" | "nobody" | "contacts";
       member_role: "admin" | "member";
       note_content_kind: "cours" | "exercice" | "brouillon" | "autre";
       note_source: "photo" | "pdf" | "text";
-      points_reason: "note_ready" | "thanks_received" | "focus";
+      points_reason:
+        "note_ready" | "thanks_received" | "focus" | "helpful_received" | "quest" | "class_quest";
+      reward_kind:
+        "frame" | "flame" | "emoji" | "banner" | "texture" | "theme" | "emoji_pack" | "class_badge";
       transcription_status: "pending" | "ready" | "unreadable" | "failed";
     };
     CompositeTypes: {
@@ -1678,14 +2098,31 @@ export const Constants = {
   },
   public: {
     Enums: {
-      activity_kind: ["note_comment", "comment_reply"],
+      activity_kind: ["note_comment", "comment_reply", "comment_helpful"],
       ai_role: ["user", "assistant"],
       ai_usage_kind: ["session_suggestion", "text_reformat"],
       focus_visibility: ["class", "groups", "nobody", "contacts"],
       member_role: ["admin", "member"],
       note_content_kind: ["cours", "exercice", "brouillon", "autre"],
       note_source: ["photo", "pdf", "text"],
-      points_reason: ["note_ready", "thanks_received", "focus"],
+      points_reason: [
+        "note_ready",
+        "thanks_received",
+        "focus",
+        "helpful_received",
+        "quest",
+        "class_quest",
+      ],
+      reward_kind: [
+        "frame",
+        "flame",
+        "emoji",
+        "banner",
+        "texture",
+        "theme",
+        "emoji_pack",
+        "class_badge",
+      ],
       transcription_status: ["pending", "ready", "unreadable", "failed"],
     },
   },

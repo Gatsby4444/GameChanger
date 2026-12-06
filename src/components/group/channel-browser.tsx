@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { SessionWithNotes } from "@/lib/data/notes";
 import type { ChannelStatus } from "@/lib/data/chat";
+import type { ClassDecor } from "@/lib/data/flows";
+import { classDecorStyle } from "@/components/flows/item-art";
 import { markChannelSeenAction } from "@/app/actions/chat";
 import { ChannelChat } from "./channel-chat";
 import { FicheFeed } from "@/components/notes/fiche-feed";
@@ -58,6 +60,7 @@ export function ChannelBrowser({
   channels,
   sessions,
   statuses,
+  decor,
   initialChannelId,
   today,
   now,
@@ -68,6 +71,8 @@ export function ChannelBrowser({
   sessions: SessionWithNotes[];
   /** Chat rejoint, pastilles coupées, nouveautés : par matière (fourni par le serveur). */
   statuses: ChannelStatus[];
+  /** Décor et niveau de la classe (Flows) : bannière en haut de la page. */
+  decor: ClassDecor;
   initialChannelId: string;
   today: string;
   /** Instant de référence pour « il y a 2 h » (fourni par le serveur). */
@@ -155,8 +160,17 @@ export function ChannelBrowser({
 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <Link href="/groupes" className="text-muted text-[13px] lg:hidden">
-            {groupName}
+          {/* La classe : sa bannière débloquée et son niveau ; ouvre ses Flows. */}
+          <Link
+            href={`/g/${groupId}/flows`}
+            className="mb-1.5 inline-flex min-h-9 max-w-full items-center gap-2 rounded-full py-1 pr-2 pl-3 text-[13px] font-semibold text-white"
+            style={classDecorStyle(decor)}
+          >
+            <span className="truncate">{groupName}</span>
+            <span className="shrink-0 rounded-full bg-white/25 px-2 py-0.5 text-[12px] font-bold">
+              Niv. {decor.level}
+            </span>
+            <IconChevronRight size={14} />
           </Link>
           <h1 className="text-[22px] leading-tight font-semibold tracking-tight break-words">
             # {channel.name}

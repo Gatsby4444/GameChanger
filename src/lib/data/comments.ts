@@ -34,6 +34,7 @@ export async function loadNoteComments(noteId: string): Promise<CommentData[] | 
     canDelete: row.can_delete,
     replyToName: row.reply_to_name,
     replyToAnonymous: row.reply_to_anonymous,
+    helpedMe: row.helped_me,
   }));
 }
 

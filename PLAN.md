@@ -270,3 +270,8 @@ Pas de photos ni de réponse citée dans le chat, pas de modification de message
 « vu », pas de notification téléphone (hors périmètre), pastilles calculées au chargement
 de la page (pas en direct), commentaires sans mise à jour en direct (rechargés à
 l'ouverture et après chaque envoi).
+
+# Flows — gamification (carte blanche de Jay, 2026-12-06) — ✅ en ligne
+
+Étude : `docs/etude-gamification.md`. Décisions : DECISIONS #59 à #65. Reste : images des
+emojis de Jay, réactions avec emojis, réglage du barème après usage.

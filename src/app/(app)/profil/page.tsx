@@ -7,11 +7,14 @@ import { AvatarEditor } from "@/components/profile/avatar-editor";
 import { HandleForm } from "@/components/profile/handle-form";
 import { signAvatar } from "@/lib/data/avatars";
 import { Badge, Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
-import { IconLogout, IconStar } from "@/components/icons";
+import { IconLogout } from "@/components/icons";
 import { requireReadyProfile } from "@/lib/data/gate";
-import { getMyPointsTotal } from "@/lib/data/profile";
 import { getTopContributors, listMyGroups } from "@/lib/data/groups";
-import { POINTS_COPY } from "@/config/app";
+import { XP_COPY } from "@/config/app";
+import { getMyFlows } from "@/lib/data/flows";
+import { daysLabel } from "@/lib/rules/flows";
+import { Collection } from "@/components/flows/collection";
+import { FlameArt } from "@/components/flows/item-art";
 
 export const metadata: Metadata = { title: "Profil" };
 
@@ -27,8 +30,8 @@ export default function ProfilePage() {
 
 async function Profile() {
   const profile = await requireReadyProfile("/profil");
-  const [points, groups, avatarUrl] = await Promise.all([
-    getMyPointsTotal(),
+  const [flows, groups, avatarUrl] = await Promise.all([
+    getMyFlows(),
     listMyGroups(),
     signAvatar(profile.avatarPath),
   ]);
@@ -43,12 +46,30 @@ async function Profile() {
   return (
     <div className="flex flex-col gap-6">
       <PageTitle title={profile.firstName ?? "Profil"} subtitle={profile.email ?? undefined} />
-      <AvatarEditor userId={profile.id} name={profile.firstName ?? "?"} avatarUrl={avatarUrl} />
+      <AvatarEditor
+        userId={profile.id}
+        name={profile.firstName ?? "?"}
+        avatarUrl={avatarUrl}
+        frame={flows.progress.frameItem}
+      />
 
       <Card className="flex flex-col gap-3 p-4">
-        <div className="flex items-center gap-2">
-          <IconStar className="text-accent" />
-          <p className="text-lg font-semibold">{points} points</p>
+        <div className="flex items-center gap-3">
+          <FlameArt
+            item={flows.progress.flameItem}
+            size={40}
+            animated
+            dim={!flows.progress.todayActive}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-lg font-bold">
+              Niveau {flows.progress.level} · {flows.progress.xp} XP
+            </p>
+            <p className="text-muted text-sm">
+              Série : {daysLabel(flows.progress.streak)} · meilleure :{" "}
+              {daysLabel(flows.progress.bestStreak)}
+            </p>
+          </div>
         </div>
         {topIn.length > 0 ? (
           <div className="flex flex-wrap gap-2">
@@ -59,16 +80,30 @@ async function Profile() {
             ))}
           </div>
         ) : null}
-        <ul className="text-muted flex flex-col gap-1 text-sm">
-          <li>Une fiche lisible publiée : +{POINTS_COPY.noteReady}</li>
-          <li>Un merci reçu : +{POINTS_COPY.thanksReceived}</li>
-          <li>
-            Focus : +{POINTS_COPY.focusPer5Min} par tranche de 5 min validées (au plus{" "}
-            {POINTS_COPY.focusDailyCap} par jour)
-          </li>
-          <li>Top contributeur : les 3 premiers de la classe sur 30 jours</li>
-        </ul>
+        <details className="text-sm">
+          <summary className="text-accent min-h-11 cursor-pointer py-2 font-semibold">
+            Comment gagner de l&apos;XP
+          </summary>
+          <ul className="text-muted flex flex-col gap-1">
+            <li>Une fiche lisible publiée : +{XP_COPY.noteReady}</li>
+            <li>Un merci reçu : +{XP_COPY.thanksReceived}</li>
+            <li>Une réponse qui a aidé : +{XP_COPY.helpfulReceived}</li>
+            <li>
+              Focus : +{XP_COPY.focusPer5Min} par tranche de 5 min validées (au plus{" "}
+              {XP_COPY.focusDailyCap} par jour)
+            </li>
+            <li>Une quête du jour : +{XP_COPY.dailyQuest} et un mot plié</li>
+            <li>La quête de la classe : +{XP_COPY.classQuest} et un mot plié</li>
+          </ul>
+        </details>
       </Card>
+
+      <Collection
+        badges={flows.badges}
+        items={flows.items}
+        frame={flows.progress.frameItem}
+        flame={flows.progress.flameItem}
+      />
 
       <InstallSection />
       <section className="flex flex-col gap-3">

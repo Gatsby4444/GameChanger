@@ -6,7 +6,7 @@ import imageCompression from "browser-image-compression";
 import { createNoteAction, createSessionAction } from "@/app/actions/notes";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { ERROR_MESSAGES } from "@/lib/errors";
-import { UPLOAD, POINTS_COPY, SUGGESTION } from "@/config/app";
+import { UPLOAD, XP_COPY, SUGGESTION } from "@/config/app";
 import {
   requestSessionSuggestion,
   type SuggestionInput,
@@ -616,7 +616,7 @@ function AddNoteScreen({
               <MenuSwitch
                 checked={anonymous}
                 onChange={setAnonymous}
-                hint="Ta classe ne verra pas ton prénom. Tu gardes les points."
+                hint="Ta classe ne verra pas ton prénom. Tu gardes l'XP."
               >
                 Publier en anonyme
               </MenuSwitch>
@@ -643,11 +643,10 @@ function AddNoteScreen({
               pending={progress !== null}
               onClick={() => void submit()}
             >
-              Publier ma fiche · +{POINTS_COPY.noteReady} pts
+              Publier ma fiche · +{XP_COPY.noteReady} XP
             </Button>
             <p className="text-subtle mt-2 text-center text-[13px]" role="status">
-              {progress ??
-                "L'IA lit ta fiche en arrière-plan. Les points arrivent quand elle est lisible."}
+              {progress ?? "L'IA lit ta fiche en arrière-plan. L'XP arrive quand elle est lisible."}
             </p>
           </>
         )}

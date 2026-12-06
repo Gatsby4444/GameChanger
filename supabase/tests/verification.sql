@@ -1009,6 +1009,232 @@ do $$ begin
   end if;
 end $$;
 
+-- ---------------------------------------------------------------- Flows (gamification)
+reset role;
+do $$ begin
+  -- Paliers : 100, 250, 450… ; ceux de la classe grandissent avec le nombre d'élèves (3 au moins).
+  if private.level_of(0) <> 1 or private.level_of(99) <> 1 or private.level_of(100) <> 2
+     or private.level_of(250) <> 3 or private.level_of(449) <> 3 then
+    raise exception 'ÉCHEC : niveaux personnels';
+  end if;
+  if private.class_threshold(1, 1) <> private.class_threshold(1, 3)
+     or private.class_threshold(1, 10) <> private.level_threshold(1) * 5 then
+    raise exception 'ÉCHEC : paliers de classe selon le nombre d''élèves';
+  end if;
+  if cardinality(private.daily_quest_keys(date '2026-03-02')) <> 3
+     or private.daily_quest_keys(date '2026-03-02') = private.daily_quest_keys(date '2026-03-03') then
+    raise exception 'ÉCHEC : rotation des quêtes du jour';
+  end if;
+end $$;
+
+-- Série de D sur des dates fixes : actif le 8 et le 9 janvier 2025, rien le 10.
+insert into public.focus_sessions (user_id, group_id, started_at, last_heartbeat_at, ended_at, validated_seconds)
+values
+  ('aaaaaaaa-0000-4000-8000-000000000004', current_setting('verif.group')::uuid,
+   '2025-01-08 10:00+01', '2025-01-08 10:20+01', '2025-01-08 10:20+01', 700),
+  ('aaaaaaaa-0000-4000-8000-000000000004', current_setting('verif.group')::uuid,
+   '2025-01-09 10:00+01', '2025-01-09 10:20+01', '2025-01-09 10:20+01', 650),
+  -- 5 min seulement le 11 : ne compte pas comme jour de travail.
+  ('aaaaaaaa-0000-4000-8000-000000000004', current_setting('verif.group')::uuid,
+   '2025-01-11 10:00+01', '2025-01-11 10:05+01', '2025-01-11 10:05+01', 300);
+insert into public.flow_state (user_id, freezes) values ('aaaaaaaa-0000-4000-8000-000000000004', 1)
+on conflict (user_id) do update set freezes = 1;
+do $$
+declare v_d uuid := 'aaaaaaaa-0000-4000-8000-000000000004';
+begin
+  if private.current_streak(v_d, date '2025-01-10') <> 2 then
+    raise exception 'ÉCHEC : série (aujourd''hui pas encore actif = série d''hier)';
+  end if;
+  if private.current_streak(v_d, date '2025-01-11') <> 0 then
+    raise exception 'ÉCHEC : série cassée par un jour manqué sans gel';
+  end if;
+  -- Le gel couvre le 10 (un jour manqué, un gel en réserve).
+  perform private.apply_streak_freezes(v_d, date '2025-01-11');
+  if private.current_streak(v_d, date '2025-01-11') <> 2
+     or (select freezes from public.flow_state where user_id = v_d) <> 0 then
+    raise exception 'ÉCHEC : gel de série appliqué';
+  end if;
+  -- Plus de gel : un nouveau trou casse la série.
+  perform private.apply_streak_freezes(v_d, date '2025-01-13');
+  if private.current_streak(v_d, date '2025-01-13') <> 0 then
+    raise exception 'ÉCHEC : série sans gel restant';
+  end if;
+  if private.best_streak(v_d, date '2025-01-13') <> 2 then
+    raise exception 'ÉCHEC : meilleure série';
+  end if;
+end $$;
+
+-- D a travaillé 50 min aujourd'hui : les quêtes de focus du jour sont faites.
+insert into public.focus_sessions (user_id, group_id, started_at, last_heartbeat_at, ended_at, validated_seconds)
+values ('aaaaaaaa-0000-4000-8000-000000000004', current_setting('verif.group')::uuid,
+  now() - interval '1 minute', now(), now(), 3000);
+-- Une matière à moi, des commentaires de B : pour « Ça m'a aidé ».
+discard plans;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$ begin
+  perform set_config('verif.h1', public.add_note_comment('cccccccc-0000-4000-8000-000000000001', 'Réponse 1')::text, true);
+  perform set_config('verif.h2', public.add_note_comment('cccccccc-0000-4000-8000-000000000001', 'Réponse 2')::text, true);
+  perform set_config('verif.h3', public.add_note_comment('cccccccc-0000-4000-8000-000000000001', 'Réponse 3')::text, true);
+  begin
+    perform public.mark_comment_helpful(current_setting('verif.h1')::uuid);
+    raise exception 'ÉCHEC : « ça m''a aidé » sur son propre commentaire';
+  exception when invalid_parameter_value then null;
+  end;
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated"}';
+do $$
+declare
+  v_key text;
+  v_row record;
+begin
+  -- Progression, niveau, semaine.
+  select * into v_row from public.my_progress();
+  if v_row.level < 1 or v_row.level_next <= v_row.level_start or not v_row.today_active then
+    raise exception 'ÉCHEC : ma progression (niveau, jour actif)';
+  end if;
+  if (select count(*) from public.my_week()) <> 7 then raise exception 'ÉCHEC : ma semaine'; end if;
+
+  -- Quête de focus du jour : faite, réclamée une seule fois ; une quête non faite est refusée.
+  select q.quest_key into v_key from public.my_daily_quests() q where q.quest_key like 'focus%';
+  select * into v_row from public.claim_daily_quest(v_key);
+  if v_row.kind not in ('item', 'freeze', 'xp') or v_row.xp_gained < 10 then
+    raise exception 'ÉCHEC : mot plié d''une quête';
+  end if;
+  if not (select q.claimed from public.my_daily_quests() q where q.quest_key = v_key) then
+    raise exception 'ÉCHEC : quête marquée réclamée';
+  end if;
+  begin
+    perform public.claim_daily_quest(v_key);
+    raise exception 'ÉCHEC : quête réclamée deux fois';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.claim_daily_quest('pas_une_quete');
+    raise exception 'ÉCHEC : quête inconnue';
+  exception when no_data_found then null;
+  end;
+  -- Une quête non faite (merci) ne se réclame pas.
+  if exists (select 1 from public.my_daily_quests() q where q.quest_key = 'thanks2' and q.progress < q.target) then
+    begin
+      perform public.claim_daily_quest('thanks2');
+      raise exception 'ÉCHEC : quête non faite réclamée';
+    exception when invalid_parameter_value then null;
+    end;
+  end if;
+
+  -- Porter un objet : refusé sans l'avoir ; écriture directe interdite.
+  begin
+    perform public.equip_item('frame', 'frame_or');
+    raise exception 'ÉCHEC : porter un cadre non obtenu';
+  exception when no_data_found then null;
+  end;
+  begin
+    update public.profiles set frame_item = 'frame_or' where id = (select auth.uid());
+    raise exception 'ÉCHEC : écrire son cadre sans passer par equip_item';
+  exception when insufficient_privilege then null;
+  end;
+  perform public.equip_item('flame', 'flame_classic');
+  if (select flame_item from public.my_progress()) <> 'flame_classic' then
+    raise exception 'ÉCHEC : porter la flamme classique';
+  end if;
+
+  -- « Ça m'a aidé » : 3 réponses de B, mais 2 au plus rapportent (même paire, même jour).
+  perform public.mark_comment_helpful(current_setting('verif.h1')::uuid);
+  perform public.mark_comment_helpful(current_setting('verif.h1')::uuid); -- deux fois : sans effet
+  perform public.mark_comment_helpful(current_setting('verif.h2')::uuid);
+  perform public.mark_comment_helpful(current_setting('verif.h3')::uuid);
+  if not (select l.helped_me from public.list_note_comments('cccccccc-0000-4000-8000-000000000001') l
+          where l.id = current_setting('verif.h1')::uuid) then
+    raise exception 'ÉCHEC : « ça m''a aidé » visible pour qui a appuyé';
+  end if;
+
+  -- Classe : progression, quête de la semaine.
+  select * into v_row from public.class_progress(current_setting('verif.group')::uuid);
+  if v_row.level < 1 or v_row.quest_target < 5 * 3600 then
+    raise exception 'ÉCHEC : progression de la classe';
+  end if;
+  -- (Les tests du focus plus haut ont peut-être déjà rempli la quête de la semaine.)
+  if v_row.quest_progress < v_row.quest_target then
+    begin
+      perform public.claim_class_quest(current_setting('verif.group')::uuid);
+      raise exception 'ÉCHEC : quête de classe non faite réclamée';
+    exception when invalid_parameter_value then null;
+    end;
+  end if;
+  if exists (select 1 from public.class_rewards(current_setting('verif.group')::uuid) r
+             where r.unlocked <> (r.class_level <= v_row.level))
+     or (select count(*) from public.class_rewards(current_setting('verif.group')::uuid)) = 0 then
+    raise exception 'ÉCHEC : récompenses de classe débloquées selon son niveau';
+  end if;
+end $$;
+
+-- B : XP de « ça m'a aidé » plafonnée, Activité reçue ; A ne voit pas qui a appuyé.
+reset role;
+do $$ begin
+  if (select count(*) from public.points_ledger
+      where user_id = 'aaaaaaaa-0000-4000-8000-000000000002' and reason = 'helpful_received') <> 2 then
+    raise exception 'ÉCHEC : plafond de « ça m''a aidé » entre deux élèves';
+  end if;
+  if (select count(*) from public.activity
+      where recipient_id = 'aaaaaaaa-0000-4000-8000-000000000002' and kind = 'comment_helpful') <> 3 then
+    raise exception 'ÉCHEC : Activité « ta réponse a aidé »';
+  end if;
+  if (select count(*) from public.points_ledger where reason = 'quest' and group_id is not null) > 0 then
+    raise exception 'ÉCHEC : une quête du jour rattachée à une classe';
+  end if;
+end $$;
+discard plans;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$ begin
+  if (select l.helped_me from public.list_note_comments('cccccccc-0000-4000-8000-000000000001') l
+      where l.id = current_setting('verif.h1')::uuid) then
+    raise exception 'ÉCHEC : « ça m''a aidé » de D visible par A';
+  end if;
+end $$;
+
+-- Quête de classe atteinte (focus ajouté en base) : réclamée une fois par élève.
+reset role;
+insert into public.focus_sessions (user_id, group_id, started_at, last_heartbeat_at, ended_at, validated_seconds)
+values ('aaaaaaaa-0000-4000-8000-000000000001', current_setting('verif.group')::uuid,
+  now() - interval '2 minutes', now(), now(), 40000);
+discard plans;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated"}';
+do $$
+declare v_row record;
+begin
+  select * into v_row from public.claim_class_quest(current_setting('verif.group')::uuid);
+  if v_row.xp_gained < 25 then raise exception 'ÉCHEC : récompense de la quête de classe'; end if;
+  begin
+    perform public.claim_class_quest(current_setting('verif.group')::uuid);
+    raise exception 'ÉCHEC : quête de classe réclamée deux fois';
+  exception when invalid_parameter_value then null;
+  end;
+end $$;
+
+-- C (hors de la classe) : rien de la classe.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000003","role":"authenticated"}';
+do $$ begin
+  if exists (select 1 from public.class_progress(current_setting('verif.group')::uuid))
+     or exists (select 1 from public.class_streaks(current_setting('verif.group')::uuid))
+     or exists (select 1 from public.class_rewards(current_setting('verif.group')::uuid)) then
+    raise exception 'ÉCHEC : un non-membre voit les Flows de la classe';
+  end if;
+  begin
+    perform public.claim_class_quest(current_setting('verif.group')::uuid);
+    raise exception 'ÉCHEC : un non-membre réclame la quête de classe';
+  exception when no_data_found then null;
+  end;
+  begin
+    perform public.mark_comment_helpful(current_setting('verif.h2')::uuid);
+    raise exception 'ÉCHEC : un non-membre « ça m''a aidé »';
+  exception when no_data_found then null;
+  end;
+end $$;
+
 reset role;
 select 'TOUTES LES VÉRIFICATIONS PASSENT' as resultat;
 rollback;

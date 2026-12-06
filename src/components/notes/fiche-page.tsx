@@ -12,11 +12,12 @@ import {
 } from "@/lib/rules/comments";
 import { formatRelative } from "@/lib/rules/time";
 import { settle } from "@/lib/settle";
+import { markHelpfulAction } from "@/app/actions/flows";
 import { COMMENTS } from "@/config/app";
 import { FullScreen, ScreenBar, iconButtonClass } from "@/components/overlay";
 import { useAutoGrow } from "@/components/use-auto-grow";
 import { Avatar, Button, Notice, Spinner, cx, inputClass } from "@/components/ui";
-import { IconArrowUp, IconChevronLeft, IconClose } from "@/components/icons";
+import { IconArrowUp, IconCheck, IconChevronLeft, IconClose } from "@/components/icons";
 import { FicheBody, FicheHeader } from "./fiche-parts";
 
 // Page d'une fiche (maquette validée par Jay) : la fiche en haut, telle qu'au
@@ -260,6 +261,48 @@ export function FichePage({
   );
 }
 
+/**
+ * « Ça m'a aidé » : visible seulement par moi ; l'auteur gagne de l'XP (plafonnée
+ * par la base) et l'apprend dans son Activité. Une fois dit, on ne le retire pas.
+ */
+function HelpfulButton({ comment }: { comment: CommentData }) {
+  const [helped, setHelped] = useState(comment.helpedMe);
+  const [pending, setPending] = useState(false);
+  const [popped, setPopped] = useState(false);
+  if (helped) {
+    return (
+      <span
+        className={cx(
+          "inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-[#0b6b35]",
+          popped && "flows-pop",
+        )}
+      >
+        <IconCheck size={15} />
+        Ça t&apos;a aidé
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={async () => {
+        setPending(true);
+        const result = await settle(markHelpfulAction(comment.id));
+        setPending(false);
+        if (result.ok) {
+          setHelped(true);
+          setPopped(true);
+        }
+      }}
+      className="text-muted inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold"
+    >
+      {pending ? <Spinner /> : null}
+      Ça m&apos;a aidé
+    </button>
+  );
+}
+
 function CommentItem({
   comment,
   small = false,
@@ -304,7 +347,7 @@ function CommentItem({
           {mention ? <span className="text-accent">{mention} </span> : null}
           {comment.body}
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3">
           <button
             type="button"
             onClick={() => onReply(comment)}
@@ -312,6 +355,7 @@ function CommentItem({
           >
             Répondre
           </button>
+          {comment.isMine ? null : <HelpfulButton comment={comment} />}
           {comment.canDelete ? (
             confirming ? (
               <>

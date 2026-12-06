@@ -6,6 +6,7 @@ import { requireReadyProfile } from "@/lib/data/gate";
 import { getGroup, listChannels } from "@/lib/data/groups";
 import { listGroupSessions } from "@/lib/data/notes";
 import { listChannelStatus } from "@/lib/data/chat";
+import { getClassDecor } from "@/lib/data/flows";
 import { dayInTimeZone } from "@/lib/rules/time";
 import { APP_TIME_ZONE } from "@/config/app";
 
@@ -27,9 +28,10 @@ async function Channel({ params }: { params: Params }) {
   const [group, channels] = await Promise.all([getGroup(groupId), listChannels(groupId)]);
   if (!group || !channels.some((item) => item.id === channelId)) notFound();
   // Toutes les matières d'un coup : passer de l'une à l'autre ne recharge rien.
-  const [sessions, statuses] = await Promise.all([
+  const [sessions, statuses, decor] = await Promise.all([
     listGroupSessions(groupId),
     listChannelStatus(groupId),
+    getClassDecor(groupId),
   ]);
 
   return (
@@ -39,6 +41,7 @@ async function Channel({ params }: { params: Params }) {
       channels={channels.map((item) => ({ id: item.id, name: item.name }))}
       sessions={sessions}
       statuses={statuses}
+      decor={decor}
       initialChannelId={channelId}
       today={dayInTimeZone(new Date(), APP_TIME_ZONE)}
       now={new Date().toISOString()}

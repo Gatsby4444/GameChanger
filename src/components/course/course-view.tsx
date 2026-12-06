@@ -3,7 +3,7 @@ import type { Fiche } from "@/lib/data/notes";
 import { Markdown } from "@/components/markdown";
 import { formatSessionDate } from "@/lib/rules/time";
 import { formatSources, noteLabel } from "@/lib/rules/sources";
-import { POINTS_COPY } from "@/config/app";
+import { XP_COPY } from "@/config/app";
 import { Card, Spinner } from "@/components/ui";
 import { AddNoteTrigger } from "@/components/notes/add-note-flow";
 import { IconAlert } from "@/components/icons";
@@ -56,7 +56,7 @@ export function CourseView({
             {progress.readyCount} fiche{progress.readyCount > 1 ? "s" : ""} lisible
             {progress.readyCount > 1 ? "s" : ""} sur {target}
             {progress.pendingCount > 0 ? ` · ${progress.pendingCount} en cours de lecture` : ""}.
-            Une photo de tes notes : +{POINTS_COPY.noteReady} pts.
+            Une photo de tes notes : +{XP_COPY.noteReady} XP.
           </p>
           <AddNoteTrigger className="self-start">Ajouter mes notes</AddNoteTrigger>
         </div>
