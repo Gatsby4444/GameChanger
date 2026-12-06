@@ -22,6 +22,7 @@ import {
 import { Avatar, Button, Notice, inputClass } from "@/components/ui";
 import { IconClose, IconMore, IconSearch, IconShare } from "@/components/icons";
 import { settle } from "@/lib/settle";
+import { APP_NAME } from "@/config/app";
 
 // Amis : chercher quelqu'un par son identifiant exact, demandes reçues et
 // envoyées, liste d'amis (retirer, bloquer). Les règles sont tenues par la base.
@@ -194,7 +195,7 @@ function FriendsContent({
     if (!myHandle) return;
     const url = `${window.location.origin}${friendLinkPath(myHandle)}`;
     if (navigator.share) {
-      await navigator.share({ title: "Ajoute-moi sur VBA", url }).catch(() => undefined);
+      await navigator.share({ title: `Ajoute-moi sur ${APP_NAME}`, url }).catch(() => undefined);
       return;
     }
     await navigator.clipboard.writeText(url).catch(() => undefined);

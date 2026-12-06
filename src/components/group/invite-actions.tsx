@@ -6,6 +6,7 @@ import { regenerateInviteAction, removeMemberAction } from "@/app/actions/groups
 import { Button, Notice } from "@/components/ui";
 import { IconCheck, IconCopy, IconLink, IconRefresh } from "@/components/icons";
 import { settle } from "@/lib/settle";
+import { APP_NAME } from "@/config/app";
 
 const noSubscription = () => () => undefined;
 
@@ -41,7 +42,7 @@ export function CopyLinkButton({ url, groupName }: { url: string; groupName: str
           size="lg"
           onClick={() =>
             void navigator
-              .share({ title: `Rejoins ${groupName} sur VBA`, url })
+              .share({ title: `Rejoins ${groupName} sur ${APP_NAME}`, url })
               .catch(() => undefined)
           }
         >

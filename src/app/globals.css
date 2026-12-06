@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Jetons de design VBA — source unique des couleurs, rayons et police.
+ * Jetons de design de l'app — source unique des couleurs, rayons et police.
  * Utilisation : classes Tailwind générées (bg-surface, text-muted, bg-vivid…).
  *
  * Quatre thèmes de couleurs (décision de Jay, 2026-12-06) : la valeur par défaut
@@ -478,5 +478,40 @@ textarea {
   .ai-border,
   .ai-letter {
     animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ Mascotte */
+/* Page de connexion : la mascotte arrive avec un petit rebond, puis respire doucement. */
+@keyframes mascot-in {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.85);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes mascot-breathe {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+}
+.mascot-hello {
+  animation:
+    mascot-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    mascot-breathe 3.6s ease-in-out 0.7s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-hello {
+    animation: none;
   }
 }

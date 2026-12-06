@@ -7,6 +7,7 @@ import { cx } from "./ui";
 import { LinkPendingDot } from "./link-pending";
 import { useUnreadActivity } from "@/lib/activity/unread";
 import { useKeyboardOpen } from "./overlay";
+import { APP_NAME, MASCOT_SRC } from "@/config/app";
 
 const TABS = [
   {
@@ -61,8 +62,10 @@ export function AppNavView({
     <>
       <header className="border-line bg-bg/95 sticky top-0 z-30 hidden border-b backdrop-blur lg:block">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-8 px-6">
-          <Link href="/" className="text-lg font-semibold tracking-tight">
-            VBA
+          <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+            {/* eslint-disable-next-line @next/next/no-img-element -- image fixe déjà à la bonne taille */}
+            <img src={MASCOT_SRC[128]} alt="" width={32} height={32} className="size-8" />
+            {APP_NAME}
           </Link>
           <nav className="flex gap-1" aria-label="Navigation principale">
             {TABS.map((tab) => {

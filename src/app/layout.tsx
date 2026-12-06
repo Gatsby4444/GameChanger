@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { ServiceWorker } from "@/components/pwa/install";
+import { APP_NAME } from "@/config/app";
 import { DEFAULT_THEME, THEME_STATUS_COLORS, themeBootScript } from "@/lib/rules/themes";
 
 const inter = Inter({
@@ -12,10 +13,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: { default: "VBA", template: "%s · VBA" },
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Les notes de ta classe, fusionnées par l'IA, et ta classe qui bosse avec toi.",
   // Installée sur l'écran d'accueil d'un iPhone : plein écran, sans barre de Safari.
-  appleWebApp: { capable: true, title: "VBA", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

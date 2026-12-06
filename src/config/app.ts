@@ -5,7 +5,15 @@
 /** Fuseau de référence pour « aujourd'hui ». Même valeur que private.app_tz() en SQL. */
 export const APP_TIME_ZONE = "Europe/Paris";
 
-export const APP_NAME = "VBA";
+/** Nom de l'app (décision de Jay, 2026-12-06 : « Flows », comme la partie jeu). */
+export const APP_NAME = "Flows";
+
+/** La mascotte (personnage en laine), en plusieurs tailles, fond transparent. */
+export const MASCOT_SRC = {
+  128: "/mascotte/mascotte-128.webp",
+  256: "/mascotte/mascotte-256.webp",
+  512: "/mascotte/mascotte-512.webp",
+} as const;
 
 export const FOCUS = {
   /** Intervalle entre deux battements de cœur envoyés au serveur quand la page est visible. */

@@ -6,6 +6,7 @@ import { friendLinkPath } from "@/lib/rules/handle";
 import { Button, Notice, cx, inputClass } from "@/components/ui";
 import { IconShare } from "@/components/icons";
 import { settle } from "@/lib/settle";
+import { APP_NAME } from "@/config/app";
 
 /** Identifiant @ : le modifier, et partager son lien pour être ajouté en ami. */
 export function HandleForm({ handle }: { handle: string | null }) {
@@ -18,7 +19,7 @@ export function HandleForm({ handle }: { handle: string | null }) {
     if (!saved) return;
     const url = `${window.location.origin}${friendLinkPath(saved)}`;
     if (navigator.share) {
-      await navigator.share({ title: "Ajoute-moi sur VBA", url }).catch(() => undefined);
+      await navigator.share({ title: `Ajoute-moi sur ${APP_NAME}`, url }).catch(() => undefined);
       return;
     }
     await navigator.clipboard.writeText(url).catch(() => undefined);

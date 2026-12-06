@@ -7,6 +7,7 @@ import { RARITY_LABEL, foldRewardSentence } from "@/lib/rules/flows";
 import { FullScreen } from "@/components/overlay";
 import { cx } from "@/components/ui";
 import { ItemPreview } from "./item-art";
+import { MASCOT_SRC } from "@/config/app";
 
 // Le « mot plié » : la récompense d'une quête, comme le petit mot qu'on se passe
 // en classe. Un papier de cahier plié en quatre, fermé par un autocollant, se
@@ -220,10 +221,10 @@ export function FoldReveal({
               </span>
             ) : null}
 
-            {/* L'autocollant qui ferme le mot plié. */}
+            {/* L'autocollant qui ferme le mot plié : la mascotte. */}
             <span
               aria-hidden="true"
-              className="absolute flex items-center justify-center rounded-full text-[11px] font-black text-white"
+              className="absolute flex items-center justify-center overflow-hidden rounded-full"
               style={{
                 width: 46,
                 height: 46,
@@ -236,7 +237,8 @@ export function FoldReveal({
                 transition: "transform .3s ease-in",
               }}
             >
-              VBA
+              {/* eslint-disable-next-line @next/next/no-img-element -- image fixe déjà à la bonne taille */}
+              <img src={MASCOT_SRC[128]} alt="" width={40} height={40} className="size-10" />
             </span>
           </button>
         </div>

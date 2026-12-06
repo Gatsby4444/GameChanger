@@ -15,6 +15,7 @@ import { Button, Card, Field, Notice, Spinner, TextInput, cx, inputClass } from 
 import { IconSearch } from "@/components/icons";
 import { QrScanner } from "./qr-scanner";
 import { settle } from "@/lib/settle";
+import { APP_NAME } from "@/config/app";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -43,7 +44,7 @@ export function JoinFlow() {
     (value: string) => {
       const match = /\/j\/([A-Za-z0-9_-]{10,100})(?:[?#].*)?$/.exec(value.trim());
       if (match?.[1]) router.push(`/j/${match[1]}`);
-      else setError("Ce QR code n'est pas une invitation VBA.");
+      else setError(`Ce QR code n'est pas une invitation ${APP_NAME}.`);
     },
     [router],
   );

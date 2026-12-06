@@ -3,8 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Card } from "@/components/ui";
 import { IconShare } from "@/components/icons";
+import { APP_NAME } from "@/config/app";
 
-// Installer VBA sur l'écran d'accueil (PWA). Une fois installée, elle s'ouvre en
+// Installer l'app sur l'écran d'accueil (PWA). Une fois installée, elle s'ouvre en
 // plein écran, sans barre de navigateur.
 // - Android (Chrome, Edge, Samsung…) : le navigateur propose l'installation ; on
 //   garde sa proposition pour l'afficher sur NOTRE bouton « Installer ».
@@ -124,7 +125,7 @@ export function InstallSection() {
 function InstallText({ platform }: { platform: Platform }) {
   return (
     <div className="flex flex-col gap-1">
-      <p className="font-semibold">Installe VBA sur ton téléphone</p>
+      <p className="font-semibold">Installe {APP_NAME} sur ton téléphone</p>
       {platform === "ios" ? (
         <p className="text-muted text-sm">
           Elle s&apos;ouvrira en plein écran, comme une app. Touche{" "}
