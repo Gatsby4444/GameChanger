@@ -109,6 +109,15 @@ export function NotesEditor({
 
   return (
     <div className="notes-editor flex min-h-0 flex-1 flex-col">
+      {/* Les styles en haut : toujours à portée, même quand le clavier couvre le bas. */}
+      {editor ? (
+        <Toolbar
+          editor={editor}
+          onReformat={() => void reformat(editor.getMarkdown())}
+          busy={reformatting}
+          done={original !== null}
+        />
+      ) : null}
       <div className="relative min-h-0 flex-1 overflow-y-auto px-1 pb-2">
         {reformatting ? (
           <div className="bg-bg/80 absolute inset-0 z-10 flex items-center justify-center gap-2 text-sm font-medium">
@@ -145,14 +154,6 @@ export function NotesEditor({
           <Notice>{error}</Notice>
         </div>
       ) : null}
-      {editor ? (
-        <Toolbar
-          editor={editor}
-          onReformat={() => void reformat(editor.getMarkdown())}
-          busy={reformatting}
-          done={original !== null}
-        />
-      ) : null}
     </div>
   );
 }
@@ -182,7 +183,7 @@ function Toolbar({
   const chain = () => editor.chain().focus();
 
   return (
-    <div className="border-line flex shrink-0 items-center gap-1 border-t pt-1.5">
+    <div className="border-line -mx-1 mb-1 flex shrink-0 items-center gap-1 border-b pb-1">
       <Menu
         label="Styles du texte"
         side="top"

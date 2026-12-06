@@ -19,7 +19,6 @@ import {
   ScreenBar,
   forgetOverlay,
   iconButtonClass,
-  useKeyboardOpen,
   useOverlay,
 } from "@/components/overlay";
 import { NotesEditor } from "./notes-editor";
@@ -163,13 +162,6 @@ function AddNoteScreen({
   // L'élève a lui-même choisi la séance ou tapé un titre : la suggestion ne l'écrase plus.
   const touched = useRef({ session: false, title: false, noteTitle: false });
   const asked = useRef(!suggestSession);
-  // « Mode écriture » (comme l'app Notes) : clavier ouvert, on ne garde que le
-  // champ en cours de saisie, sa barre d'outils juste au-dessus du clavier. Le reste
-  // (onglets, autre champ, bouton Suivant) revient quand le clavier se ferme.
-  const keyboard = useKeyboardOpen();
-  const [typingIn, setTypingIn] = useState<"editor" | "context" | null>(null);
-  const writing = step === 1 && keyboard ? typingIn : null;
-  const writingText = writing === "editor" && mode === "text";
 
   const previews = useMemo(
     () => photos.map((file) => ({ file, url: URL.createObjectURL(file) })),
@@ -368,23 +360,35 @@ function AddNoteScreen({
             Étape {step}/2 · {channelName}
           </p>
         </div>
+        {/* Étape 1 : un petit « Valider » en haut (comme « OK » dans Notes), pour laisser
+            toute la place au contenu ; les réglages viennent à l'étape 2. */}
+        {step === 1 ? (
+          <Button
+            variant="accent"
+            size="sm"
+            disabled={!contentReady}
+            onClick={goToStep2}
+            className="mr-1.5 rounded-full px-4"
+          >
+            Valider
+          </Button>
+        ) : null}
       </ScreenBar>
 
-      {/* En écriture, l'éditeur défile lui-même ; sinon toute la zone défile (jamais
-          d'éléments dessinés les uns sur les autres quand la place manque). */}
+      {/* Toute la zone défile si la place manque (jamais d'éléments les uns sur les
+          autres). En mode Texte, l'éditeur prend la place restante. */}
       <div
         className={cx(
-          "flex min-h-0 flex-1 flex-col gap-4 px-4 py-4",
-          writingText ? null : "overflow-y-auto",
+          "flex min-h-0 flex-1 flex-col overflow-y-auto px-4",
+          step === 1 ? "gap-3 pt-2.5 pb-3" : "gap-4 py-4",
         )}
       >
         {step === 1 ? (
           <>
             <div
-              hidden={writing !== null}
               role="tablist"
               aria-label="Type de notes"
-              className="bg-surface grid shrink-0 grid-cols-3 rounded-md p-1"
+              className="bg-surface grid shrink-0 grid-cols-3 rounded-[10px] p-0.5"
             >
               {MODES.map(({ value, label, Icon }) => (
                 <button
@@ -394,18 +398,18 @@ function AddNoteScreen({
                   aria-selected={mode === value}
                   onClick={() => setMode(value)}
                   className={cx(
-                    "flex min-h-11 items-center justify-center gap-1.5 rounded-[8px] text-sm font-medium",
+                    "flex min-h-10 items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium",
                     mode === value ? "bg-bg text-ink shadow-sm" : "text-muted",
                   )}
                 >
-                  <Icon size={16} />
+                  <Icon size={15} />
                   {label}
                 </button>
               ))}
             </div>
 
             {mode === "photo" ? (
-              <div hidden={writing === "context"} className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3">
                 <div className="grid grid-cols-2 gap-2">
                   <label className="bg-ink flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-[15px] font-medium text-white">
                     <IconCamera size={18} />
@@ -470,10 +474,7 @@ function AddNoteScreen({
                 )}
               </div>
             ) : mode === "pdf" ? (
-              <label
-                hidden={writing === "context"}
-                className="border-line flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 text-[15px]"
-              >
+              <label className="border-line flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 text-[15px]">
                 <IconFile size={18} />
                 {pdf ? <span className="truncate">{pdf.name}</span> : "Choisir un PDF (10 Mo max)"}
                 <input
@@ -497,17 +498,13 @@ function AddNoteScreen({
                 />
               </label>
             ) : (
-              <div
-                hidden={writing === "context"}
-                onFocusCapture={() => setTypingIn("editor")}
-                className="flex min-h-56 flex-1 flex-col"
-              >
+              <div className="flex min-h-48 flex-1 flex-col">
                 <NotesEditor initialMarkdown={text} onChange={changeText} />
               </div>
             )}
 
-            {writingText ? null : showContext || context ? (
-              <div onFocusCapture={() => setTypingIn("context")}>
+            {showContext || context ? (
+              <div>
                 <Field
                   label="Précisions pour l'IA (facultatif)"
                   htmlFor="note-context"
@@ -626,15 +623,8 @@ function AddNoteScreen({
         {error ? <Notice>{error}</Notice> : null}
       </div>
 
-      <div
-        hidden={writing !== null}
-        className="border-line shrink-0 border-t px-4 pt-3 pb-[calc(0.75rem+var(--sheet-bottom))]"
-      >
-        {step === 1 ? (
-          <Button size="lg" block disabled={!contentReady} onClick={goToStep2}>
-            Suivant
-          </Button>
-        ) : (
+      {step === 2 ? (
+        <div className="border-line shrink-0 border-t px-4 pt-3 pb-[calc(0.75rem+var(--sheet-bottom))]">
           <>
             <Button
               size="lg"
@@ -649,8 +639,8 @@ function AddNoteScreen({
               {progress ?? "L'IA lit ta fiche en arrière-plan. L'XP arrive quand elle est lisible."}
             </p>
           </>
-        )}
-      </div>
+        </div>
+      ) : null}
     </FullScreen>
   );
 }
